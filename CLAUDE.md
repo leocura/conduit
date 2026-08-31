@@ -8,7 +8,8 @@ A **personal fork** of [kdeconnect-kde](https://invent.kde.org/network/kdeconnec
 desktop, Qt6/KF6, C++20). We are adding **`audiostream`** - a low-latency bidirectional audio link
 between the desktop and a paired device, as an alternative to SoundWire.
 
-- `upstream` remote -> `https://invent.kde.org/network/kdeconnect-kde.git`
+- `origin` -> `https://github.com/leocura/speed.git` (private, standalone - not a GitHub fork)
+- `upstream` -> `https://invent.kde.org/network/kdeconnect-kde.git` (read-only, for syncing)
 - work branch -> `speed/audio-stream`
 
 ### Do not submit anything from this fork upstream
@@ -19,9 +20,9 @@ their contribution targets. Those files are upstream's, kept as-is. They bind *c
 upstream*, not local work in this fork - but the consequence is firm:
 
 **Never run `git push` to `upstream`, never open a merge request on invent.kde.org, never post to
-KDE bug trackers or mailing lists.** Pushing to the user's own GitHub fork is fine when they ask.
-If a change here turns out to be genuinely upstreamable, the user rewrites and submits it as a
-human, on their own.
+KDE bug trackers or mailing lists.** Pushing to `origin` is fine when the user asks. If a change
+here turns out to be genuinely upstreamable, the user rewrites and submits it as a human, on their
+own.
 
 ## Build, run, test
 
@@ -37,22 +38,29 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-Do **not** `sudo make install` over the distro package. Run the built binaries in place against a
-private D-Bus-activated daemon:
+Do **not** `sudo make install`. Run the built binaries in place:
 
 ```bash
-killall kdeconnectd; ./build/bin/kdeconnectd --replace
+QT_PLUGIN_PATH=$PWD/build/bin ./build/bin/kdeconnectd
 ```
 
-The daemon is normally D-Bus activated via `org.kde.kdeconnect.service`, so `killall kdeconnectd`
-alone will respawn the *installed* one. Always start the build-tree binary explicitly.
+**`QT_PLUGIN_PATH` is mandatory, not an optimisation.** The distro `kdeconnect` package has been
+removed from this machine, so `/usr/lib/qt6/plugins/kdeconnect/` does not exist. Without the
+variable the daemon starts fine and loads **zero** plugins, with no error that says so. If a device
+pairs but has no features, this is why.
 
-Plugins are loaded from the install namespace `kdeconnect`. To make the daemon see build-tree
-plugins:
+`PluginLoader` uses `KPluginMetaData::findPlugins("kdeconnect")`, which appends the `kdeconnect`
+namespace to each Qt library path - so the built plugins at `build/bin/kdeconnect/*.so` are found
+via `build/bin`. ECM sets exactly this variable for the ctest suite, so it is the project's own
+convention, not our invention.
 
-```bash
-QT_PLUGIN_PATH=$PWD/build/bin ./build/bin/kdeconnectd --replace
-```
+No system daemon competes for the D-Bus name any more (`/etc/xdg/autostart` and
+`/usr/share/dbus-1/services` entries went with the package), so `--replace` is unnecessary. Pass it
+only to take over from a build-tree daemon you already started.
+
+Pairings live in `~/.config/kdeconnect` and are shared with whatever KDE Connect ran before, so the
+user's phone should already be paired. Do not delete that directory to "get a clean state" - it
+throws away the pairing and the user has to re-approve on the phone.
 
 Useful CLI:
 
@@ -184,6 +192,36 @@ is a *control* API (sinks, volumes) - it cannot move samples.
 | `docs/audiostream/` | Our design: `PROTOCOL.md` (wire format), `PLAN.md` (roadmap). |
 | `tests/` | ctest suite. `pluginloadtest` catches broken plugin metadata. |
 
+## Keeping the docs true
+
+`docs/audiostream/` is the persistent memory of this project. A fresh session starts with no context
+beyond these files, so a doc that has drifted from the code is worse than no doc - it actively
+misleads the next agent. Treat them as part of the deliverable, not as commentary on it.
+
+**Update in the same change, never "later":**
+
+| When you... | Update |
+|---|---|
+| change anything on the wire - a field, an event, a default, a codec parameter | `PROTOCOL.md`, in the same commit as the code |
+| finish a phase, or change what a phase contains | `PLAN.md` - tick the phase, record what actually shipped if it differs from what was planned |
+| measure latency, loss, drift, or CPU | `MEASUREMENTS.md` - numbers with the conditions they were taken under, never numbers alone |
+| discover a build/run/debug gotcha that cost you time | this file, in the section it belongs to |
+| make a design decision that closed off an alternative | `PLAN.md` or `PROTOCOL.md` - record what was rejected and why, so it is not relitigated |
+
+**Rules:**
+
+- If the code and a doc disagree, the doc is a bug. Fix it or say clearly that it is stale - do not
+  silently work around it.
+- Write down what was **rejected** and why, not only what was chosen. Most re-work in a vibecoded
+  project is rediscovering a dead end someone already walked down. The payload-channel decision in
+  `PROTOCOL.md` is the model: the reasons are specific and cite the source file.
+- Do not let a doc grow into a changelog. Edit statements in place so they describe the present. Git
+  history is the changelog.
+- Do not record anything the code already states plainly. Docs carry the *why*, the wire contract,
+  the measurements, and the traps - nothing that a reader would get faster from the source.
+- Doc edits ride with the code change in one commit. A separate "update docs" commit means the two
+  were out of sync in between, and someone branched from there.
+
 ## Working style here
 
 - Read the neighbouring code before writing. This codebase has strong local idiom; new code should
@@ -191,6 +229,7 @@ is a *control* API (sinks, volumes) - it cannot move samples.
 - Prefer extending existing infrastructure over adding subsystems.
 - The plan in `docs/audiostream/PLAN.md` is phased and each phase ends at something runnable. Do not
   skip ahead to a later phase to make an earlier one look done.
-- When a phase's exit criteria are met, say so plainly and stop. Do not add docs, benchmarks, or
-  polish that the phase did not ask for.
+- When a phase's exit criteria are met, say so plainly and stop. Do not add benchmarks, refactors,
+  or polish the phase did not ask for. The doc updates listed above are part of the phase, not
+  extra work on top of it.
 - Commit only when the user asks. Never `git push` without being asked, and never to `upstream`.
