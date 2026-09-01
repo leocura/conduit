@@ -18,6 +18,7 @@
 #include <core/device.h>
 #include <core/kdeconnectconfig.h>
 
+#include "codec/opuscodec.h"
 #include "plugin_audiostream_debug.h"
 
 K_PLUGIN_CLASS_WITH_JSON(AudioStreamPlugin, "kdeconnect_audiostream.json")
@@ -38,16 +39,6 @@ QStringList supportedCodecs()
 QStringList supportedTransports()
 {
     return {QStringLiteral("dtls-udp"), QStringLiteral("tls-tcp")};
-}
-
-int frameMsFor(const QString &latencyProfile)
-{
-    return latencyProfile == QLatin1String("low") ? 10 : 20;
-}
-
-int maxBitrateFor(const QString &latencyProfile)
-{
-    return latencyProfile == QLatin1String("balanced") ? 192000 : 160000;
 }
 
 QString formatFingerprint(const QSslCertificate &certificate)
@@ -348,8 +339,9 @@ QString AudioStreamPlugin::start(const QString &direction)
     session.sampleRate = sampleRate;
     session.channels = qMin(maxChannels, m_peer.maxChannels);
     session.latencyProfile = QStringLiteral("low");
-    session.frameMs = frameMsFor(session.latencyProfile);
-    session.maxBitrate = maxBitrateFor(session.latencyProfile);
+    const AudioProfile::Profile profile = AudioProfile::forName(session.latencyProfile);
+    session.frameMs = profile.frameMs;
+    session.maxBitrate = profile.maxBitrate;
     session.fec = true;
     if (session.channels < 1) {
         qCWarning(KDECONNECT_PLUGIN_AUDIOSTREAM) << "start: the peer accepts no channels";

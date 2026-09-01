@@ -190,7 +190,9 @@ and a third-party client author has a spec we did not write to follow.
 - One Opus frame per RTP packet. At `frameMs: 10` that is 100 packets/sec/direction.
 - SSRC is random per session and stable for its lifetime.
 - Marker bit set on the first packet after a silence gap.
-- No RTP header extensions, no CSRCs, no RTCP. A receiver must still tolerate and skip extensions.
+- No RTP header extensions, no CSRCs, no padding, no RTCP. A receiver must still tolerate and skip
+  all of them if a sender uses them, and must drop - never repair - a packet whose header does not
+  add up.
 
 Over TCP the same RTP packets are length-prefixed with a 16-bit big-endian length, per **RFC 4571**.
 

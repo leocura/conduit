@@ -8,6 +8,9 @@ A session creates one PipeWire node: a virtual sink named "KDE Connect: <device>
 virtual source named "KDE Connect: <device> (mic)" when we receive. The node lives exactly as long
 as the session.
 
+codec/ holds the Opus wrapper and the RFC 3550 / RFC 4571 packing. It is pure buffer-to-buffer code
+with no sockets and no audio devices, covered by audiostreamcodectest in tests/.
+
 There is no media transport yet, so offers and answers carry port 0 and captured audio is dropped
 after it leaves the ring buffer. Nothing crosses the network.
 

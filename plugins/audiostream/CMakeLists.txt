@@ -9,9 +9,15 @@ target_include_directories(kdeconnect_audiostream_engine PUBLIC engine ${CMAKE_C
 target_link_libraries(kdeconnect_audiostream_engine PUBLIC Qt::Core PkgConfig::PipeWire)
 set_target_properties(kdeconnect_audiostream_engine PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
+add_library(kdeconnect_audiostream_codec STATIC codec/opuscodec.cpp codec/rtp.cpp)
+target_include_directories(kdeconnect_audiostream_codec PUBLIC codec)
+target_link_libraries(kdeconnect_audiostream_codec PUBLIC Qt::Core PkgConfig::Opus)
+set_target_properties(kdeconnect_audiostream_codec PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 kdeconnect_add_plugin(kdeconnect_audiostream SOURCES audiostreamplugin.cpp session.cpp)
 target_link_libraries(kdeconnect_audiostream
     kdeconnectcore
+    kdeconnect_audiostream_codec
     kdeconnect_audiostream_engine
     Qt::Core
     Qt::DBus

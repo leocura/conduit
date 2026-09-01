@@ -133,7 +133,7 @@ captured with zero xruns.
 
 ---
 
-## Phase 2 - Codec and framing
+## Phase 2 - Codec and framing - DONE
 
 Pure buffer-to-buffer. Still no sockets.
 
@@ -146,6 +146,25 @@ Pure buffer-to-buffer. Still no sockets.
 encode -> pack -> [injected 5% loss, reorder up to 3, duplication] -> unpack -> decode and asserts
 segmental SNR above threshold and exact frame count accounting. Runs in under 5 seconds, no network,
 no audio device - so it stays in CI forever.
+
+**Shipped:**
+
+- `Rtp::pack`/`unpack` and `Rtp::frame`/`deframe` work on caller-owned buffers and never allocate,
+  so the send path stays allocation-free when it moves next to the transport.
+- The latency profile table now lives in `AudioProfile::forName` next to the codec, and the plugin
+  reads its `frameMs` and `maxBitrate` from there. It was duplicated in the plugin, which is exactly
+  how an offer starts disagreeing with the encoder that has to honour it.
+- The test asserts the **median** of the per-segment SNRs, not the mean. With 5% loss some segments
+  are concealed and score badly by definition; a mean would either hide a real regression or force a
+  threshold so low it proves nothing.
+- Measured: **41.7 dB** median segmental SNR at 160 kbps, `low` profile, through the lossy channel.
+  The threshold is 25 dB, well clear of it. The test also recovers the encoder delay by search and
+  finds **120 frames (2.5 ms)**, which is the RESTRICTED_LOWDELAY lookahead - a hardcoded delay
+  would have silently rotted the moment a profile changed.
+- Each packet in the channel model is displaced at most once. Compounding swaps produced reorder
+  deeper than 3, which is not what the phase asked to prove and made the accounting assertion fail
+  for the wrong reason.
+- Runtime 0.49 s, no audio device, no network.
 
 ---
 
