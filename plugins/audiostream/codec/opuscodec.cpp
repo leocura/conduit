@@ -6,17 +6,19 @@
 
 #include "opuscodec.h"
 
+#include <utility>
+
 #include <opus.h>
 
 AudioProfile::Profile AudioProfile::forName(const QString &latencyProfile)
 {
     if (latencyProfile == QLatin1String("balanced")) {
-        return {20, 192000, false};
+        return {20, 192000, 60, false};
     }
     if (latencyProfile == QLatin1String("stable")) {
-        return {20, 160000, false};
+        return {20, 160000, 200, false};
     }
-    return {10, 160000, true};
+    return {10, 160000, 20, true};
 }
 
 OpusCodec::Parameters OpusCodec::parametersFor(const QString &latencyProfile, int rate, int channels, int maxBitrate)
@@ -35,6 +37,24 @@ OpusCodec::Parameters OpusCodec::parametersFor(const QString &latencyProfile, in
 OpusCodec::~OpusCodec()
 {
     stop();
+}
+
+OpusCodec::OpusCodec(OpusCodec &&other) noexcept
+    : m_encoder(std::exchange(other.m_encoder, nullptr))
+    , m_decoder(std::exchange(other.m_decoder, nullptr))
+    , m_parameters(other.m_parameters)
+{
+}
+
+OpusCodec &OpusCodec::operator=(OpusCodec &&other) noexcept
+{
+    if (this != &other) {
+        stop();
+        m_encoder = std::exchange(other.m_encoder, nullptr);
+        m_decoder = std::exchange(other.m_decoder, nullptr);
+        m_parameters = other.m_parameters;
+    }
+    return *this;
 }
 
 bool OpusCodec::startEncoder(const Parameters &parameters)

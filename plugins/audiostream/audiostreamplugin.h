@@ -65,16 +65,20 @@ private:
     void handleUpdate(const NetworkPacket &np);
     void handleBye(const NetworkPacket &np);
 
+    /// @p forcedTransport pins the transport for the tls-tcp re-offer; empty picks the first common one.
+    QString startSession(const QString &direction, const QString &forcedTransport, bool retriedTcp);
+
     void refuseOffer(const QString &sessionId, const QString &reason);
     void closeSession(const QString &sessionId, const QString &reason, bool tellPeer);
     bool hasSessionSending(bool localSends) const;
 
     bool startEngine(Session *session);
+    bool setupMedia(Session *session);
+    void updatePump();
     void pump();
 
     QHash<QString, Session *> m_sessions;
     PeerCapabilities m_peer;
 
     QTimer m_pump;
-    std::vector<float> m_discard;
 };

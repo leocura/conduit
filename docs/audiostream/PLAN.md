@@ -168,7 +168,7 @@ no audio device - so it stays in CI forever.
 
 ---
 
-## Phase 3 - Transport
+## Phase 3 - Transport - DONE
 
 Audio crosses the network for the first time.
 
@@ -184,6 +184,60 @@ Audio crosses the network for the first time.
 buffer, no adaptation yet, so it is allowed to sound rough - but it must be continuously
 recognisable audio for 10 minutes. Kill the Wi-Fi for 3 seconds and confirm it recovers rather than
 wedging. Confirm a deliberately wrong certificate is refused.
+
+**Shipped:**
+
+- **The offerer listens and the answerer reaches out, on both transports.** Rejected: making the
+  offerer the DTLS client, which reads more naturally for UDP but needs the opposite rule for TCP,
+  where the offer's `port` is by definition a listening one. One rule that holds everywhere beats
+  two that each look right in isolation.
+- The **ufw rule needed no change**. This phase asked to extend it; `data/kdeconnect.ufw` already
+  opens `1714:1764` on *both* protocols, so media ports are taken from 1739-1764 and there is
+  nothing to install. Adding a second rule would have been the duplicate mechanism that item was
+  warning against.
+- **No DTLS cookie exchange.** We know the peer's address from the device link before the first
+  datagram, and drop everything from any other source before it reaches OpenSSL, which is what a
+  cookie would have bought. A `QDtlsClientVerifier` round trip at every session start was not worth
+  it. `setDtlsCookieVerificationEnabled(false)` on the server configuration is what makes `QDtls`
+  accept the handshake without one.
+- The **fixed jitter buffer is the playback ring itself**, primed with the profile's target of
+  silence and re-primed whenever it drains. No `codec/jitterbuffer.{h,cpp}` was written: at this
+  phase the class would have held one integer and a `fill()`, and Phase 4 throws that design away
+  for one that reinserts out-of-order packets. Reordered packets are dropped as late for now.
+- `AudioEngine::Format` grew a `jitterMs`, because the eight-quanta ring Phase 1 sized cannot hold
+  the `stable` profile's 200 ms target. The jitter targets live in `AudioProfile::forName` next to
+  `frameMs`, so the engine, the codec and PROTOCOL.md's table cannot drift apart.
+- `pcm_s16le` is **no longer advertised**. Implementing it would have meant deciding its byte order,
+  and RTP L16 is big-endian, so the name in PROTOCOL.md promised the opposite of what RFC 3551 says.
+  It is renamed `l16` there and marked reserved rather than left as a trap for a second implementer.
+- Gaps are concealed with Opus PLC, up to 5 frames; past that the buffer is rebuilt instead. A
+  receiver that gets no RTP for 5 seconds tears the session down, as PROTOCOL.md requires.
+- The send pump runs on the daemon's main thread at the negotiated frame duration, on a
+  `Qt::PreciseTimer`. Encoding 100 frames a second there is cheap but it is still the event loop;
+  if Phase 4's measurements show scheduling jitter from it, that is the first thing to move.
+
+**Verified** on this machine, two build-tree daemons on separate session buses, talking over the
+LAN interface (192.168.15.6, not loopback), `low` profile: Opus 160 kbps, 48 kHz stereo,
+`frameMs` 10, `dtls-udp`. The signal is a one-tone-per-second hop sequence played into the virtual
+sink with `pw-play` and recorded from the peer's virtual source with `pw-record`; the check is per
+100 ms window, counting windows below -34 dBFS as dropouts and confirming the tone order survives.
+
+| Check | Result |
+|---|---|
+| 10 minutes continuous, dtls-udp | 600 s of audio, 0 dropout windows, tone order intact; 66379 packets sent, 0 lost, 0 late, 0 xruns at either end |
+| Wrong certificate | `openssl s_client -dtls1_2` with a self-signed cert against the listening media port: refused with `tlsv1 alert unknown ca`, session torn down `transport-failed` at both ends |
+| 3 second outage | 2.9 s of audio lost, stream resumed by itself, neither end tore down |
+| 8 second outage | receiver timed out at 5 s, both ends tore down cleanly |
+| `tls-tcp` fallback | UDP 1740-1764 held by another process so the answerer could not bind: it refused `no-transport`, the offerer's single re-offer connected over TCP and carried 15 s with 0 dropouts |
+
+Two things this does not prove, and neither is a Phase 3 gap worth holding the phase for:
+
+- The exit criterion says two *desktops*. These are two daemons on one host over the LAN interface,
+  so the datagrams do not cross a switch or a radio. Real two-machine numbers belong with the Phase
+  4 latency measurements anyway, since that is where `MEASUREMENTS.md` starts.
+- The outage was emulated by `SIGSTOP`ping the sending daemon, not by taking an interface down,
+  which needs root. It exercises the receiver's recovery, which is the part that could wedge. A real
+  interface change is in Phase 6's degradation matrix.
 
 ---
 

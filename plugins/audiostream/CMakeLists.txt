@@ -14,7 +14,14 @@ target_include_directories(kdeconnect_audiostream_codec PUBLIC codec)
 target_link_libraries(kdeconnect_audiostream_codec PUBLIC Qt::Core PkgConfig::Opus)
 set_target_properties(kdeconnect_audiostream_codec PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-kdeconnect_add_plugin(kdeconnect_audiostream SOURCES audiostreamplugin.cpp session.cpp)
+kdeconnect_add_plugin(kdeconnect_audiostream
+    SOURCES
+        audiostreamplugin.cpp
+        session.cpp
+        transport/mediatransport.cpp
+        transport/dtlstransport.cpp
+        transport/tlstransport.cpp
+)
 target_link_libraries(kdeconnect_audiostream
     kdeconnectcore
     kdeconnect_audiostream_codec

@@ -7,6 +7,7 @@
 #include "audiostreamplugin.h"
 
 #include <QCryptographicHash>
+#include <QHostAddress>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSslCertificate>
@@ -28,12 +29,12 @@ namespace
 constexpr int protocolVersion = 1;
 constexpr int sampleRate = 48000;
 constexpr int maxChannels = 2;
-/// How often the capture rings are emptied. Well under the ring's own depth.
-constexpr int pumpMs = 20;
+/// Only used while no session sends; a sending session pumps at its own frame duration.
+constexpr int idlePumpMs = 20;
 
 QStringList supportedCodecs()
 {
-    return {QStringLiteral("opus"), QStringLiteral("pcm_s16le")};
+    return {QStringLiteral("opus")};
 }
 
 QStringList supportedTransports()
@@ -71,9 +72,9 @@ AudioStreamPlugin::~AudioStreamPlugin()
 
 AudioStreamPlugin::AudioStreamPlugin(QObject *parent, const QVariantList &args)
     : KdeConnectPlugin(parent, args)
-    , m_discard(4096 * maxChannels)
 {
-    m_pump.setInterval(pumpMs);
+    m_pump.setTimerType(Qt::PreciseTimer);
+    m_pump.setInterval(idlePumpMs);
     connect(&m_pump, &QTimer::timeout, this, &AudioStreamPlugin::pump);
 }
 
@@ -111,7 +112,7 @@ void AudioStreamPlugin::receivePacket(const NetworkPacket &np)
     } else if (event == QLatin1String("bye")) {
         handleBye(np);
     } else {
-        // Including "stats", which has nothing to drive until there is a media plane
+        // Including "stats", which drives adaptation that does not exist yet
         qCDebug(KDECONNECT_PLUGIN_AUDIOSTREAM) << "ignoring event" << event;
     }
 }
@@ -192,30 +193,39 @@ void AudioStreamPlugin::handleOffer(const NetworkPacket &np)
     }
 
     session.state = Session::State::Negotiated;
-    if (!startEngine(&session)) {
+    Session *accepted = new Session(std::move(session));
+    m_sessions.insert(sessionId, accepted);
+
+    if (!startEngine(accepted)) {
+        delete m_sessions.take(sessionId);
         refuseOffer(sessionId, QStringLiteral("no-audio-device"));
         return;
     }
-    m_sessions.insert(sessionId, new Session(std::move(session)));
-    m_pump.start();
+    // Port 0 means the offerer has no media socket, so there is nothing to reach out to
+    if (accepted->peerPort != 0 && !setupMedia(accepted)) {
+        delete m_sessions.take(sessionId);
+        refuseOffer(sessionId, QStringLiteral("no-transport"));
+        return;
+    }
+    updatePump();
 
     NetworkPacket answer(PACKET_TYPE_AUDIOSTREAM);
     answer.set<QString>(QStringLiteral("event"), QStringLiteral("answer"));
     answer.set<QString>(QStringLiteral("sessionId"), sessionId);
     answer.set<bool>(QStringLiteral("accepted"), true);
-    answer.set<QString>(QStringLiteral("codec"), np.get<QString>(QStringLiteral("codec")));
-    answer.set<int>(QStringLiteral("sampleRate"), np.get<int>(QStringLiteral("sampleRate")));
-    answer.set<int>(QStringLiteral("channels"), np.get<int>(QStringLiteral("channels")));
-    answer.set<int>(QStringLiteral("frameMs"), np.get<int>(QStringLiteral("frameMs")));
-    answer.set<QString>(QStringLiteral("transport"), np.get<QString>(QStringLiteral("transport")));
-    answer.set<int>(QStringLiteral("port"), 0);
+    answer.set<QString>(QStringLiteral("codec"), accepted->codec);
+    answer.set<int>(QStringLiteral("sampleRate"), accepted->sampleRate);
+    answer.set<int>(QStringLiteral("channels"), accepted->channels);
+    answer.set<int>(QStringLiteral("frameMs"), accepted->frameMs);
+    answer.set<QString>(QStringLiteral("transport"), accepted->transport);
+    answer.set<int>(QStringLiteral("port"), accepted->media ? accepted->media->localPort() : 0);
     answer.set<QString>(QStringLiteral("certFingerprint"), formatFingerprint(KdeConnectConfig::instance().certificate()));
     answer.set<QString>(QStringLiteral("reason"), QString());
     sendPacket(answer);
 
     Q_EMIT sessionsChanged();
 
-    qCDebug(KDECONNECT_PLUGIN_AUDIOSTREAM) << "accepted session" << sessionId << QJsonDocument(m_sessions[sessionId]->toJson()).toJson(QJsonDocument::Compact);
+    qCDebug(KDECONNECT_PLUGIN_AUDIOSTREAM) << "accepted session" << sessionId << QJsonDocument(accepted->toJson()).toJson(QJsonDocument::Compact);
 }
 
 void AudioStreamPlugin::handleAnswer(const NetworkPacket &np)
@@ -229,8 +239,15 @@ void AudioStreamPlugin::handleAnswer(const NetworkPacket &np)
     Session *session = it.value();
 
     if (!np.get<bool>(QStringLiteral("accepted"))) {
-        qCDebug(KDECONNECT_PLUGIN_AUDIOSTREAM) << "session" << sessionId << "refused:" << np.get<QString>(QStringLiteral("reason"));
-        closeSession(sessionId, QStringLiteral("error"), false);
+        const QString reason = np.get<QString>(QStringLiteral("reason"));
+        qCDebug(KDECONNECT_PLUGIN_AUDIOSTREAM) << "session" << sessionId << "refused:" << reason;
+
+        const bool retry = reason == QLatin1String("no-transport") && session->transport == QLatin1String("dtls-udp") && !session->retriedTcp;
+        const QString direction = Session::directionToString(session->direction);
+        closeSession(sessionId, QString(), false);
+        if (retry) {
+            startSession(direction, QStringLiteral("tls-tcp"), true);
+        }
         return;
     }
 
@@ -257,7 +274,7 @@ void AudioStreamPlugin::handleAnswer(const NetworkPacket &np)
         closeSession(sessionId, QStringLiteral("no-audio-device"), true);
         return;
     }
-    m_pump.start();
+    updatePump();
     Q_EMIT sessionsChanged();
 
     qCDebug(KDECONNECT_PLUGIN_AUDIOSTREAM) << "negotiated session" << sessionId << QJsonDocument(session->toJson()).toJson(QJsonDocument::Compact);
@@ -295,6 +312,11 @@ void AudioStreamPlugin::handleBye(const NetworkPacket &np)
 
 QString AudioStreamPlugin::start(const QString &direction)
 {
+    return startSession(direction, QString(), false);
+}
+
+QString AudioStreamPlugin::startSession(const QString &direction, const QString &forcedTransport, bool retriedTcp)
+{
     bool ok = false;
     Session session;
     session.direction = Session::directionFromString(direction, &ok);
@@ -308,6 +330,7 @@ QString AudioStreamPlugin::start(const QString &direction)
     }
 
     session.offeredByUs = true;
+    session.retriedTcp = retriedTcp;
     const QString needed = session.localSends() ? QStringLiteral("receive") : QStringLiteral("send");
     if (!m_peer.directions.contains(needed)) {
         qCWarning(KDECONNECT_PLUGIN_AUDIOSTREAM) << "start: the peer cannot" << needed;
@@ -325,6 +348,9 @@ QString AudioStreamPlugin::start(const QString &direction)
         }
     }
     for (const QString &transport : supportedTransports()) {
+        if (!forcedTransport.isEmpty() && transport != forcedTransport) {
+            continue;
+        }
         if (m_peer.transports.contains(transport)) {
             session.transport = transport;
             break;
@@ -348,24 +374,30 @@ QString AudioStreamPlugin::start(const QString &direction)
         return QString();
     }
 
+    const QString sessionId = session.id;
+    Session *offered = new Session(std::move(session));
+    m_sessions.insert(sessionId, offered);
+
+    // We listen before the offer goes out, so the peer never has to guess whether we are up yet
+    if (!setupMedia(offered)) {
+        qCWarning(KDECONNECT_PLUGIN_AUDIOSTREAM) << "start: no media socket, offering without one";
+    }
+
     NetworkPacket offer(PACKET_TYPE_AUDIOSTREAM_REQUEST);
     offer.set<QString>(QStringLiteral("event"), QStringLiteral("offer"));
-    offer.set<QString>(QStringLiteral("sessionId"), session.id);
-    offer.set<QString>(QStringLiteral("direction"), Session::directionToString(session.direction));
-    offer.set<QString>(QStringLiteral("codec"), session.codec);
-    offer.set<int>(QStringLiteral("sampleRate"), session.sampleRate);
-    offer.set<int>(QStringLiteral("channels"), session.channels);
-    offer.set<int>(QStringLiteral("frameMs"), session.frameMs);
-    offer.set<QString>(QStringLiteral("transport"), session.transport);
-    // We are not listening anywhere yet, and the peer is told so rather than left to time out
-    offer.set<int>(QStringLiteral("port"), 0);
+    offer.set<QString>(QStringLiteral("sessionId"), sessionId);
+    offer.set<QString>(QStringLiteral("direction"), Session::directionToString(offered->direction));
+    offer.set<QString>(QStringLiteral("codec"), offered->codec);
+    offer.set<int>(QStringLiteral("sampleRate"), offered->sampleRate);
+    offer.set<int>(QStringLiteral("channels"), offered->channels);
+    offer.set<int>(QStringLiteral("frameMs"), offered->frameMs);
+    offer.set<QString>(QStringLiteral("transport"), offered->transport);
+    offer.set<int>(QStringLiteral("port"), offered->media ? offered->media->localPort() : 0);
     offer.set<QString>(QStringLiteral("certFingerprint"), formatFingerprint(KdeConnectConfig::instance().certificate()));
-    offer.set<QString>(QStringLiteral("latencyProfile"), session.latencyProfile);
-    offer.set<bool>(QStringLiteral("fec"), session.fec);
-    offer.set<int>(QStringLiteral("maxBitrate"), session.maxBitrate);
+    offer.set<QString>(QStringLiteral("latencyProfile"), offered->latencyProfile);
+    offer.set<bool>(QStringLiteral("fec"), offered->fec);
+    offer.set<int>(QStringLiteral("maxBitrate"), offered->maxBitrate);
 
-    const QString sessionId = session.id;
-    m_sessions.insert(sessionId, new Session(std::move(session)));
     sendPacket(offer);
     Q_EMIT sessionsChanged();
 
@@ -404,9 +436,7 @@ void AudioStreamPlugin::closeSession(const QString &sessionId, const QString &re
     }
 
     delete m_sessions.take(sessionId);
-    if (m_sessions.isEmpty()) {
-        m_pump.stop();
-    }
+    updatePump();
     Q_EMIT sessionsChanged();
 }
 
@@ -433,17 +463,74 @@ bool AudioStreamPlugin::startEngine(Session *session)
     return true;
 }
 
-/// There is no encoder yet, so captured audio is dropped rather than left to overflow the ring.
-/// This is the seam the encoder attaches to.
+bool AudioStreamPlugin::setupMedia(Session *session)
+{
+    const QHostAddress peer = device()->getLocalIpAddress();
+    if (peer.isNull()) {
+        qCWarning(KDECONNECT_PLUGIN_AUDIOSTREAM) << "the device link has no address to put a media socket next to";
+        return false;
+    }
+    if (!session->startMedia(peer, device()->certificate(), device()->id())) {
+        return false;
+    }
+
+    const QString sessionId = session->id;
+    MediaTransport *media = session->media.get();
+
+    connect(media, &MediaTransport::packetReceived, this, [this, sessionId](const QByteArray &packet) {
+        auto it = m_sessions.find(sessionId);
+        if (it != m_sessions.end()) {
+            it.value()->deliver(packet);
+        }
+    });
+    connect(media, &MediaTransport::ready, this, [this] {
+        Q_EMIT sessionsChanged();
+    });
+    // Queued, because the transport is destroyed with the session and this runs from its own signal
+    connect(
+        media,
+        &MediaTransport::failed,
+        this,
+        [this, sessionId] {
+            if (m_sessions.contains(sessionId)) {
+                closeSession(sessionId, QStringLiteral("transport-failed"), true);
+            }
+        },
+        Qt::QueuedConnection);
+
+    return true;
+}
+
+void AudioStreamPlugin::updatePump()
+{
+    if (m_sessions.isEmpty()) {
+        m_pump.stop();
+        return;
+    }
+
+    int interval = 0;
+    for (const Session *session : std::as_const(m_sessions)) {
+        if (session->engine && session->localSends()) {
+            interval = interval == 0 ? session->frameMs : qMin(interval, session->frameMs);
+        }
+    }
+    m_pump.setInterval(interval > 0 ? interval : idlePumpMs);
+    m_pump.start();
+}
+
 void AudioStreamPlugin::pump()
 {
+    QStringList timedOut;
     for (Session *session : std::as_const(m_sessions)) {
-        if (!session->engine || !session->localSends()) {
-            continue;
+        session->pumpCapture();
+        if (session->receiveTimedOut()) {
+            timedOut += session->id;
         }
-        RingBuffer *buffer = session->engine->buffer();
-        const std::uint32_t chunk = std::uint32_t(m_discard.size()) / buffer->channels();
-        while (buffer->read(m_discard.data(), chunk)) { }
+    }
+
+    for (const QString &sessionId : std::as_const(timedOut)) {
+        qCWarning(KDECONNECT_PLUGIN_AUDIOSTREAM) << "no media for 5 seconds, tearing down" << sessionId;
+        closeSession(sessionId, QStringLiteral("transport-failed"), true);
     }
 }
 

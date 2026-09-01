@@ -11,8 +11,13 @@ as the session.
 codec/ holds the Opus wrapper and the RFC 3550 / RFC 4571 packing. It is pure buffer-to-buffer code
 with no sockets and no audio devices, covered by audiostreamcodectest in tests/.
 
-There is no media transport yet, so offers and answers carry port 0 and captured audio is dropped
-after it leaves the ring buffer. Nothing crosses the network.
+transport/ holds the media socket: DTLS over UDP, with TLS over TCP as a fallback the offerer tries
+once after a no-transport refusal. The offerer listens and the answerer reaches out, on both. Ports
+come from 1739-1764, inside the range the shipped ufw rule already opens.
+
+The jitter buffer is the playback ring itself, primed with the profile's target of silence and
+re-primed whenever it drains. It is fixed, not adaptive, and reordered packets are dropped rather
+than reinserted; Phase 4 replaces both.
 
 audiostream-selftest, built with BUILD_TESTING, exercises the engine against pw-play and pw-record:
 

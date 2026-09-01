@@ -18,6 +18,8 @@ namespace Rtp
 {
 constexpr qsizetype headerSize = 12;
 constexpr qsizetype frameHeaderSize = 2;
+/// Dynamic, per RFC 7587. The static types 10 and 11 belong to the L16 fallback.
+constexpr quint8 opusPayloadType = 96;
 
 struct Header {
     quint32 ssrc = 0;

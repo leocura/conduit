@@ -20,6 +20,8 @@ namespace AudioProfile
 struct Profile {
     int frameMs;
     int maxBitrate;
+    /// What the receiver holds before it starts playing, and how deep its ring has to be.
+    int jitterMs;
     bool lowDelay;
 };
 
@@ -44,7 +46,14 @@ public:
 
     static Parameters parametersFor(const QString &latencyProfile, int rate, int channels, int maxBitrate);
 
+    OpusCodec() = default;
     ~OpusCodec();
+
+    /// Movable, never copyable: two objects owning one opus_encoder_create() would free it twice.
+    OpusCodec(const OpusCodec &) = delete;
+    OpusCodec &operator=(const OpusCodec &) = delete;
+    OpusCodec(OpusCodec &&other) noexcept;
+    OpusCodec &operator=(OpusCodec &&other) noexcept;
 
     bool startEncoder(const Parameters &parameters);
     bool startDecoder(const Parameters &parameters);

@@ -56,7 +56,7 @@ handshake; a peer that never sends it does not support audiostream.
 {
   "event": "capabilities",
   "protocol": 1,
-  "codecs": ["opus", "pcm_s16le"],
+  "codecs": ["opus"],
   "directions": ["send", "receive"],
   "transports": ["dtls-udp", "tls-tcp"],
   "sampleRates": [48000],
@@ -64,6 +64,11 @@ handshake; a peer that never sends it does not support audiostream.
   "role": "desktop"
 }
 ```
+
+`opus` is the only codec any implementation has to support. The name `l16` is reserved for the
+uncompressed fallback and nothing implements it; a peer must not offer it. It was called
+`pcm_s16le` here until it became clear that RTP L16 (RFC 3551, payload types 10 and 11) is
+**big**-endian, so the old name promised the wrong byte order to anyone who implemented from it.
 
 `protocol` is this document's version and is independent of the KDE Connect protocol version
 (currently 8), which we do not touch. A peer advertising a higher `protocol` must still be
@@ -98,8 +103,7 @@ Sent on `kdeconnect.audiostream.request` by whichever side initiates. Either sid
 - `direction` is `to-peer` (offerer sends audio) or `from-peer` (offerer wants to receive).
 - `port` is where the **offerer** is already listening. It listens before sending the offer, so no
   race exists. Port `0` means it has no media socket at all: negotiation completes and the audio
-  devices are created, but nothing crosses the network. Same meaning in `answer`. This is what the
-  desktop offers until the transport lands.
+  devices are created, but nothing crosses the network.
 - `certFingerprint` is the SHA-256 of the offerer's KDE Connect certificate. It is redundant with
   what the receiver already has pinned from pairing, and that is the point: the receiver **must**
   compare it and abort on mismatch. It costs nothing and closes a whole class of confusion attack.
@@ -130,8 +134,14 @@ The answerer may narrow but never widen the offer: it picks from what was offere
 satisfy the offer it replies `accepted: false` with a machine-readable `reason`
 (`unsupported-codec`, `no-transport`, `busy`, `denied`, `no-audio-device`). The reason set is
 closed and therefore coarse: `unsupported-codec` covers any media parameter that cannot be
-satisfied, including sample rate, channel count and frame duration. On `dtls-udp` refusal
-the offerer may re-offer once with `transport: "tls-tcp"`.
+satisfied, including sample rate, channel count and frame duration. After a `no-transport` refusal
+the offerer may re-offer **once**, with `transport: "tls-tcp"` and a fresh `sessionId`, and gives up
+after that.
+
+`port` in an answer is the answerer's own media port, and it is not a second place to connect to:
+the answerer always reaches out, never listens. On `dtls-udp` it is the UDP port the answerer sends
+from, which the offerer may use to filter. On `tls-tcp` it is `0`, because a TCP client's source
+port is nobody's business.
 
 ### `update`
 
@@ -179,13 +189,28 @@ must time out after 5 seconds and tear down anyway.
 
 ## Media plane
 
+### Roles and ports
+
+**The offerer listens and the answerer reaches out**, for both transports. It is the only role rule
+there is, it does not depend on which way the audio flows, and it is the same rule the control plane
+already implies by putting a listening port in the offer. On `dtls-udp` that makes the offerer the
+DTLS server; on `tls-tcp` it makes the offerer the TLS server.
+
+Media ports are taken from **1739-1764**, the top of the range the KDE Connect ufw rule already
+opens (`1714:1764`, both protocols). Nothing new has to be opened in a firewall for audio to work,
+which is the reason the range was not chosen freely. The first free port in it is taken; an
+implementation that finds none refuses the offer with `no-transport`.
+
+Sockets are bound to the address of the interface the device link is on, never to `0.0.0.0`.
+
 ### Framing
 
 **RTP, RFC 3550**, with Opus payload per **RFC 7587**. This is not gratuitous standards worship: it
 means Wireshark decodes our stream out of the box, `ffmpeg`/`gst-launch` can act as a test peer,
 and a third-party client author has a spec we did not write to follow.
 
-- Payload type: `96` (dynamic) for Opus, `10`/`11` (static L16) for the PCM fallback.
+- Payload type: `96` (dynamic) for Opus. `10`/`11` stay reserved for the L16 fallback that nothing
+  implements; a receiver drops any other payload type.
 - RTP timestamp clock is **48000 Hz for Opus regardless of the encoder's internal rate** (RFC 7587).
 - One Opus frame per RTP packet. At `frameMs: 10` that is 100 packets/sec/direction.
 - SSRC is random per session and stable for its lifetime.
@@ -200,7 +225,15 @@ Over TCP the same RTP packets are length-prefixed with a 16-bit big-endian lengt
 
 DTLS 1.2 or better, via Qt's `QDtls`. Both sides present their existing KDE Connect certificate and
 **must** verify the peer's against the fingerprint pinned at pairing time. A peer certificate that
-does not match the paired device's is a hard failure - not a prompt, not a warning.
+does not match the paired device's is a hard failure - not a prompt, not a warning. Verification is
+done twice over: the pinned certificate is the only accepted CA, and the certificate the handshake
+ends up with is compared against it byte for byte.
+
+There is **no DTLS cookie exchange**. A cookie defends a server against a flood from a spoofed
+source address; we already know the peer's address from the device link before the first datagram
+arrives, and datagrams from anywhere else are dropped before they reach the TLS stack. Requiring a
+`HelloVerifyRequest` round trip on top of that would cost latency at every session start and buy
+nothing.
 
 There is no SRTP. DTLS encrypts the datagrams themselves, which is sufficient here and avoids a
 separate keying exchange. The media socket carries nothing but RTP; it accepts no control input, so
