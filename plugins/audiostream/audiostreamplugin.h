@@ -93,8 +93,8 @@ private:
     PeerCapabilities m_peer;
     /// Auto-start waits for the peer's capabilities, which arrive after connected().
     bool m_autoStartPending = false;
-    /// What each receiving session had reported last time, so that loss is a rate and not a total.
-    QHash<QString, QPair<quint64, quint64>> m_lastReported;
+    /// One answer per connection to the peer's `capabilities`, so the exchange cannot ping-pong.
+    bool m_echoedCapabilities = false;
 
     QTimer m_pump;
     QTimer m_stats;

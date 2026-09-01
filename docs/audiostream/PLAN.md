@@ -27,10 +27,13 @@ plugins/audiostream/
     rtp.{h,cpp}                    RFC 3550 pack/unpack, RFC 4571 framing
     jitterbuffer.{h,cpp}           adaptive, reorders encoded packets
     driftcompensator.{h,cpp}       soxr variable-rate, fill-trend driven
+    bitratecontroller.{h,cpp}      sender rate control, driven by the receiver's stats
   transport/
     mediatransport.h               interface
     dtlstransport.{h,cpp}          QDtls over UDP
     tlstransport.{h,cpp}           QSslSocket fallback
+  interop/
+    thirdparty-peer.py             a second implementation, written from PROTOCOL.md
   kdeconnect_audiostream_config.qml
   README
 ```
@@ -343,7 +346,7 @@ applet, route Firefox to it in the standard mixer, and stop it again.
 
 ---
 
-## Phase 6 - Adaptation and hardening
+## Phase 6 - Adaptation and hardening - DONE
 
 - Bitrate adaptation driven by `stats`: back off on sustained loss, recover slowly.
 - Graceful degradation: link loss, device sleep, peer app killed, audio device hot-unplug, sample
@@ -355,9 +358,49 @@ applet, route Firefox to it in the standard mixer, and stop it again.
 showing behaviour at 1/5/15% loss and on interface change. No leaked PipeWire nodes after 100
 start/stop cycles or after `SIGKILL` of the daemon.
 
+**Shipped:**
+
+- `BitrateController` lives in `codec/` with the rest of the pure code, so the law is unit tested
+  rather than inferred from a soak. It is down fast and up slowly on purpose, and it starts at the
+  ceiling rather than the floor: a link that can carry the profile should sound right from the first
+  second, not a minute in. The exact law is a table in PROTOCOL.md.
+- The loss rate now lives in `Session`, not in the plugin. The plugin was keeping a
+  `m_lastReported` map to turn `stats` totals into a rate for FEC; the rate control needed the same
+  number, and two copies of it is how they start disagreeing.
+- **The capability handshake could be lost silently, and now heals.** `capabilities` goes out from
+  `connected()`, which can be before the peer has registered a plugin for the packet type - and
+  `Device` drops an unclaimed packet with no error and no retry. The link is healthy, both ends log
+  nothing wrong, and the feature is simply absent on one side. It happened here on one run in a few
+  of two daemons starting together. A peer now answers `capabilities` with its own, once per
+  connection. Found by the 100-cycle test failing for what looked like an unrelated reason.
+- **An unanswered offer used to hold its direction forever.** `startSession` also never started the
+  pump, so nothing was even looking at those sessions. Ten seconds, then `bye`.
+- The security pass found one thing worth having: **`frameMs` came off the wire unchecked** and is a
+  sample count in disguise - it sizes the PCM buffers and the jitter buffer's slots before anything
+  rejects it. It is now the closed set Opus can actually encode. `maxBitrate` and `latencyProfile`
+  are clamped on both `offer` and `update` for the same reason. `Rtp::unpack` and
+  `JitterBuffer::insert` were re-read against the same standard and are sound as written; the
+  existing fuzz-ish tests cover them.
+- `update`'s `latencyProfile` used to set a string nobody read. It now retargets the receiver's
+  jitter buffer, clamped to what `start()` sized the slots for, and explicitly does not move
+  `frameMs` - that is the wire format and it was fixed by the offer.
+- The engine reports a node lost from the PipeWire thread with an atomic that the pump polls. There
+  is nothing useful to do about it inside an audio callback except say so.
+- A sent offer had no log line, which made one of these bugs far harder to find than it should have
+  been. It has one now.
+
+**Measured:** [MEASUREMENTS.md](MEASUREMENTS.md). Zero dropout windows at 1, 5 and 15% loss; the
+rate control holds at 1% and walks to the profile floor at 5% and above; a 3 second interface
+outage costs exactly 3.0 seconds of audio and recovers by itself; 101 sessions with no leaked node,
+and none after `SIGKILL` either.
+
+**Trap:** `netem` needs `CAP_NET_ADMIN`, which looks like it needs root. It does not - an
+unprivileged user namespace owns its own network namespaces. The recipe, including the two mistakes
+that waste an afternoon, is in CLAUDE.md.
+
 ---
 
-## Phase 7 - Second implementation (separate repo)
+## Phase 7 - Second implementation (separate repo) - IN PROGRESS
 
 Not built here, but the spec is only proven when someone else implements it.
 
@@ -373,6 +416,35 @@ is the whole point of the feature:
 Before writing any of it, validate the spec cheaply with `ffmpeg` or `gst-launch` as a third-party
 peer against our Phase 3 build. If a standard tool cannot play our stream, the spec is wrong and it
 is far cheaper to learn that here than in Kotlin.
+
+**The validation is done; the Android client is not, and is not this repo's work.**
+
+`plugins/audiostream/interop/thirdparty-peer.py` is that second implementation, written from
+PROTOCOL.md and sharing no code with the plugin. It pairs as an ordinary KDE Connect device, speaks
+the control plane, and hands the media to `ffmpeg` in both directions. Both work: ffmpeg plays what
+the desktop sends, and the desktop plays what ffmpeg's `libopus` produces, with nothing lost or
+concealed either way. Numbers in [MEASUREMENTS.md](MEASUREMENTS.md).
+
+What writing it from the document changed in the document:
+
+- `stats` did not say what a client reports for a field it does not measure. The peer has no jitter
+  buffer, so it has no `bufferMs`; it sends 0, and the spec now says that is correct and that a
+  sender must not read 0 as an error.
+- Nothing warned that pacing the sender off the wall clock is not the same as pacing it off the
+  audio clock. `ffmpeg -re` pins the receiver's drift compensator at its +200 ppm bound for the
+  whole session. It sounds fine and it leaves no headroom, which is the sort of thing a Kotlin
+  author would find out in week three.
+- The rest of the spec was implementable as written. The offerer-listens rule, the
+  fingerprint check, the RFC 4571 framing and the `low` profile's parameters all went in without
+  needing the C++.
+
+`dtls-udp` is not covered by that peer - Python has no DTLS, and the peer does not advertise it, so
+the desktop picks TCP with no re-offer. It is covered separately by `openssl s_client -dtls1_2`,
+which completes the handshake against our media server with the paired certificate and is refused
+with one that was never paired. That proves the DTLS layer against OpenSSL's stack rather than Qt's;
+it cannot prove the RTP, because `s_client` does not preserve datagram boundaries on the way to
+stdout, which is why the RTP conformance is proven on the TCP path where RFC 4571 makes the
+boundaries explicit.
 
 ---
 

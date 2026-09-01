@@ -142,6 +142,11 @@ void DtlsTransport::readDatagrams()
 
 void DtlsTransport::handleDatagram(const QByteArray &datagram, const QHostAddress &sender, quint16 senderPort)
 {
+    // The session is already on its way down and QDtls has been aborted; feeding it more would only
+    // walk it back into doHandshake() on a dead context
+    if (m_failed) {
+        return;
+    }
     if (!sender.isEqual(m_peerAddress, QHostAddress::TolerantConversion)) {
         return;
     }

@@ -10,6 +10,7 @@
 #include <map>
 #include <random>
 
+#include "bitratecontroller.h"
 #include "driftcompensator.h"
 #include "jitterbuffer.h"
 #include "opuscodec.h"
@@ -93,6 +94,9 @@ private Q_SLOTS:
     void jitterBufferReordersAndDropsWhatItCannotUse();
     void jitterBufferOffersTheNextPacketForFec();
     void jitterBufferGrowsFastAndShrinksSlowly();
+    void jitterBufferRetargetsWithoutOutgrowingItsSlots();
+    void bitrateBacksOffOnLossAndRecoversSlowly();
+    void bitrateStaysInsideTheNegotiatedRange();
     void driftCompensatorIsTransparentWhileTheClocksAgree();
     void driftCompensatorSlewsAndShortensTheOutput();
     void driftCompensatorConvergesOnAMismatchedClock();
@@ -501,6 +505,94 @@ void AudioStreamCodecTest::jitterBufferGrowsFastAndShrinksSlowly()
 
     feed(800, 6000, false);
     QCOMPARE(buffer.targetMs(), 20);
+}
+
+void AudioStreamCodecTest::jitterBufferRetargetsWithoutOutgrowingItsSlots()
+{
+    JitterBuffer buffer;
+    buffer.start(rate, frameMs, 20);
+
+    // `update` moving the profile up: the target follows at once, because the extra delay is the
+    // whole point of asking for it
+    buffer.setFloorMs(200);
+    QCOMPARE(buffer.targetMs(), 200);
+
+    // And back down: the floor moves, but the target still gives its headroom back one frame at a
+    // time rather than dropping 180 ms of buffered audio on the floor
+    buffer.setFloorMs(20);
+    QCOMPARE(buffer.targetMs(), 200);
+
+    // The slots were sized once, at start(). No profile can ask for more of them than exist.
+    buffer.setFloorMs(100000);
+    QVERIFY2(buffer.targetMs() <= 400, qPrintable(QStringLiteral("target reached %1 ms").arg(buffer.targetMs())));
+
+    for (int index = 0; index < 4000; ++index) {
+        QVERIFY(put(buffer, index, index * frameMs));
+        while (take(buffer) != -2) { }
+    }
+    QCOMPARE(buffer.lost(), quint64(0));
+}
+
+void AudioStreamCodecTest::bitrateBacksOffOnLossAndRecoversSlowly()
+{
+    BitrateController rate;
+    rate.start(96000, 160000, 160000);
+
+    // Clean reports do not move it immediately: recovery is deliberately slower than back-off
+    QCOMPARE(rate.report(0), 160000);
+    QCOMPARE(rate.report(0), 160000);
+
+    QCOMPARE(rate.report(8), 120000);
+    QCOMPARE(rate.report(20), 96000);
+    // Already at the floor, and there is nowhere further down to go
+    QCOMPARE(rate.report(50), 96000);
+
+    // Loss too shallow to be congestion still holds the rate where it is
+    for (int report = 0; report < 20; ++report) {
+        QCOMPARE(rate.report(2), 96000);
+    }
+
+    // Five calm reports, about ten seconds, buy one step of eight
+    for (int report = 0; report < 4; ++report) {
+        QCOMPARE(rate.report(0), 96000);
+    }
+    QCOMPARE(rate.report(0), 104000);
+
+    // A single lossy report in the middle of a climb resets the count, so the next step is not
+    // one clean report away
+    QCOMPARE(rate.report(0), 104000);
+    QCOMPARE(rate.report(3), 104000);
+    for (int report = 0; report < 4; ++report) {
+        QCOMPARE(rate.report(0), 104000);
+    }
+    QCOMPARE(rate.report(0), 112000);
+
+    // It gets all the way back, and stops at the ceiling
+    for (int report = 0; report < 200; ++report) {
+        rate.report(0);
+    }
+    QCOMPARE(rate.bitrate(), 160000);
+}
+
+void AudioStreamCodecTest::bitrateStaysInsideTheNegotiatedRange()
+{
+    BitrateController rate;
+    // A peer whose `maxBitrate` is below the profile's floor gets the ceiling it asked for, not an
+    // inverted range
+    rate.start(96000, 64000, 64000);
+    QCOMPARE(rate.report(30), 64000);
+    for (int report = 0; report < 100; ++report) {
+        rate.report(0);
+    }
+    QCOMPARE(rate.bitrate(), 64000);
+
+    // An `update` lowering the ceiling mid-session pulls the current rate down with it
+    BitrateController lowered;
+    lowered.start(96000, 160000, 160000);
+    lowered.setCeiling(120000);
+    QCOMPARE(lowered.bitrate(), 120000);
+    lowered.setCeiling(160000);
+    QCOMPARE(lowered.bitrate(), 120000);
 }
 
 void AudioStreamCodecTest::driftCompensatorIsTransparentWhileTheClocksAgree()

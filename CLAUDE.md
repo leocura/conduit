@@ -103,6 +103,38 @@ Print `DBUS_SESSION_BUS_ADDRESS` from inside each session and set it to aim `kde
   `$XDG_CONFIG_HOME/kdeconnect/<device-id>/kdeconnect_<plugin>/config`, plain INI with the keys at
   the top level and no group header. Writing that file before starting the daemon is the way to
   drive a plugin's configuration from a test harness.
+- `gdbus call` has no default bus. Without `--session` it fails with "No connection endpoint
+  specified" even when `DBUS_SESSION_BUS_ADDRESS` is set, which reads like a bad address.
+- **Every killed daemon leaves a `/tmp/kdeconnect.daemon-XXXXXX` directory behind**, holding one
+  copy of whatever image was on the clipboard when it linked - the clipboard plugin syncs it
+  through a `QTemporaryDir` that only unwinds on a clean exit. At 1.5 MB each, a phase of testing
+  filled the 7.8 GB tmpfs on `/tmp` completely and every later run failed for reasons that looked
+  nothing like a full disk. `find /tmp -maxdepth 1 -name 'kdeconnect.daemon-*' -type d | xargs rm
+  -rf` between runs, with no daemon running.
+
+### A lossy link, without root
+
+Loss, latency and interface changes need `tc`, and `tc` needs `CAP_NET_ADMIN`. There is no
+passwordless `sudo` here, but an unprivileged user namespace owns its own network namespaces and
+grants the capability inside them. `netem` on a veth pair is therefore available to a plain user:
+
+```bash
+unshare -Urn -- bash -c 'ip link set lo up; unshare -n sleep 3600 & sleep 0.3; ip link add veth-a type veth peer name veth-b; ip link set veth-b netns $!; ip addr add 10.9.0.1/24 dev veth-a; ip link set veth-a up; nsenter -t $! -n ip addr add 10.9.0.2/24 dev veth-b; nsenter -t $! -n ip link set veth-b up; bash'
+```
+
+- The two ends must be in **different** namespaces. A veth pair with both ends in one namespace
+  never carries the traffic: both addresses are local, so the kernel routes it through loopback and
+  the qdisc is never consulted.
+- Put the loss on UDP only, or the TLS control socket takes it too and a 15% run measures TCP
+  rather than the media path:
+  `tc qdisc add dev veth-a root handle 1: prio; tc qdisc add dev veth-a parent 1:3 handle 30: netem loss 5%; tc filter add dev veth-a protocol ip parent 1: prio 1 u32 match ip protocol 17 0xff flowid 1:3`
+- `ip netns add` does not work in here: it wants to mount under `/var/run/netns`, which is not
+  writable. Move a veth end by PID instead, as above.
+- Namespaces isolate the network only. PipeWire, D-Bus and the filesystem are all still reachable,
+  so the daemons, `ffmpeg` and `pw-record` work unchanged. Start the D-Bus session buses with
+  `dbus-daemon --address="unix:path=..."` so the socket has a path you know in advance.
+- The *system* bus rejects a client from inside the user namespace, so `logind`, `UPower` and
+  ModemManager all log "Not connected to D-Bus server". Harmless, and not a symptom of anything.
 
 ### Audio
 

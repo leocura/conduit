@@ -13,12 +13,18 @@
 AudioProfile::Profile AudioProfile::forName(const QString &latencyProfile)
 {
     if (latencyProfile == QLatin1String("balanced")) {
-        return {20, 192000, 60, false};
+        return {20, 128000, 192000, 60, false};
     }
     if (latencyProfile == QLatin1String("stable")) {
-        return {20, 160000, 200, false};
+        return {20, 96000, 160000, 200, false};
     }
-    return {10, 160000, 20, true};
+    return {10, 96000, 160000, 20, true};
+}
+
+bool AudioProfile::isSupportedFrameMs(int frameMs)
+{
+    // Opus also does 2.5 ms, which an integer field cannot express
+    return frameMs == 5 || frameMs == 10 || frameMs == 20 || frameMs == 40 || frameMs == 60;
 }
 
 OpusCodec::Parameters OpusCodec::parametersFor(const QString &latencyProfile, int rate, int channels, int maxBitrate)

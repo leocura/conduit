@@ -39,6 +39,11 @@ public:
     virtual void stop() = 0;
     virtual bool isRunning() const = 0;
 
+    /// The node went away under us - the server exited, or the graph could not keep it running.
+    /// Set from the audio thread and polled from the event loop; there is nothing to do about it
+    /// inside the callback but say so.
+    virtual bool failed() const = 0;
+
     /// Read from it in Capture, write into it in Playback. Valid between start() and stop().
     virtual RingBuffer *buffer() = 0;
 

@@ -8,9 +8,9 @@ A session creates one PipeWire node: a virtual sink named "KDE Connect: <device>
 virtual source named "KDE Connect: <device> (mic)" when we receive. The node lives exactly as long
 as the session.
 
-codec/ holds the Opus wrapper, the RFC 3550 / RFC 4571 packing, the jitter buffer and the drift
-compensator. It is pure buffer-to-buffer code with no sockets and no audio devices, covered by
-audiostreamcodectest in tests/.
+codec/ holds the Opus wrapper, the RFC 3550 / RFC 4571 packing, the jitter buffer, the drift
+compensator and the sender's rate control. It is pure buffer-to-buffer code with no sockets and no
+audio devices, covered by audiostreamcodectest in tests/.
 
 transport/ holds the media socket: DTLS over UDP, with TLS over TCP as a fallback the offerer tries
 once after a no-transport refusal. The offerer listens and the answerer reaches out, on both. Ports
@@ -37,3 +37,7 @@ audiostream-selftest, built with BUILD_TESTING, exercises the engine against pw-
     ./build/bin/audiostream-selftest hold --seconds 30
 
 It needs a running PipeWire and takes minutes, which is why it is not a ctest.
+
+interop/ holds a second implementation of the protocol, written from PROTOCOL.md rather than from
+this code, that pairs as an ordinary device and hands the media to ffmpeg. It is what says whether
+the spec is implementable by someone who does not have the C++ in front of them. See its README.

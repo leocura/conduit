@@ -1,0 +1,41 @@
+A second implementation of docs/audiostream/PROTOCOL.md, written from the document rather than from
+the C++, to find out what the document forgot to say.
+
+thirdparty-peer.py is a KDE Connect device: it announces itself, takes the TLS client role the
+desktop expects, pairs, and then speaks the audiostream control plane. It never decodes a frame
+itself. What it receives goes to ffmpeg as plain RTP over a local UDP port and an SDP it writes;
+what it sends comes from ffmpeg the same way. So the thing under test is the wire format, and the
+verdict is whether a standard tool can play our stream and whether we can play a standard tool's.
+
+It only ever answers offers. Which end sends the audio is the offerer's `direction`, so starting
+"to-peer" or "from-peer" on the desktop exercises both media directions without a second code path
+here.
+
+Pair it once. It needs someone to accept on the desktop, exactly as a phone would:
+
+    python3 thirdparty-peer.py --host <desktop ip> --output /tmp/interop.wav
+    # then, on the desktop: kdeconnect-cli --pair -d <the id it printed>, or accept the notification
+
+After that the desktop's certificate is pinned in --state-dir and the peer runs unattended. To hear
+what the desktop sends:
+
+    python3 thirdparty-peer.py --host <desktop ip> --seconds 60 --output /tmp/interop.wav
+    # and on the desktop, once it says it is waiting:
+    gdbus call --session --dest org.kde.kdeconnect \
+        --object-path /modules/kdeconnect/devices/<peer id>/audiostream \
+        --method org.kde.kdeconnect.device.audiostream.start to-peer
+
+To feed the desktop instead, start "from-peer" and the peer runs ffmpeg's Opus encoder into our
+receiver. --loss drops a percentage of RTP packets in either direction, which is what drives the
+sender's rate control and the receiver's concealment.
+
+Transport is tls-tcp. Python has no DTLS, and the peer does not advertise dtls-udp, so the desktop
+picks TCP without needing its re-offer path. That is a real gap in the coverage and it is covered
+separately: `openssl s_client -dtls1_2 -connect <ip>:<media port> -cert ... -key ...` against a
+session the desktop is offering proves the DTLS handshake and the certificate pinning against
+OpenSSL's stack rather than Qt's. It cannot check the RTP, because s_client does not preserve
+datagram boundaries on the way to stdout - which is why the RTP conformance is proven on the TCP
+path, where RFC 4571 makes the boundaries explicit.
+
+Findings from running this are recorded in docs/audiostream/PROTOCOL.md, not here. A note here that
+contradicts the spec would be exactly the kind of drift this peer exists to catch.

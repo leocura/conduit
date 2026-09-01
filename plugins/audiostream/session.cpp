@@ -20,10 +20,12 @@ constexpr qsizetype maxPayloadSize = 1500;
 constexpr int maxConcealedFrames = 5;
 /// PROTOCOL.md: a receiver that stops getting RTP without a bye tears down anyway.
 constexpr qint64 receiveTimeoutMs = 5000;
+/// PROTOCOL.md: an offer nobody answers is abandoned, or it holds its direction for good.
+constexpr qint64 offerTimeoutMs = 10000;
 /// Headroom for the drift ratio running slow, which makes process() produce more than it consumed.
 constexpr int resampleSlack = 64;
-/// PROTOCOL.md: FEC costs bits, and below this the loss is not worth spending them on.
-constexpr int fecLossThresholdPercent = 1;
+/// The lowest rate Opus produces anything usable at. An `update` asking for less gets this.
+constexpr int minUsableBitrate = 8000;
 }
 
 Session::Direction Session::directionFromString(const QString &direction, bool *ok)
@@ -129,6 +131,13 @@ bool Session::startMedia(const QHostAddress &peer, const QSslCertificate &peerCe
     if (!(localSends() ? m_opus.startEncoder(parameters) : m_opus.startDecoder(parameters))) {
         media.reset();
         return false;
+    }
+    if (localSends()) {
+        const AudioProfile::Profile profile = AudioProfile::forName(latencyProfile);
+        // Starting at the ceiling and coming down beats starting low and climbing: a link that can
+        // carry the profile should sound right from the first second, not a minute in
+        m_rate.start(profile.minBitrate, parameters.bitrate, parameters.bitrate);
+        m_opusBitrate = m_rate.bitrate();
     }
 
     m_payload.assign(std::size_t(maxPayloadSize), 0);
@@ -304,6 +313,21 @@ bool Session::receiveTimedOut() const
     return m_receiving && m_lastPacket.isValid() && m_lastPacket.elapsed() > receiveTimeoutMs;
 }
 
+bool Session::offerTimedOut() const
+{
+    return state == State::Offered && m_offered.isValid() && m_offered.elapsed() > offerTimeoutMs;
+}
+
+bool Session::engineFailed() const
+{
+    return engine && engine->failed();
+}
+
+void Session::markOffered()
+{
+    m_offered.start();
+}
+
 void Session::setVolume(double volume)
 {
     m_volume = float(qBound(0.0, volume, 1.0));
@@ -314,12 +338,55 @@ void Session::setMuted(bool muted)
     m_muted = muted;
 }
 
-void Session::setRemoteLossPercent(int percent)
+void Session::setMaxBitrate(int bitrate)
 {
-    if (!localSends() || !fec) {
+    const AudioProfile::Profile profile = AudioProfile::forName(latencyProfile);
+    maxBitrate = qBound(minUsableBitrate, bitrate, profile.maxBitrate);
+    if (!localSends()) {
         return;
     }
-    m_opus.setPacketLossPercent(percent >= fecLossThresholdPercent ? percent : 0);
+    m_rate.setCeiling(maxBitrate);
+    m_opus.setBitrate(m_rate.bitrate());
+}
+
+void Session::setLatencyProfile(const QString &profile)
+{
+    latencyProfile = profile;
+    if (localSends()) {
+        return;
+    }
+    m_jitter.setFloorMs(AudioProfile::forName(profile).jitterMs);
+}
+
+void Session::applyRemoteStats(quint64 received, quint64 lost)
+{
+    if (!localSends()) {
+        return;
+    }
+
+    // A rate over the last report, not a total: an hour-old burst of loss must not keep the encoder
+    // spending FEC bits or the rate control pinned at its floor for the rest of the session
+    const quint64 arrived = received > m_remoteReceived ? received - m_remoteReceived : 0;
+    const quint64 missing = lost > m_remoteLost ? lost - m_remoteLost : 0;
+    m_remoteReceived = received;
+    m_remoteLost = lost;
+
+    const quint64 sent = arrived + missing;
+    const int lossPercent = sent > 0 ? int(missing * 100 / sent) : 0;
+
+    const int bitrate = m_rate.report(lossPercent);
+    if (bitrate != m_opusBitrate) {
+        m_opusBitrate = bitrate;
+        m_opus.setBitrate(bitrate);
+    }
+    if (fec) {
+        m_opus.setPacketLossPercent(lossPercent >= BitrateController::lossyPercent ? lossPercent : 0);
+    }
+}
+
+int Session::bitrate() const
+{
+    return m_rate.bitrate();
 }
 
 Session::Stats Session::stats() const
@@ -365,6 +432,7 @@ QJsonObject Session::toJson() const
     }
     if (media && localSends()) {
         object.insert(QLatin1String("packetsSent"), qint64(m_packetsSent));
+        object.insert(QLatin1String("bitrate"), m_rate.bitrate());
     }
     // The engine is what starts the jitter buffer, so before it exists these would be defaults
     // reported as measurements

@@ -19,6 +19,8 @@ namespace AudioProfile
 {
 struct Profile {
     int frameMs;
+    /// The range the sender's rate control moves in, per PROTOCOL.md's profile table.
+    int minBitrate;
     int maxBitrate;
     /// What the receiver holds before it starts playing, and how deep its ring has to be.
     int jitterMs;
@@ -26,6 +28,9 @@ struct Profile {
 };
 
 Profile forName(const QString &latencyProfile);
+
+/// The frame durations Opus can actually encode. Anything else in an offer is refused, not clamped.
+bool isSupportedFrameMs(int frameMs);
 }
 
 /**

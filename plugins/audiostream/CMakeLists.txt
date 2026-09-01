@@ -10,6 +10,7 @@ target_link_libraries(kdeconnect_audiostream_engine PUBLIC Qt::Core PkgConfig::P
 set_target_properties(kdeconnect_audiostream_engine PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 add_library(kdeconnect_audiostream_codec STATIC
+    codec/bitratecontroller.cpp
     codec/driftcompensator.cpp
     codec/jitterbuffer.cpp
     codec/opuscodec.cpp

@@ -26,6 +26,7 @@ public:
     bool start(Role role, const Format &format, const QString &nodeName, const QString &description) override;
     void stop() override;
     bool isRunning() const override;
+    bool failed() const override;
 
     RingBuffer *buffer() override;
 
@@ -51,4 +52,7 @@ private:
 
     std::atomic<quint64> m_xruns{0};
     std::atomic<quint64> m_frames{0};
+    std::atomic<bool> m_failed{false};
+    /// Tells a state change we asked for apart from one the server made on its own.
+    std::atomic<bool> m_stopping{false};
 };

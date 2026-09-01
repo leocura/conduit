@@ -52,6 +52,13 @@ compatibility rule.
 Sent unsolicited from `connected()`, by both sides. Presence of this packet *is* the feature
 handshake; a peer that never sends it does not support audiostream.
 
+**A peer that receives `capabilities` answers with its own, once per connection.** The unsolicited
+one can go out before the other side has registered a plugin for the packet type, and KDE Connect
+drops a packet nobody claims silently - no error, no retry, and the feature is then simply absent on
+one side of an otherwise healthy link. Answering heals that whichever side lost it, and the "once"
+is what stops the two ends echoing each other forever. This was not a theoretical race: it happened
+on one run in a few of two daemons starting together.
+
 ```json
 {
   "event": "capabilities",
@@ -106,13 +113,20 @@ Sent on `kdeconnect.audiostream.request` by whichever side initiates. Either sid
 - `port` is where the **offerer** is already listening. It listens before sending the offer, so no
   race exists. Port `0` means it has no media socket at all: negotiation completes and the audio
   devices are created, but nothing crosses the network.
+- `frameMs` must be one of **5, 10, 20, 40, 60** - the frame durations Opus encodes, minus the
+  2.5 ms an integer field cannot express. Anything else is refused `unsupported-codec`. It is a
+  closed set rather than a range because the value sizes buffers on the receiving side before
+  anything has had a chance to reject it.
 - `certFingerprint` is the SHA-256 of the offerer's KDE Connect certificate. It is redundant with
   what the receiver already has pinned from pairing, and that is the point: the receiver **must**
   compare it and abort on mismatch. It costs nothing and closes a whole class of confusion attack.
 - `latencyProfile` is advisory; it sets the jitter buffer target, not the wire format.
 - `streamName` is a UI hint only.
 
-Simultaneous offers in opposite directions are two independent sessions, not a conflict.
+Simultaneous offers in opposite directions are two independent sessions, not a conflict. There are
+**at most two sessions between a pair of devices**, one per direction; a third offer is refused
+`busy`. An offer that gets no answer within **10 seconds** is abandoned by the offerer, which sends
+`bye` and frees the direction. Without that, one lost answer holds a direction until the link drops.
 
 ### `answer`
 
@@ -157,6 +171,11 @@ Mid-session changes, either direction, all fields optional:
 the device's system volume - it is a per-stream gain, so it does not fight the `systemvolume`
 plugin.
 
+`maxBitrate` is a ceiling, not a rate: the sender's rate control follows it down and never climbs
+above it again. `latencyProfile` retargets the **receiver's jitter buffer** and nothing else - in
+particular it does not move `frameMs`, which is the wire format and was fixed by the offer. A
+receiver that cannot hold the new target keeps the largest one it sized its buffer for.
+
 ### `stats`
 
 Sent by the receiver roughly every 2 seconds. This replaces RTCP receiver reports; the control
@@ -178,6 +197,32 @@ channel is already reliable and low-rate, so a second RTCP socket would be pure 
 
 The sender drives adaptive bitrate from this. It is also what the UI shows and what the soak test
 asserts on.
+
+Every counter is a **session total**, never a delta. The sender turns consecutive reports into a
+loss rate itself; a total is idempotent under a lost or duplicated report, and it lets a sender that
+has just restarted its accounting tell the difference.
+
+Every field is required, but a receiver reports **0** for anything it does not measure - a client
+whose playback path has no jitter buffer has no `bufferMs` to report and must still send the field.
+A sender must therefore never read 0 as an error or as a reason to act; only `packetsReceived` and
+`packetsLost` drive anything.
+
+### Rate control
+
+The loss rate over the last report drives both the encoder's FEC and its bitrate, inside the
+profile's range:
+
+| Loss over the last report | What the sender does |
+|---|---|
+| below 1% | after five consecutive clean reports, one step up of an eighth of the range |
+| 1% to 5% | holds, and turns inband FEC on |
+| 5% or more | multiplies the rate by 0.75 at once, floor at the profile's minimum |
+
+Down fast and up slowly, deliberately: backing off costs a little quality on a link that is already
+losing packets, while probing upward costs packets on a link that was working. One report covers
+about two seconds, which is the averaging - a single dropped packet cannot move the rate, and a link
+losing 5% of two seconds of audio is not having a blip. A sender starts at the ceiling rather than
+at the floor, because a link that can carry the profile should sound right from the first second.
 
 ### `bye`
 
@@ -241,6 +286,18 @@ There is no SRTP. DTLS encrypts the datagrams themselves, which is sufficient he
 separate keying exchange. The media socket carries nothing but RTP; it accepts no control input, so
 its attack surface is the DTLS stack plus a fixed-size parser.
 
+Everything a session is built from comes off the wire, so **the offer's numbers are checked before
+they size anything**. `frameMs` is the one that matters: it is a sample count in disguise, and the
+receiver allocates from it. The check is the closed set above, not a range, and it happens before
+the engine is started.
+
+What the design does *not* defend against, deliberately: an attacker who can spoof the peer's source
+address can send a datagram before the real peer does, and the offerer latches its port. The
+handshake then never completes and the session tears down after its deadline. Someone in that
+position can drop the peer's packets anyway, so a cookie exchange would not change the outcome - it
+is a denial of service either way, and never a way in, because the handshake still has to end at the
+pinned certificate.
+
 Bind media sockets to the same interface the device link is on. Never `0.0.0.0` when the link is on
 a known interface.
 
@@ -251,6 +308,9 @@ a known interface.
 | `low` | `RESTRICTED_LOWDELAY` | 10 | 96-160 kbps | 20 ms |
 | `balanced` | `AUDIO` | 20 | 128-192 kbps | 60 ms |
 | `stable` | `AUDIO` | 20 | 96-160 kbps | 200 ms |
+
+The bitrate column is the range the rate control moves in, not a preference. The top of it is the
+`maxBitrate` a fresh offer carries, and the bottom is where a lossy link parks.
 
 Inband FEC on when `fec: true` and reported loss exceeds 1%. DTX stays **off** - it saves bandwidth
 we do not need and complicates the receiver clock.
@@ -279,6 +339,12 @@ taken under, are in [MEASUREMENTS.md](MEASUREMENTS.md). Phase 6 must not regress
 Sender and receiver clocks differ by tens of ppm. At 50 ppm the buffer drains or overflows by
 180 ms per hour, which is why naive implementations sound fine for ten minutes and then stutter
 forever.
+
+**Pace the sender off its audio clock, not off the wall clock.** A sender that meters packets with a
+timer instead of with the device that produced the samples has a real rate difference from the
+receiver, and the receiver's compensator will spend the whole session pinned at its bound correcting
+it. Measured with `ffmpeg -re` as the sender: +200 ppm, permanently. It still sounded right, but
+there was no headroom left for the drift the loop actually exists for.
 
 The receiver averages its playback buffer fill over a long window (30 s) and takes up the **trend**
 of that average, which is the clock difference itself, as a fractional resampling ratio (soxr

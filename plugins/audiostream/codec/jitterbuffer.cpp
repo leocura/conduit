@@ -43,6 +43,15 @@ void JitterBuffer::start(int rate, int frameMs, int targetMs)
     m_targetMs = m_floorMs;
 }
 
+void JitterBuffer::setFloorMs(int targetMs)
+{
+    // Clamped to what start() sized the slots for, so a profile change can never ask the buffer to
+    // hold more packets than it has room for
+    m_floorMs = qBound(m_frameMs, targetMs, m_maxMs);
+    // Up now, down at the usual pace: shrinking as fast as the target grows is what oscillates
+    m_targetMs = qMax(m_targetMs, m_floorMs);
+}
+
 void JitterBuffer::reset()
 {
     for (Slot &slot : m_slots) {

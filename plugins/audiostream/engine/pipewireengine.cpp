@@ -48,6 +48,8 @@ bool PipeWireEngine::start(Role role, const Format &format, const QString &nodeN
     m_buffer.resize(m_quantum * quantaOfSlack, std::uint32_t(format.channels));
     m_xruns.store(0);
     m_frames.store(0);
+    m_failed.store(false);
+    m_stopping.store(false);
 
     m_loop = pw_thread_loop_new("kdeconnect-audio", nullptr);
     if (!m_loop) {
@@ -123,6 +125,7 @@ bool PipeWireEngine::start(Role role, const Format &format, const QString &nodeN
 
 void PipeWireEngine::stop()
 {
+    m_stopping.store(true, std::memory_order_relaxed);
     if (m_loop) {
         pw_thread_loop_stop(m_loop);
     }
@@ -139,6 +142,11 @@ void PipeWireEngine::stop()
 bool PipeWireEngine::isRunning() const
 {
     return m_stream != nullptr;
+}
+
+bool PipeWireEngine::failed() const
+{
+    return m_failed.load(std::memory_order_relaxed);
 }
 
 RingBuffer *PipeWireEngine::buffer()
@@ -169,10 +177,17 @@ void PipeWireEngine::onProcessTrampoline(void *data)
 
 void PipeWireEngine::onStateChangedTrampoline(void *data, pw_stream_state old, pw_stream_state state, const char *error)
 {
-    Q_UNUSED(data);
-    Q_UNUSED(old);
-    if (state == PW_STREAM_STATE_ERROR) {
-        qCWarning(KDECONNECT_AUDIOSTREAM_ENGINE) << "PipeWire stream error:" << error;
+    PipeWireEngine *engine = static_cast<PipeWireEngine *>(data);
+    if (engine->m_stopping.load(std::memory_order_relaxed)) {
+        return;
+    }
+
+    // Unconnected after the node had been placed in the graph is the server disappearing or the
+    // node being removed under us; before that it is just the stream on its way up
+    const bool lost = state == PW_STREAM_STATE_UNCONNECTED && old != PW_STREAM_STATE_CONNECTING;
+    if (state == PW_STREAM_STATE_ERROR || lost) {
+        qCWarning(KDECONNECT_AUDIOSTREAM_ENGINE) << "PipeWire stream lost:" << (error ? error : "node removed");
+        engine->m_failed.store(true, std::memory_order_relaxed);
     }
 }
 

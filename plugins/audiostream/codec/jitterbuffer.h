@@ -39,6 +39,9 @@ public:
     /// @p targetMs is the profile's target and the floor the adaptive target never goes below.
     void start(int rate, int frameMs, int targetMs);
 
+    /// A mid-session `update` moving the latency profile. Never resizes: the slots are sized once.
+    void setFloorMs(int targetMs);
+
     /// False when the packet was dropped as late, as a duplicate, or as too large to hold.
     bool insert(quint16 sequence, quint32 timestamp, const unsigned char *payload, int size, qint64 arrivalMs);
 

@@ -15,6 +15,7 @@
 #include <QSslCertificate>
 #include <QString>
 
+#include "codec/bitratecontroller.h"
 #include "codec/driftcompensator.h"
 #include "codec/jitterbuffer.h"
 #include "codec/opuscodec.h"
@@ -77,13 +78,28 @@ public:
 
     /// True once media was flowing and then stopped for longer than the protocol's 5 seconds.
     bool receiveTimedOut() const;
+    /// Starts the clock that offerTimedOut() reads. Called when the offer goes on the wire.
+    void markOffered();
+    /// True when the offer we sent has gone unanswered long enough to give the direction back.
+    bool offerTimedOut() const;
+    /// True when the audio node went away under us and the session has nowhere to put samples.
+    bool engineFailed() const;
 
     /// Per-stream gain the receiver applies before playback, from `update`.
     void setVolume(double volume);
     void setMuted(bool muted);
 
-    /// What the peer's `stats` says it is losing, which is how much FEC the encoder spends bits on.
-    void setRemoteLossPercent(int percent);
+    /// `update`'s ceiling: the rate control follows it down, and never climbs above it again.
+    void setMaxBitrate(int bitrate);
+    /// `update`'s latency profile. The receiver retargets its jitter buffer; the frame duration
+    /// was negotiated and does not move, because it is the wire format.
+    void setLatencyProfile(const QString &profile);
+
+    /// One `stats` report from the receiver. Drives how much FEC the encoder spends bits on and
+    /// where the rate control sits; the totals are turned into a rate over the last report here so
+    /// that an hour-old burst of loss cannot keep either of them pinned.
+    void applyRemoteStats(quint64 received, quint64 lost);
+    int bitrate() const;
 
     Stats stats() const;
     QJsonObject toJson() const;
@@ -118,6 +134,14 @@ private:
     OpusCodec m_opus;
     JitterBuffer m_jitter;
     DriftCompensator m_drift;
+    BitrateController m_rate;
+
+    /// Started when the offer goes out, so an answer that never comes does not hold the direction.
+    QElapsedTimer m_offered;
+    quint64 m_remoteReceived = 0;
+    quint64 m_remoteLost = 0;
+    /// What the encoder was last told, so a report that changes nothing does not reconfigure it.
+    int m_opusBitrate = 0;
 
     quint32 m_ssrc = 0;
     quint16 m_sequence = 0;
