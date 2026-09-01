@@ -1,0 +1,69 @@
+/**
+ * SPDX-FileCopyrightText: 2026 leocura <leonardodearaujoaugusto@gmail.com>
+ *
+ * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+ */
+
+#pragma once
+
+#include <QList>
+#include <QMap>
+#include <QObject>
+#include <QStringList>
+
+#include <core/kdeconnectplugin.h>
+
+#include "session.h"
+
+#define PACKET_TYPE_AUDIOSTREAM QStringLiteral("kdeconnect.audiostream")
+#define PACKET_TYPE_AUDIOSTREAM_REQUEST QStringLiteral("kdeconnect.audiostream.request")
+
+struct PeerCapabilities {
+    bool valid = false;
+    int protocol = 0;
+    QStringList codecs;
+    QStringList directions;
+    QStringList transports;
+    QList<int> sampleRates;
+    int maxChannels = 0;
+    QString role;
+};
+
+class AudioStreamPlugin : public KdeConnectPlugin
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.device.audiostream")
+    Q_PROPERTY(QByteArray sessions READ sessions NOTIFY sessionsChanged)
+
+public:
+    using KdeConnectPlugin::KdeConnectPlugin;
+
+    void connected() override;
+    void receivePacket(const NetworkPacket &np) override;
+    QString dbusPath() const override;
+
+    QByteArray sessions() const;
+
+    /// @p direction is "to-peer" or "from-peer", from our point of view. Returns the session id,
+    /// or an empty string if no offer could be made.
+    Q_SCRIPTABLE QString start(const QString &direction);
+    Q_SCRIPTABLE void stop(const QString &sessionId);
+
+Q_SIGNALS:
+    Q_SCRIPTABLE void sessionsChanged();
+
+private:
+    void sendCapabilities();
+    void handleCapabilities(const NetworkPacket &np);
+    void handleOffer(const NetworkPacket &np);
+    void handleAnswer(const NetworkPacket &np);
+    void handleUpdate(const NetworkPacket &np);
+    void handleBye(const NetworkPacket &np);
+
+    void refuseOffer(const QString &sessionId, const QString &reason);
+    void closeSession(const QString &sessionId, const QString &reason, bool tellPeer);
+    bool hasSessionSending(bool localSends) const;
+
+    QMap<QString, Session> m_sessions;
+    PeerCapabilities m_peer;
+};

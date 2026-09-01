@@ -68,6 +68,30 @@ Useful CLI:
 ./build/bin/kdeconnect-cli --list-devices --id-only
 ```
 
+### Two daemons on one machine
+
+The `audiostream` phase exit criteria need a second peer. Two build-tree daemons work, each with
+its own D-Bus session and its own config directory:
+
+```bash
+dbus-run-session -- env XDG_CONFIG_HOME=/tmp/kdeconnect-a QT_PLUGIN_PATH=$PWD/build/bin QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES="kdeconnect.plugin.audiostream.debug=true" ./build/bin/kdeconnectd
+```
+
+Print `DBUS_SESSION_BUS_ADDRESS` from inside each session and set it to aim `kdeconnect-cli` or
+`gdbus` at one daemon or the other.
+
+- `QT_FORCE_STDERR_LOGGING=1` is not optional: without it Qt routes every `qCDebug` to the journal
+  and the daemon's own log looks completely empty.
+- Only the first daemon binds TCP 1716. The second discovers it and connects out; one link serves
+  both directions, so both ends see the device.
+- There is no CLI for accepting a pairing. Call `requestPairing` on one over D-Bus and
+  `acceptPairing` on the other; `pairStateAsInt` returns 3 once paired.
+- Calling `requestPairing` on an already paired device killed the daemon here - probably the
+  pairing notification with no notification service in a bare session. Check `pairStateAsInt`
+  first.
+- `notificationstest` hangs in this environment for the same reason. `ctest -E notificationstest`
+  is the honest way to run the suite here.
+
 ## Hard rules that will break the build
 
 `CMakeLists.txt` sets these globally. They are not style preferences - violating them is a compile

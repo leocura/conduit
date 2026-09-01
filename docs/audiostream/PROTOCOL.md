@@ -35,11 +35,14 @@ lost. The media plane is lossy by design and carries nothing whose loss matters 
 
 Packet types:
 
-- `kdeconnect.audiostream` - outgoing state and events
-- `kdeconnect.audiostream.request` - incoming requests
+- `kdeconnect.audiostream` - state and events: `capabilities`, `answer`, `stats`
+- `kdeconnect.audiostream.request` - requests: `offer`, `update`, `bye`
 
-Both must be listed in `kdeconnect_audiostream.json` (`X-KdeConnect-OutgoingPacketType` and
-`X-KdeConnect-SupportedPacketType` respectively) or packets are dropped before the plugin sees them.
+Either side may offer, so both sides send *and* receive both types: **both** types go in **both**
+arrays of `kdeconnect_audiostream.json` (`X-KdeConnect-OutgoingPacketType` and
+`X-KdeConnect-SupportedPacketType`), or packets are dropped before the plugin sees them. A receiver
+dispatches on `event` alone; the split between the two types exists for the capability handshake,
+not for routing.
 
 Every body carries `"event"`. Unknown events are ignored, not errors - that is the forward
 compatibility rule.
@@ -94,7 +97,8 @@ Sent on `kdeconnect.audiostream.request` by whichever side initiates. Either sid
 
 - `direction` is `to-peer` (offerer sends audio) or `from-peer` (offerer wants to receive).
 - `port` is where the **offerer** is already listening. It listens before sending the offer, so no
-  race exists.
+  race exists. Port `0` means it has no media socket at all: negotiation may complete, but the
+  session cannot carry audio and ends in `bye` with `transport-failed`. Same meaning in `answer`.
 - `certFingerprint` is the SHA-256 of the offerer's KDE Connect certificate. It is redundant with
   what the receiver already has pinned from pairing, and that is the point: the receiver **must**
   compare it and abort on mismatch. It costs nothing and closes a whole class of confusion attack.
@@ -123,7 +127,9 @@ Simultaneous offers in opposite directions are two independent sessions, not a c
 
 The answerer may narrow but never widen the offer: it picks from what was offered. If it cannot
 satisfy the offer it replies `accepted: false` with a machine-readable `reason`
-(`unsupported-codec`, `no-transport`, `busy`, `denied`, `no-audio-device`). On `dtls-udp` refusal
+(`unsupported-codec`, `no-transport`, `busy`, `denied`, `no-audio-device`). The reason set is
+closed and therefore coarse: `unsupported-codec` covers any media parameter that cannot be
+satisfied, including sample rate, channel count and frame duration. On `dtls-udp` refusal
 the offerer may re-offer once with `transport: "tls-tcp"`.
 
 ### `update`

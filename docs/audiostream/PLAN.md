@@ -42,7 +42,7 @@ what makes the thing testable without a phone in the room.
 
 ---
 
-## Phase 0 - Skeleton and handshake
+## Phase 0 - Skeleton and handshake - DONE
 
 Plugin that loads, advertises capabilities, and negotiates a session that carries no audio.
 
@@ -55,6 +55,23 @@ Plugin that loads, advertises capabilities, and negotiates a session that carrie
 
 **Exit:** `ctest` passes including `pluginloadtest`. Two daemons on the same machine negotiate a
 session and log the agreed parameters. `kdeconnect-cli` shows the plugin loaded.
+
+**Shipped**, with the details that were open when the phase was written:
+
+- A negotiated session is accepted and then torn down by *both* ends with `bye(transport-failed)`,
+  since neither has a media socket. Offers and answers carry `port: 0`. Rejected: answering
+  `accepted: false, reason: no-transport`, which is the tidier protocol move but exercises the
+  Phase 3 tls-tcp re-offer path instead of the offer/answer/bye path this phase is about.
+- `Session` is a value type held in a `QMap` on the plugin, not a `QObject`. It grows an engine and
+  a transport in Phase 1 and 3; nothing needed signals yet.
+- At most one session per local direction; a second offer in the same direction is refused `busy`.
+- `certFingerprint` is compared against the pinned certificate on both offer and answer. Generated
+  strictly (`sha256:` plus uppercase colon-separated hex), compared leniently (case and separators
+  stripped).
+- `sessions` is a JSON array as `QByteArray`, following `remotesystemvolume`'s `sinks`.
+- `stats` is accepted and ignored; there is nothing for it to drive yet.
+- `ctest` passes except `notificationstest`, which hangs on this machine with or without the
+  plugin - it wants a notification service the test session does not have.
 
 **Trap:** the two `X-KdeConnect-*PacketType` arrays in the `.json` are the capability handshake.
 Get them wrong and packets vanish silently with no log line. If the peer never reacts, check these

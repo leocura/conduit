@@ -1,0 +1,9 @@
+Low-latency bidirectional audio between this desktop and the paired device.
+
+The wire format is specified in docs/audiostream/PROTOCOL.md; the build order is in
+docs/audiostream/PLAN.md. Both packet types are listed in both capability arrays because either
+side may offer a session, so both sides send and receive both types.
+
+Phase 0 is the control plane only. Sessions negotiate, log their agreed parameters and are then
+torn down with bye(transport-failed), because no media socket exists yet. Offers and answers carry
+port 0 for the same reason.

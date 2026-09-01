@@ -8,6 +8,7 @@ add_subdirectory(remotesystemvolume)
 add_subdirectory(clipboard)
 add_subdirectory(runcommand)
 add_subdirectory(digitizer)
+add_subdirectory(audiostream)
 
 
 if(NOT WIN32)
