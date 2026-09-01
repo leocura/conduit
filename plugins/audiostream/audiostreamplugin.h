@@ -6,10 +6,14 @@
 
 #pragma once
 
+#include <memory>
+#include <vector>
+
+#include <QHash>
 #include <QList>
-#include <QMap>
 #include <QObject>
 #include <QStringList>
+#include <QTimer>
 
 #include <core/kdeconnectplugin.h>
 
@@ -36,7 +40,8 @@ class AudioStreamPlugin : public KdeConnectPlugin
     Q_PROPERTY(QByteArray sessions READ sessions NOTIFY sessionsChanged)
 
 public:
-    using KdeConnectPlugin::KdeConnectPlugin;
+    AudioStreamPlugin(QObject *parent, const QVariantList &args);
+    ~AudioStreamPlugin() override;
 
     void connected() override;
     void receivePacket(const NetworkPacket &np) override;
@@ -64,6 +69,12 @@ private:
     void closeSession(const QString &sessionId, const QString &reason, bool tellPeer);
     bool hasSessionSending(bool localSends) const;
 
-    QMap<QString, Session> m_sessions;
+    bool startEngine(Session *session);
+    void pump();
+
+    QHash<QString, Session *> m_sessions;
     PeerCapabilities m_peer;
+
+    QTimer m_pump;
+    std::vector<float> m_discard;
 };

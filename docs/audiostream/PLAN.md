@@ -19,9 +19,9 @@ plugins/audiostream/
   session.{h,cpp}                  one negotiated stream, owns engine + transport
   engine/
     audioengine.h                  backend-neutral interface
-    pipewireengine.{h,cpp}         virtual sink + virtual source, realtime callbacks
-    pulseengine.{h,cpp}            libpulse-simple fallback
+    pipewireengine.{h,cpp}         one virtual node per session, realtime callback
     ringbuffer.h                   lock-free SPSC, header-only
+  audiostream-selftest.cpp         BUILD_TESTING only, drives the engine against pw-play/pw-record
   codec/
     opuscodec.{h,cpp}
     rtp.{h,cpp}                    RFC 3550 pack/unpack, RFC 4571 framing
@@ -79,7 +79,7 @@ first, before anything else.
 
 ---
 
-## Phase 1 - Audio engine, no network
+## Phase 1 - Audio engine, no network - DONE
 
 Samples move in and out of PipeWire. Nothing is encoded or transmitted.
 
@@ -100,6 +100,36 @@ bit-identical to the source, and (b) feeds a WAV into the virtual source and rec
 **Trap:** this is the phase where a mutex in an audio callback will feel harmless and will not be.
 Underruns from a callback that blocked are heard as clicks and diagnosed as "network problems"
 three phases later.
+
+**Shipped:**
+
+- One `pw_stream` per session carrying `media.class = Audio/Sink` (we send) or `Audio/Source` (we
+  receive). That property is what makes PipeWire treat a stream as a device. Rejected: creating a
+  sink and capturing its monitor, as this phase originally said. The monitor costs an extra hop and
+  a `media.class` sink hands us exactly the samples applications wrote, which is the same data.
+- A stream node belongs to our client connection, so the server drops it when the process dies.
+  Verified with `SIGKILL`: no leftover sink or source. The cleanup-on-shutdown hook this phase
+  asked for is therefore not needed, and would have been dead code. This is also the reason not to
+  load `module-null-sink` into the server: that outlives the process that asked for it.
+- The node sets `node.dont-fallback`, `node.ignore-default` and a low `priority.session`. Without
+  them the session manager makes a brand new sink the default and the user's audio silently goes to
+  the phone. Verified that the default sink does not move.
+- `PulseEngine` is **deferred**, with the user's agreement. `libpulse-simple` was rejected outright:
+  it plays to and records from devices that already exist and cannot create a virtual one. A real
+  fallback needs async `libpulse` and `pa_context_load_module("module-null-sink")`, and no machine
+  here runs PulseAudio proper - the sound server is PipeWire, so it could only ever be tested
+  against pipewire-pulse. It is not worth shipping untested code for a case this fork does not
+  have. `AudioEngine` stays an interface so it can be added without touching the plugin.
+- The plugin builds only where `libpipewire-0.3` is found.
+- A negotiated session now stays up and runs its node, instead of the Phase 0 immediate
+  `bye(transport-failed)`. There is still no encoder, so a 20 ms timer drains the capture ring and
+  throws the samples away; that timer is the seam Phase 2 attaches the encoder to. Sessions still
+  offer and answer `port: 0`.
+
+**Measured** on this machine (PipeWire 1.6.6, 48 kHz, stereo, `frameMs` 10):
+`audiostream-selftest sink` and `audiostream-selftest source`, 60 s each, both bit-identical over
+2880000 frames with **zero xruns**. Through a real session between two daemons, 191232 frames
+captured with zero xruns.
 
 ---
 

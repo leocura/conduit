@@ -6,8 +6,12 @@
 
 #pragma once
 
+#include <memory>
+
 #include <QJsonObject>
 #include <QString>
+
+#include "engine/audioengine.h"
 
 /**
  * One negotiated stream. The wire fields are kept verbatim so that what we log and expose on D-Bus
@@ -35,6 +39,10 @@ public:
     /// True when the audio flows out of this machine.
     bool localSends() const;
 
+    /// A virtual sink when we send, a virtual source when we receive.
+    bool startEngine(const QString &nodeName, const QString &description);
+    void stopEngine();
+
     QJsonObject toJson() const;
 
     QString id;
@@ -53,4 +61,6 @@ public:
     QString streamName;
     /// Where the peer listens for media. Zero until a transport exists.
     quint16 peerPort = 0;
+
+    std::unique_ptr<AudioEngine> engine;
 };

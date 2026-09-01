@@ -92,6 +92,26 @@ Print `DBUS_SESSION_BUS_ADDRESS` from inside each session and set it to aim `kde
 - `notificationstest` hangs in this environment for the same reason. `ctest -E notificationstest`
   is the honest way to run the suite here.
 
+### Audio
+
+The sound server here is PipeWire (`pactl` talks to pipewire-pulse; there is no PulseAudio daemon).
+`pw-play`, `pw-record`, `pw-cli`, `pw-link` and `pw-top` are all installed and are the fastest way
+to see what the engine is doing.
+
+```bash
+./build/bin/audiostream-selftest sink --seconds 60
+```
+
+- A new sink can become the **default** the moment it appears, which sends the user's sound to the
+  phone without them asking. The engine sets `node.dont-fallback`, `node.ignore-default` and a low
+  `priority.session` to stop that. Check `pactl get-default-sink` before and after any change to
+  the node properties.
+- Nodes created with `pw_stream` belong to the client connection and disappear when the process
+  dies, `SIGKILL` included. Do not load `module-null-sink` into the server instead: that survives
+  the process that asked for it and is exactly the leak we do not want.
+- `pw-play --target <node.name>` and `pw-record --target <node.name>` accept our node names, so a
+  test does not need to look up numeric ids.
+
 ## Hard rules that will break the build
 
 `CMakeLists.txt` sets these globally. They are not style preferences - violating them is a compile

@@ -8,7 +8,14 @@ add_subdirectory(remotesystemvolume)
 add_subdirectory(clipboard)
 add_subdirectory(runcommand)
 add_subdirectory(digitizer)
-add_subdirectory(audiostream)
+
+find_package(PkgConfig)
+if(PkgConfig_FOUND)
+    pkg_check_modules(PipeWire IMPORTED_TARGET libpipewire-0.3)
+endif()
+if(TARGET PkgConfig::PipeWire)
+    add_subdirectory(audiostream)
+endif()
 
 
 if(NOT WIN32)

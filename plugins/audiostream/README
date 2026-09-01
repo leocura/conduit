@@ -4,6 +4,17 @@ The wire format is specified in docs/audiostream/PROTOCOL.md; the build order is
 docs/audiostream/PLAN.md. Both packet types are listed in both capability arrays because either
 side may offer a session, so both sides send and receive both types.
 
-Phase 0 is the control plane only. Sessions negotiate, log their agreed parameters and are then
-torn down with bye(transport-failed), because no media socket exists yet. Offers and answers carry
-port 0 for the same reason.
+A session creates one PipeWire node: a virtual sink named "KDE Connect: <device>" when we send, a
+virtual source named "KDE Connect: <device> (mic)" when we receive. The node lives exactly as long
+as the session.
+
+There is no media transport yet, so offers and answers carry port 0 and captured audio is dropped
+after it leaves the ring buffer. Nothing crosses the network.
+
+audiostream-selftest, built with BUILD_TESTING, exercises the engine against pw-play and pw-record:
+
+    ./build/bin/audiostream-selftest sink --seconds 60
+    ./build/bin/audiostream-selftest source --seconds 60
+    ./build/bin/audiostream-selftest hold --seconds 30
+
+It needs a running PipeWire and takes minutes, which is why it is not a ctest.

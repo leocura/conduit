@@ -43,9 +43,29 @@ bool Session::localSends() const
     return offeredByUs == (direction == Direction::ToPeer);
 }
 
+bool Session::startEngine(const QString &nodeName, const QString &description)
+{
+    engine = AudioEngine::create();
+    if (!engine) {
+        return false;
+    }
+
+    const AudioEngine::Format format{sampleRate, channels, frameMs};
+    if (!engine->start(localSends() ? AudioEngine::Role::Capture : AudioEngine::Role::Playback, format, nodeName, description)) {
+        engine.reset();
+        return false;
+    }
+    return true;
+}
+
+void Session::stopEngine()
+{
+    engine.reset();
+}
+
 QJsonObject Session::toJson() const
 {
-    return QJsonObject{
+    QJsonObject object{
         {QLatin1String("sessionId"), id},
         {QLatin1String("direction"), directionToString(direction)},
         {QLatin1String("offeredByUs"), offeredByUs},
@@ -62,4 +82,11 @@ QJsonObject Session::toJson() const
         {QLatin1String("streamName"), streamName},
         {QLatin1String("peerPort"), peerPort},
     };
+
+    if (engine) {
+        object.insert(QLatin1String("xruns"), qint64(engine->xruns()));
+        object.insert(QLatin1String("framesProcessed"), qint64(engine->frames()));
+    }
+
+    return object;
 }

@@ -97,8 +97,9 @@ Sent on `kdeconnect.audiostream.request` by whichever side initiates. Either sid
 
 - `direction` is `to-peer` (offerer sends audio) or `from-peer` (offerer wants to receive).
 - `port` is where the **offerer** is already listening. It listens before sending the offer, so no
-  race exists. Port `0` means it has no media socket at all: negotiation may complete, but the
-  session cannot carry audio and ends in `bye` with `transport-failed`. Same meaning in `answer`.
+  race exists. Port `0` means it has no media socket at all: negotiation completes and the audio
+  devices are created, but nothing crosses the network. Same meaning in `answer`. This is what the
+  desktop offers until the transport lands.
 - `certFingerprint` is the SHA-256 of the offerer's KDE Connect certificate. It is redundant with
   what the receiver already has pinned from pairing, and that is the point: the receiver **must**
   compare it and abort on mismatch. It costs nothing and closes a whole class of confusion attack.
