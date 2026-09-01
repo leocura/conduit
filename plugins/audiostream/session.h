@@ -15,6 +15,8 @@
 #include <QSslCertificate>
 #include <QString>
 
+#include "codec/driftcompensator.h"
+#include "codec/jitterbuffer.h"
 #include "codec/opuscodec.h"
 #include "engine/audioengine.h"
 #include "transport/mediatransport.h"
@@ -41,6 +43,17 @@ public:
         Closed,
     };
 
+    /// What the receiver reports back over the control plane, per PROTOCOL.md's `stats`.
+    struct Stats {
+        quint64 packetsReceived = 0;
+        quint64 packetsLost = 0;
+        quint64 packetsLate = 0;
+        double jitterMs = 0.0;
+        double bufferMs = 0.0;
+        double concealedMs = 0.0;
+        double clockDriftPpm = 0.0;
+    };
+
     static Direction directionFromString(const QString &direction, bool *ok);
     static QString directionToString(Direction direction);
     static QString stateToString(State state);
@@ -57,12 +70,22 @@ public:
 
     /// Drains the capture ring, encodes whole frames and puts them on the wire.
     void pumpCapture();
-    /// One RTP packet off the wire, into the playback ring.
+    /// Empties whatever the jitter buffer is ready to release into the playback ring.
+    void pumpPlayback();
+    /// One RTP packet off the wire, into the jitter buffer.
     void deliver(const QByteArray &packet);
 
     /// True once media was flowing and then stopped for longer than the protocol's 5 seconds.
     bool receiveTimedOut() const;
 
+    /// Per-stream gain the receiver applies before playback, from `update`.
+    void setVolume(double volume);
+    void setMuted(bool muted);
+
+    /// What the peer's `stats` says it is losing, which is how much FEC the encoder spends bits on.
+    void setRemoteLossPercent(int percent);
+
+    Stats stats() const;
     QJsonObject toJson() const;
 
     QString id;
@@ -89,8 +112,12 @@ public:
 
 private:
     void prime();
+    /// Decoded frames the ring is primed with, and what the drift compensator holds it at.
+    std::uint32_t primeFrames() const;
 
     OpusCodec m_opus;
+    JitterBuffer m_jitter;
+    DriftCompensator m_drift;
 
     quint32 m_ssrc = 0;
     quint16 m_sequence = 0;
@@ -99,16 +126,20 @@ private:
 
     bool m_receiving = false;
     quint32 m_remoteSsrc = 0;
-    quint16 m_expected = 0;
     QElapsedTimer m_lastPacket;
+    QElapsedTimer m_arrival;
+
+    float m_volume = 1.0f;
+    bool m_muted = false;
 
     quint64 m_packetsSent = 0;
-    quint64 m_packetsReceived = 0;
-    quint64 m_packetsLost = 0;
-    quint64 m_packetsLate = 0;
+    quint64 m_concealedFrames = 0;
+    quint64 m_overruns = 0;
+    int m_consecutiveGaps = 0;
 
     /// Preallocated at session start; the media path never grows a buffer while it runs.
     std::vector<float> m_pcm;
+    std::vector<float> m_resampled;
     std::vector<unsigned char> m_payload;
     std::vector<char> m_packet;
 };

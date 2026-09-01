@@ -31,6 +31,7 @@ endif()
 ecm_add_qml_module(kdeconnect-app URI org.kde.kdeconnect.app)
 
 ecm_target_qml_sources(kdeconnect-app SOURCES
+    qml/audiostream.qml
     qml/Main.qml
     qml/mpris.qml
     qml/mousepad.qml

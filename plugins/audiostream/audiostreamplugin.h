@@ -12,6 +12,7 @@
 #include <QHash>
 #include <QList>
 #include <QObject>
+#include <QPair>
 #include <QStringList>
 #include <QTimer>
 
@@ -54,6 +55,10 @@ public:
     Q_SCRIPTABLE QString start(const QString &direction);
     Q_SCRIPTABLE void stop(const QString &sessionId);
 
+    /// Per-stream gain, 0.0 to 1.0. Applied by whichever end plays the audio, per PROTOCOL.md.
+    Q_SCRIPTABLE void setVolume(const QString &sessionId, double volume);
+    Q_SCRIPTABLE void setMuted(const QString &sessionId, bool muted);
+
 Q_SIGNALS:
     Q_SCRIPTABLE void sessionsChanged();
 
@@ -63,6 +68,7 @@ private:
     void handleOffer(const NetworkPacket &np);
     void handleAnswer(const NetworkPacket &np);
     void handleUpdate(const NetworkPacket &np);
+    void handleStats(const NetworkPacket &np);
     void handleBye(const NetworkPacket &np);
 
     /// @p forcedTransport pins the transport for the tls-tcp re-offer; empty picks the first common one.
@@ -72,13 +78,24 @@ private:
     void closeSession(const QString &sessionId, const QString &reason, bool tellPeer);
     bool hasSessionSending(bool localSends) const;
 
+    /// Settings owned by kdeconnect_audiostream_config.qml.
+    QString configuredProfile() const;
+    bool receivingAllowed() const;
+    void notifySession(const Session *session, bool started);
+
     bool startEngine(Session *session);
     bool setupMedia(Session *session);
     void updatePump();
     void pump();
+    void reportStats();
 
     QHash<QString, Session *> m_sessions;
     PeerCapabilities m_peer;
+    /// Auto-start waits for the peer's capabilities, which arrive after connected().
+    bool m_autoStartPending = false;
+    /// What each receiving session had reported last time, so that loss is a rate and not a total.
+    QHash<QString, QPair<quint64, quint64>> m_lastReported;
 
     QTimer m_pump;
+    QTimer m_stats;
 };

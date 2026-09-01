@@ -8,16 +8,27 @@ A session creates one PipeWire node: a virtual sink named "KDE Connect: <device>
 virtual source named "KDE Connect: <device> (mic)" when we receive. The node lives exactly as long
 as the session.
 
-codec/ holds the Opus wrapper and the RFC 3550 / RFC 4571 packing. It is pure buffer-to-buffer code
-with no sockets and no audio devices, covered by audiostreamcodectest in tests/.
+codec/ holds the Opus wrapper, the RFC 3550 / RFC 4571 packing, the jitter buffer and the drift
+compensator. It is pure buffer-to-buffer code with no sockets and no audio devices, covered by
+audiostreamcodectest in tests/.
 
 transport/ holds the media socket: DTLS over UDP, with TLS over TCP as a fallback the offerer tries
 once after a no-transport refusal. The offerer listens and the answerer reaches out, on both. Ports
 come from 1739-1764, inside the range the shipped ufw rule already opens.
 
-The jitter buffer is the playback ring itself, primed with the profile's target of silence and
-re-primed whenever it drains. It is fixed, not adaptive, and reordered packets are dropped rather
-than reinserted; Phase 4 replaces both.
+The jitter buffer holds encoded packets so that a late one can still be put back in order: an Opus
+decoder carries state between frames, so they have to reach it in order or not at all. Its target
+starts at the profile's and follows the measured jitter up quickly and down slowly. The playback
+ring behind it holds one and a half quanta only - the delay belongs to the jitter buffer, and
+counting it in both would pay for it twice.
+
+The drift compensator resamples by a fraction of a percent to hold the playback ring at its target,
+taking up the trend of a 30 second average of the fill rather than the level itself. See PROTOCOL.md
+for why the level alone does not work.
+
+The user interface lives in three places: kdeconnect_audiostream_config.qml for the settings,
+app/qml/audiostream.qml for the device page, and plasmoid/package/contents/ui/AudioStream.qml for
+the applet's "Play audio on <device>" action.
 
 audiostream-selftest, built with BUILD_TESTING, exercises the engine against pw-play and pw-record:
 

@@ -76,6 +76,8 @@ negotiable at the lower of the two.
 
 `directions` is from the *sender's* point of view: `send` means it can originate audio, `receive`
 means it can play audio it is given. A phone acting purely as a speaker advertises `["receive"]`.
+This is also where a user's choice not to be sent audio is expressed: the desktop drops `receive`
+from the list rather than accepting offers and refusing them, so the peer never offers.
 
 ### `offer`
 
@@ -263,11 +265,14 @@ Target for `low` on a quiet 5 GHz LAN, desktop -> phone:
 | Opus encode | 3 ms |
 | Network | 1-5 ms |
 | Jitter buffer | 20 ms |
-| Decode + playback buffer | 10 ms |
+| Decode + playback buffer | 15 ms |
 | **Total** | **~45-50 ms** |
 
-`balanced` lands near 120 ms, `stable` near 250 ms. These are the numbers Phase 4 must measure and
-Phase 6 must not regress.
+The playback buffer is one and a half quanta. It holds only what the audio callback needs to survive
+a late wakeup; the jitter target is the jitter buffer's and is not counted twice.
+
+`balanced` lands near 120 ms, `stable` near 250 ms. Measured numbers, and the conditions they were
+taken under, are in [MEASUREMENTS.md](MEASUREMENTS.md). Phase 6 must not regress them.
 
 ### Clock drift
 
@@ -275,10 +280,14 @@ Sender and receiver clocks differ by tens of ppm. At 50 ppm the buffer drains or
 180 ms per hour, which is why naive implementations sound fine for ten minutes and then stutter
 forever.
 
-The receiver tracks jitter buffer fill over a long window (30 s) and applies a fractional resampling
-ratio (soxr variable-rate) to nudge it back to target. Corrections are bounded to +/- 200 ppm and
-slewed, never stepped. Drift is reported as `clockDriftPpm` in `stats`. Discarding or duplicating
-whole frames as a drift strategy is not acceptable - it is audible.
+The receiver averages its playback buffer fill over a long window (30 s) and takes up the **trend**
+of that average, which is the clock difference itself, as a fractional resampling ratio (soxr
+variable-rate). A residual level term recentres what is left, slowly. Correcting on the level alone
+does not work: it leaves a standing offset proportional to the drift, and the lag of the average
+that measures it turns the loop into a slow oscillation - which is what happened before this was
+written down. Corrections are bounded to +/- 200 ppm and slewed, never stepped. Drift is reported as
+`clockDriftPpm` in `stats`, positive when the sender's clock runs fast relative to the receiver's.
+Discarding or duplicating whole frames as a drift strategy is not acceptable - it is audible.
 
 ## Non-goals for v1
 

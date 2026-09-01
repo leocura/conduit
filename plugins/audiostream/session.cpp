@@ -16,10 +16,14 @@ namespace
 {
 /// Comfortably above any Opus frame we can produce at the profile bitrates.
 constexpr qsizetype maxPayloadSize = 1500;
-/// Past this, concealment is worse than the gap it hides. The buffer is refilled instead.
+/// Past this, concealment is worse than the gap it hides. The buffer is rebuilt instead.
 constexpr int maxConcealedFrames = 5;
 /// PROTOCOL.md: a receiver that stops getting RTP without a bye tears down anyway.
 constexpr qint64 receiveTimeoutMs = 5000;
+/// Headroom for the drift ratio running slow, which makes process() produce more than it consumed.
+constexpr int resampleSlack = 64;
+/// PROTOCOL.md: FEC costs bits, and below this the loss is not worth spending them on.
+constexpr int fecLossThresholdPercent = 1;
 }
 
 Session::Direction Session::directionFromString(const QString &direction, bool *ok)
@@ -59,6 +63,14 @@ bool Session::localSends() const
     return offeredByUs == (direction == Direction::ToPeer);
 }
 
+std::uint32_t Session::primeFrames() const
+{
+    // One and a half quanta: the smallest fill that survives a late wakeup of the audio callback.
+    // The jitter target is not in here - that is the JitterBuffer's, and counting it twice would
+    // pay for the same delay in two places.
+    return std::uint32_t(sampleRate * frameMs / 1000) * 3 / 2;
+}
+
 bool Session::startEngine(const QString &nodeName, const QString &description)
 {
     engine = AudioEngine::create();
@@ -66,19 +78,20 @@ bool Session::startEngine(const QString &nodeName, const QString &description)
         return false;
     }
 
-    const AudioProfile::Profile profile = AudioProfile::forName(latencyProfile);
-    AudioEngine::Format format{sampleRate, channels, frameMs, 0};
-    if (!localSends()) {
-        format.jitterMs = profile.jitterMs;
-    }
-
+    const AudioEngine::Format format{sampleRate, channels, frameMs};
     if (!engine->start(localSends() ? AudioEngine::Role::Capture : AudioEngine::Role::Playback, format, nodeName, description)) {
         engine.reset();
         return false;
     }
 
-    m_pcm.assign(std::size_t(sampleRate * frameMs / 1000) * std::size_t(channels), 0.0f);
+    const std::size_t frames = std::size_t(sampleRate * frameMs / 1000);
+    m_pcm.assign(frames * std::size_t(channels), 0.0f);
+    m_resampled.assign((frames + resampleSlack) * std::size_t(channels), 0.0f);
+
     if (!localSends()) {
+        const AudioProfile::Profile profile = AudioProfile::forName(latencyProfile);
+        m_jitter.start(sampleRate, frameMs, profile.jitterMs);
+        m_drift.start(sampleRate, channels, frameMs, int(primeFrames()));
         prime();
         engine->resetStats();
     }
@@ -123,18 +136,23 @@ bool Session::startMedia(const QHostAddress &peer, const QSslCertificate &peerCe
     m_ssrc = QRandomGenerator::global()->generate();
     m_sequence = quint16(QRandomGenerator::global()->bounded(0x10000));
     m_timestamp = QRandomGenerator::global()->generate();
+    m_arrival.start();
     return true;
 }
 
 void Session::prime()
 {
-    const AudioProfile::Profile profile = AudioProfile::forName(latencyProfile);
+    RingBuffer *ring = engine->buffer();
     const std::uint32_t chunk = std::uint32_t(sampleRate * frameMs / 1000);
-    const std::uint32_t target = std::uint32_t(sampleRate * profile.jitterMs / 1000);
+    const std::uint32_t target = primeFrames();
 
     std::fill(m_pcm.begin(), m_pcm.end(), 0.0f);
-    for (std::uint32_t written = 0; written < target; written += chunk) {
-        engine->buffer()->write(m_pcm.data(), chunk);
+    // A top-up, not a fixed write: prime() also runs after an outage, when the ring is not empty
+    while (ring->readable() < target) {
+        const std::uint32_t want = std::min(chunk, target - ring->readable());
+        if (ring->write(m_pcm.data(), want) < want) {
+            break;
+        }
     }
 }
 
@@ -198,44 +216,123 @@ void Session::deliver(const QByteArray &packet)
     if (!m_receiving) {
         m_receiving = true;
         m_remoteSsrc = header.ssrc;
-        m_expected = header.sequence;
+        // The node has been running and starving since the session came up, because the media
+        // handshake takes a moment. Those underruns belong to the handshake; the counters from here
+        // on are the stream's.
+        prime();
+        engine->resetStats();
     } else if (header.ssrc != m_remoteSsrc) {
         return;
     }
     m_lastPacket.start();
-    ++m_packetsReceived;
 
-    // Reordering is not repaired here; Phase 4 is where a real jitter buffer reinserts within a window
-    const qint16 gap = qint16(header.sequence - m_expected);
-    if (gap < 0) {
-        ++m_packetsLate;
+    m_jitter.insert(header.sequence, header.timestamp, reinterpret_cast<const unsigned char *>(payload), int(payloadSize), m_arrival.elapsed());
+    pumpPlayback();
+}
+
+void Session::pumpPlayback()
+{
+    if (!engine || localSends()) {
         return;
     }
 
     RingBuffer *ring = engine->buffer();
     const int frameSize = m_opus.frameSize();
-    // A gap long enough to drain the buffer costs us the whole jitter target, so rebuild it
-    if (ring->readable() == 0) {
-        prime();
-    }
 
-    for (int concealed = 0; concealed < std::min(int(gap), maxConcealedFrames); ++concealed) {
-        if (m_opus.decode(nullptr, 0, m_pcm.data(), frameSize) == frameSize) {
-            ring->write(m_pcm.data(), std::uint32_t(frameSize));
+    while (true) {
+        const unsigned char *payload = nullptr;
+        int size = 0;
+        const unsigned char *fec = nullptr;
+        int fecSize = 0;
+        const JitterBuffer::Next next = m_jitter.pop(&payload, &size, &fec, &fecSize);
+        if (next == JitterBuffer::Next::Nothing) {
+            break;
+        }
+
+        int decoded = 0;
+        if (next == JitterBuffer::Next::Packet) {
+            m_consecutiveGaps = 0;
+            decoded = m_opus.decode(payload, size, m_pcm.data(), frameSize);
+        } else {
+            // A gap this long is an outage, and concealing our way through it sounds worse than
+            // admitting the buffer has to be rebuilt from whatever arrives next
+            if (++m_consecutiveGaps > maxConcealedFrames) {
+                m_jitter.reset();
+                m_consecutiveGaps = 0;
+                prime();
+                break;
+            }
+            // Opus carries the previous frame's FEC in the next packet. Without that packet, or
+            // without FEC in it, this is ordinary packet loss concealment.
+            decoded = fec ? m_opus.decodeFec(fec, fecSize, m_pcm.data(), frameSize) : m_opus.decode(nullptr, 0, m_pcm.data(), frameSize);
+            ++m_concealedFrames;
+        }
+        if (decoded <= 0) {
+            continue;
+        }
+
+        if (m_muted) {
+            std::fill_n(m_pcm.begin(), std::size_t(decoded) * std::size_t(channels), 0.0f);
+        } else if (m_volume != 1.0f) {
+            for (std::size_t i = 0; i < std::size_t(decoded) * std::size_t(channels); ++i) {
+                m_pcm[i] *= m_volume;
+            }
+        }
+
+        if (ring->writable() < std::uint32_t(decoded + resampleSlack)) {
+            // Nothing is consuming the node - it is suspended, or the application recording from it
+            // let go. The surplus is dropped rather than left to delay every later frame by its
+            // size, and the drift estimate is left alone: a stalled consumer is not a clock
+            // difference, and integrating it would peg the correction at its bound.
+            while (ring->readable() > primeFrames()) {
+                ring->read(m_resampled.data(), std::min(ring->readable() - primeFrames(), std::uint32_t(decoded)));
+            }
+            ++m_overruns;
+        } else {
+            m_drift.observe(ring->readable());
+        }
+
+        const int resampled = m_drift.process(m_pcm.data(), decoded, m_resampled.data(), decoded + resampleSlack);
+        if (resampled > 0) {
+            ring->write(m_resampled.data(), std::uint32_t(resampled));
         }
     }
-    m_packetsLost += quint64(gap);
-
-    const int decoded = m_opus.decode(reinterpret_cast<const unsigned char *>(payload), int(payloadSize), m_pcm.data(), frameSize);
-    if (decoded > 0) {
-        ring->write(m_pcm.data(), std::uint32_t(decoded));
-    }
-    m_expected = quint16(header.sequence + 1);
 }
 
 bool Session::receiveTimedOut() const
 {
     return m_receiving && m_lastPacket.isValid() && m_lastPacket.elapsed() > receiveTimeoutMs;
+}
+
+void Session::setVolume(double volume)
+{
+    m_volume = float(qBound(0.0, volume, 1.0));
+}
+
+void Session::setMuted(bool muted)
+{
+    m_muted = muted;
+}
+
+void Session::setRemoteLossPercent(int percent)
+{
+    if (!localSends() || !fec) {
+        return;
+    }
+    m_opus.setPacketLossPercent(percent >= fecLossThresholdPercent ? percent : 0);
+}
+
+Session::Stats Session::stats() const
+{
+    Stats stats;
+    stats.packetsReceived = m_jitter.received();
+    stats.packetsLost = m_jitter.lost();
+    stats.packetsLate = m_jitter.late();
+    stats.jitterMs = m_jitter.jitterMs();
+    stats.bufferMs = m_jitter.heldMs() + (engine ? double(engine->buffer()->readable()) * 1000.0 / sampleRate : 0.0);
+    stats.concealedMs = double(m_concealedFrames) * frameMs;
+    stats.clockDriftPpm = m_drift.driftPpm();
+    return stats;
 }
 
 QJsonObject Session::toJson() const
@@ -258,17 +355,31 @@ QJsonObject Session::toJson() const
         {QLatin1String("peerPort"), peerPort},
         {QLatin1String("localPort"), media ? media->localPort() : 0},
         {QLatin1String("mediaReady"), media && media->isReady()},
+        {QLatin1String("volume"), m_volume},
+        {QLatin1String("muted"), m_muted},
     };
 
     if (engine) {
         object.insert(QLatin1String("xruns"), qint64(engine->xruns()));
         object.insert(QLatin1String("framesProcessed"), qint64(engine->frames()));
     }
-    if (media) {
+    if (media && localSends()) {
         object.insert(QLatin1String("packetsSent"), qint64(m_packetsSent));
-        object.insert(QLatin1String("packetsReceived"), qint64(m_packetsReceived));
-        object.insert(QLatin1String("packetsLost"), qint64(m_packetsLost));
-        object.insert(QLatin1String("packetsLate"), qint64(m_packetsLate));
+    }
+    // The engine is what starts the jitter buffer, so before it exists these would be defaults
+    // reported as measurements
+    if (media && engine && !localSends()) {
+        const Stats current = stats();
+        object.insert(QLatin1String("packetsReceived"), qint64(current.packetsReceived));
+        object.insert(QLatin1String("packetsLost"), qint64(current.packetsLost));
+        object.insert(QLatin1String("packetsLate"), qint64(current.packetsLate));
+        object.insert(QLatin1String("packetsDuplicated"), qint64(m_jitter.duplicated()));
+        object.insert(QLatin1String("jitterMs"), current.jitterMs);
+        object.insert(QLatin1String("bufferMs"), current.bufferMs);
+        object.insert(QLatin1String("targetMs"), m_jitter.targetMs());
+        object.insert(QLatin1String("concealedMs"), current.concealedMs);
+        object.insert(QLatin1String("clockDriftPpm"), current.clockDriftPpm);
+        object.insert(QLatin1String("overruns"), qint64(m_overruns));
     }
 
     return object;

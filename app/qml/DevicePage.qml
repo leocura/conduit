@@ -179,6 +179,14 @@ Kirigami.ScrollablePage {
                 hidden: root.currentDevice.type === "phone" || root.currentDevice.type === "tablet"
             },
             PluginItem {
+                name: i18nd("kdeconnect-app", "Audio stream")
+                interfaceFactory: AudioStreamDbusInterfaceFactory
+                component: "audiostream.qml"
+                pluginName: "audiostream"
+                section: "control"
+                device: root.currentDevice
+            },
+            PluginItem {
                 name: i18nd("kdeconnect-app", "Volume control")
                 interfaceFactory: RemoteSystemVolumeDbusInterfaceFactory
                 component: "volume.qml"

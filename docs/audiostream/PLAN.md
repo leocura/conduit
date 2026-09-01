@@ -25,8 +25,8 @@ plugins/audiostream/
   codec/
     opuscodec.{h,cpp}
     rtp.{h,cpp}                    RFC 3550 pack/unpack, RFC 4571 framing
-    jitterbuffer.{h,cpp}
-    driftcompensator.{h,cpp}       soxr variable-rate
+    jitterbuffer.{h,cpp}           adaptive, reorders encoded packets
+    driftcompensator.{h,cpp}       soxr variable-rate, fill-trend driven
   transport/
     mediatransport.h               interface
     dtlstransport.{h,cpp}          QDtls over UDP
@@ -241,7 +241,7 @@ Two things this does not prove, and neither is a Phase 3 gap worth holding the p
 
 ---
 
-## Phase 4 - Jitter buffer and drift
+## Phase 4 - Jitter buffer and drift - DONE
 
 This is the phase that decides whether the feature is good or merely exists.
 
@@ -257,9 +257,51 @@ This is the phase that decides whether the feature is good or merely exists.
 against a reference recording) within the PROTOCOL.md budget for each of the three profiles. These
 numbers get written into `docs/audiostream/MEASUREMENTS.md` and are the regression baseline.
 
+**Shipped:**
+
+- `JitterBuffer` holds **encoded** packets, not decoded PCM. An Opus decoder carries state from one
+  frame to the next, so reinserting a packet that arrived late is only possible before it is
+  decoded. Slots are preallocated and indexed by sequence number; nothing allocates while it runs.
+- The target grows the moment the RFC 3550 jitter estimate asks for it and gives back one frame per
+  five calm seconds. Rejected: shrinking as fast as it grows, which spends its life oscillating.
+- **The ring is no longer the jitter buffer.** `AudioEngine::Format::jitterMs`, added in Phase 3 so
+  the ring could hold the `stable` profile's 200 ms, is gone: the delay lives in the `JitterBuffer`
+  and the ring holds one and a half quanta, which is what the audio callback needs to survive a late
+  wakeup. Counting the jitter target in both places would have paid for the same delay twice.
+- **The drift compensator follows the trend of the fill, not the level.** The first version
+  corrected on how far the level had strayed from target; it limit-cycled at +/- 30 ppm with a
+  20 minute period, and a proportional law on that plant also leaves a standing level offset
+  proportional to the drift, which is exactly what would underrun on `low`. The shipped law takes up
+  the trend of the 30 second average - the trend *is* the clock difference - and leaves a slow level
+  term only to recentre the residue. `driftCompensatorConvergesOnAMismatchedClock` closes the loop
+  in the test and asserts it settles on the true mismatch.
+- soxr runs at `SOXR_QQ | SOXR_VR`. The correction never exceeds 200 ppm, so there is nothing a
+  longer filter would resolve and its delay would come straight out of the `low` budget. Measured
+  76 dB median segmental SNR through the resampler at ratio 1, with no measurable delay.
+- Opus inband FEC is not a receiver decision: the *sender* spends the bits, so the receiver's
+  `stats` drive `OPUS_SET_PACKET_LOSS_PERC` on the sender. It is a rate over the last report, not a
+  total, or an hour-old burst of loss would keep FEC on forever. Recovering a lost frame is a plain
+  `opus_decode(..., decode_fec=1)` on the *next* packet, which the buffer hands over with the gap;
+  when the packet carries no FEC data that call degrades to concealment on its own, so there is no
+  separate path and no counter claiming a recovery that may not have happened.
+- A receiver whose node is not being consumed - suspended, or the recording application let go -
+  trims its ring back to target and **stops feeding the drift estimator**. Without that, a stalled
+  consumer reads as a clock difference and pegs the correction at its bound; it did, and the first
+  live run sat at exactly +200 ppm with a 92 ms buffer.
+- Engine counters are reset when the first RTP packet arrives. The underruns before that belong to
+  the media handshake, not to the stream, and leaving them in makes the soak's headline number
+  meaningless.
+
+**Measured:** [MEASUREMENTS.md](MEASUREMENTS.md). Four hours, 1440239 packets, nothing lost, late or
+concealed, no underrun after the buffer reached its working level, and 47.0 / 111.5 / 251.5 ms
+end-to-end on the three profiles - all inside the budget. Two caveats are recorded there rather than
+here: both daemons share one sample clock, so the soak proves the loop does not wind up but not that
+it corrects a real crystal difference, and nine underruns fall in the first thirty seconds while the
+ring fills to its working level.
+
 ---
 
-## Phase 5 - User interface
+## Phase 5 - User interface - DONE
 
 - `kdeconnect_audiostream_config.qml`: default direction, latency profile, auto-start on connect,
   whether to create the virtual source at all.
@@ -271,6 +313,33 @@ numbers get written into `docs/audiostream/MEASUREMENTS.md` and are the regressi
 
 **Exit:** a user who has never read this document can start desktop -> phone audio from the Plasma
 applet, route Firefox to it in the standard mixer, and stop it again.
+
+**Shipped:**
+
+- Settings: latency profile, which direction the auto-start uses, whether to auto-start at all, and
+  whether to accept audio from the device. The last one is expressed by dropping `receive` from the
+  advertised `directions` rather than by refusing offers, so the peer never offers in the first
+  place and the virtual source is never created.
+- Auto-start cannot run from `connected()`: `start()` refuses until the peer has said what it can
+  do, and the capability packet arrives afterwards. It fires from `handleCapabilities` instead, once.
+- The device page has one card per direction with start/stop, the per-stream volume slider and a
+  live readout. The readout differs by end because the numbers do: only the end that plays the audio
+  has a buffer, a loss count or a drift figure.
+- `setVolume`/`setMuted` send an `update` when we are the sender and apply locally when we are the
+  receiver, because PROTOCOL.md puts the gain at the receiver. The same call therefore does the
+  right thing from either end's UI.
+- QML reads the sessions through a `sessionsJson` property on the D-Bus proxy. The wire type stays a
+  `QByteArray`, following `remotesystemvolume`'s `sinks`, but QML sees a `QByteArray` as an
+  ArrayBuffer and `JSON.parse` cannot read one.
+- One `[Event/audioStream]` group in `kdeconnect.notifyrc` covers start and stop. Two groups would
+  have been two things for a user to turn off to silence one feature.
+- **`pausemusic` cannot be triggered by audiostream, structurally.** `Device::privateReceivedPacket`
+  (core/device.cpp) dispatches only to plugins registered under the packet's type in
+  `m_pluginsByIncomingCapability`, which is built from each plugin's `X-KdeConnect-SupportedPacketType`.
+  `pausemusic` lists exactly `kdeconnect.telephony`; audiostream sends only `kdeconnect.audiostream`
+  and `kdeconnect.audiostream.request`. There is no path from one to the other, so there is nothing
+  to suppress and nothing to configure. Starting a stream also cannot move the default sink, which
+  Phase 1 already established with `node.dont-fallback` and `node.ignore-default`.
 
 ---
 

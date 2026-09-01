@@ -33,6 +33,7 @@ set(dbusinterfaces_SRC
 # KDE Connect dbus interfaces
 geninterface(${PROJECT_SOURCE_DIR}/core/daemon.h generated/daemoninterface)
 geninterface(${PROJECT_SOURCE_DIR}/core/device.h generated/deviceinterface)
+geninterface(${PROJECT_SOURCE_DIR}/plugins/audiostream/audiostreamplugin.h generated/audiostreaminterface)
 geninterface(${PROJECT_SOURCE_DIR}/plugins/battery/batteryplugin.h generated/batteryinterface)
 geninterface(${PROJECT_SOURCE_DIR}/plugins/connectivity-report/connectivity_reportplugin.h generated/connectivityinterface)
 geninterface(${PROJECT_SOURCE_DIR}/plugins/sftp/sftpplugin.h generated/devicesftpinterface)

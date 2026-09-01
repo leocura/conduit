@@ -36,6 +36,11 @@ PlasmaComponents.ItemDelegate {
 
     padding: Kirigami.Units.smallSpacing
 
+    AudioStream {
+        id: audiostream
+        device: root.device
+    }
+
     Battery {
         id: battery
         device: root.device
@@ -120,6 +125,19 @@ PlasmaComponents.ItemDelegate {
 
             onClicked: {
                 clipboard.sendClipboard()
+            }
+        }
+
+        // Audio stream
+        PlasmaExtras.MenuItem {
+            icon: "audio-speakers-symbolic"
+            visible: audiostream.available
+            text: audiostream.playingSession
+                ? i18n("Stop playing audio on %1", root.model.name)
+                : i18n("Play audio on %1", root.model.name)
+
+            onClicked: {
+                audiostream.toggle()
             }
         }
 

@@ -9,6 +9,7 @@
 
 #include "kdeconnectdbusinterfaces_export.h"
 
+#include "generated/audiostreaminterface.h"
 #include "generated/batteryinterface.h"
 #include "generated/connectivityinterface.h"
 #include "generated/conversationsinterface.h"
@@ -201,6 +202,35 @@ class KDECONNECTDBUSINTERFACES_EXPORT RemoteCommandsDbusInterface : public OrgKd
     Q_PROPERTY(bool canAddCommand READ canAddCommand CONSTANT)
 public:
     explicit RemoteCommandsDbusInterface(const QString &deviceId, QObject *parent = nullptr);
+};
+
+class KDECONNECTDBUSINTERFACES_EXPORT AudioStreamDbusInterface : public OrgKdeKdeconnectDeviceAudiostreamInterface
+{
+    Q_OBJECT
+    // Workaround because qdbusxml2cpp is not generating NOTIFY or CONSTANT for properties and qml complains at runtime
+    Q_PROPERTY(QByteArray sessions READ sessions NOTIFY sessionsChangedProxy)
+    // QML sees a QByteArray as an ArrayBuffer, which JSON.parse cannot read. The wire type stays a
+    // QByteArray, following remotesystemvolume's sinks; this is the same bytes as a string.
+    Q_PROPERTY(QString sessionsJson READ sessionsJson NOTIFY sessionsChangedProxy)
+    Q_PROPERTY(QString deviceId READ deviceId CONSTANT)
+public:
+    explicit AudioStreamDbusInterface(const QString &deviceId, QObject *parent = nullptr);
+
+    QString deviceId() const
+    {
+        return m_deviceId;
+    }
+
+    QString sessionsJson()
+    {
+        return QString::fromUtf8(sessions());
+    }
+
+Q_SIGNALS:
+    void sessionsChangedProxy();
+
+private:
+    const QString m_deviceId;
 };
 
 class KDECONNECTDBUSINTERFACES_EXPORT RemoteKeyboardDbusInterface : public OrgKdeKdeconnectDeviceRemotekeyboardInterface

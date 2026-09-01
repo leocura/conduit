@@ -91,6 +91,18 @@ Print `DBUS_SESSION_BUS_ADDRESS` from inside each session and set it to aim `kde
   first.
 - `notificationstest` hangs in this environment for the same reason. `ctest -E notificationstest`
   is the honest way to run the suite here.
+- **Only one of the two daemons reliably puts its per-device plugin objects on its bus.** Both link,
+  both exchange packets, both log plugin activity - and yet
+  `/modules/kdeconnect/devices/<id>/<plugin>` is often missing on one of them, and which one varies
+  between runs. `kdeconnect-cli --list-available` agrees, reporting zero devices on the same side.
+  Do not wait for both; probe the object path on each bus, drive whichever answers, and choose the
+  session direction so that the daemon you can talk to is the end you need to measure.
+- `kdeconnect-cli --list-devices` lists devices the config merely remembers. Those have no plugins
+  and therefore no D-Bus objects, so the first id it prints is not necessarily one you can call.
+- Per-device plugin settings live in
+  `$XDG_CONFIG_HOME/kdeconnect/<device-id>/kdeconnect_<plugin>/config`, plain INI with the keys at
+  the top level and no group header. Writing that file before starting the daemon is the way to
+  drive a plugin's configuration from a test harness.
 
 ### Audio
 
@@ -111,6 +123,17 @@ to see what the engine is doing.
   the process that asked for it and is exactly the leak we do not want.
 - `pw-play --target <node.name>` and `pw-record --target <node.name>` accept our node names, so a
   test does not need to look up numeric ids.
+- Port names on our nodes are `<sink>:playback_FL` and `<sink>:monitor_FL` for a capture engine, and
+  `<mic>:capture_FL` for a playback engine. The source node's outputs are *not* called `output_FL`.
+- For a continuous signal into a node, `ffmpeg -re -f lavfi -i "aevalsrc=..." -f pulse -device
+  <node.name> anything` beats looping `pw-play` over a file: no restarts, no file. Commas inside
+  `between(t,a,b)` must be escaped as `between(t\,a\,b)` or ffmpeg reads them as option separators.
+- To measure latency, do not close a loop from the receiving node back into the sending one: with a
+  near-transparent codec the loop gain is about 1 and it sustains into a tone with no period to
+  measure. Record both signals into one node instead - `pw-record --target 0 -P '{ node.name = ...
+  }'` starts unlinked, then `pw-link` the sink's `monitor_FL` to one input port and the source's
+  `capture_FL` to the other. The two channels are then aligned by the graph, and cross-correlating
+  their level envelopes gives the latency without depending on when any process started.
 
 ## Hard rules that will break the build
 

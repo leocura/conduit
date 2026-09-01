@@ -182,6 +182,16 @@ RemoteSystemVolumeDbusInterface::RemoteSystemVolumeDbusInterface(const QString &
     connect(this, &OrgKdeKdeconnectDeviceRemotesystemvolumeInterface::sinksChanged, this, &RemoteSystemVolumeDbusInterface::sinksChangedProxy);
 }
 
+AudioStreamDbusInterface::AudioStreamDbusInterface(const QString &deviceId, QObject *parent)
+    : OrgKdeKdeconnectDeviceAudiostreamInterface(DaemonDbusInterface::activatedService(),
+                                                 QLatin1String("/modules/kdeconnect/devices/%1/audiostream").arg(deviceId),
+                                                 QDBusConnection::sessionBus(),
+                                                 parent)
+    , m_deviceId(deviceId)
+{
+    connect(this, &OrgKdeKdeconnectDeviceAudiostreamInterface::sessionsChanged, this, &AudioStreamDbusInterface::sessionsChangedProxy);
+}
+
 VirtualmonitorDbusInterface::VirtualmonitorDbusInterface(const QString &deviceId, QObject *parent)
     : OrgKdeKdeconnectDeviceVirtualmonitorInterface(DaemonDbusInterface::activatedService(),
                                                     QLatin1String("/modules/kdeconnect/devices/%1/virtualmonitor").arg(deviceId),

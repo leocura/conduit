@@ -10,6 +10,8 @@
 #include <map>
 #include <random>
 
+#include "driftcompensator.h"
+#include "jitterbuffer.h"
 #include "opuscodec.h"
 #include "rtp.h"
 
@@ -88,6 +90,12 @@ private Q_SLOTS:
     void randomBytesNeverEscapeTheBuffer();
     void framingRoundTrips();
     void roundTripSurvivesLossReorderAndDuplication();
+    void jitterBufferReordersAndDropsWhatItCannotUse();
+    void jitterBufferOffersTheNextPacketForFec();
+    void jitterBufferGrowsFastAndShrinksSlowly();
+    void driftCompensatorIsTransparentWhileTheClocksAgree();
+    void driftCompensatorSlewsAndShortensTheOutput();
+    void driftCompensatorConvergesOnAMismatchedClock();
 };
 
 void AudioStreamCodecTest::packUnpackRoundTrips()
@@ -375,6 +383,220 @@ void AudioStreamCodecTest::roundTripSurvivesLossReorderAndDuplication()
     const double snr = medianSegmentalSnr(signal, output, offset, 960);
     qDebug() << "median segmental SNR" << snr << "dB at offset" << offset / channels << "frames, lost" << lost << "duplicated" << duplicated;
     QVERIFY2(snr > 25.0, qPrintable(QStringLiteral("median segmental SNR %1 dB").arg(snr)));
+}
+
+namespace
+{
+constexpr int frameMs = 10;
+constexpr int framesPerPacket = rate * frameMs / 1000;
+
+bool put(JitterBuffer &buffer, int index, qint64 arrivalMs)
+{
+    const unsigned char payload[4] = {'p', 'k', 't', static_cast<unsigned char>(index & 0xff)};
+    return buffer.insert(quint16(index), quint32(index * framesPerPacket), payload, int(sizeof(payload)), arrivalMs);
+}
+
+/// The index put() encoded, or -1 for a gap and -2 for nothing due yet.
+int take(JitterBuffer &buffer, int *fecIndex = nullptr)
+{
+    const unsigned char *payload = nullptr;
+    const unsigned char *fec = nullptr;
+    int size = 0;
+    int fecSize = 0;
+
+    const JitterBuffer::Next next = buffer.pop(&payload, &size, &fec, &fecSize);
+    if (fecIndex) {
+        *fecIndex = (fec && fecSize == 4) ? int(fec[3]) : -1;
+    }
+    switch (next) {
+    case JitterBuffer::Next::Packet:
+        return size == 4 ? int(payload[3]) : -3;
+    case JitterBuffer::Next::Gap:
+        return -1;
+    case JitterBuffer::Next::Nothing:
+        return -2;
+    }
+    return -3;
+}
+}
+
+void AudioStreamCodecTest::jitterBufferReordersAndDropsWhatItCannotUse()
+{
+    JitterBuffer buffer;
+    buffer.start(rate, frameMs, 20);
+
+    // Nothing is due while the buffer is still filling to its 20 ms target
+    QCOMPARE(take(buffer), -2);
+    QVERIFY(put(buffer, 0, 0));
+    QVERIFY(put(buffer, 1, 10));
+    QCOMPARE(take(buffer), -2);
+
+    // Arriving behind its neighbour is the ordinary case a jitter buffer exists for
+    QVERIFY(put(buffer, 3, 30));
+    QVERIFY(put(buffer, 2, 32));
+    QVERIFY(put(buffer, 4, 40));
+    QCOMPARE(take(buffer), 0);
+    QCOMPARE(take(buffer), 1);
+    QCOMPARE(take(buffer), 2);
+    QCOMPARE(take(buffer), -2);
+
+    // Behind the play head there is nowhere left to put it
+    QVERIFY(!put(buffer, 1, 50));
+    QCOMPARE(buffer.late(), quint64(1));
+
+    QVERIFY(put(buffer, 5, 50));
+    QVERIFY(!put(buffer, 5, 51));
+    QCOMPARE(buffer.duplicated(), quint64(1));
+
+    QCOMPARE(buffer.received(), quint64(6));
+    QCOMPARE(buffer.lost(), quint64(0));
+}
+
+void AudioStreamCodecTest::jitterBufferOffersTheNextPacketForFec()
+{
+    JitterBuffer buffer;
+    buffer.start(rate, frameMs, 20);
+
+    for (const int index : {0, 1, 3, 4, 5}) {
+        QVERIFY(put(buffer, index, index * 10));
+    }
+
+    int fec = 0;
+    QCOMPARE(take(buffer, &fec), 0);
+    QCOMPARE(take(buffer, &fec), 1);
+
+    // Packet 2 never arrived; Opus recovers it from the inband FEC carried in packet 3
+    QCOMPARE(take(buffer, &fec), -1);
+    QCOMPARE(fec, 3);
+    QCOMPARE(buffer.lost(), quint64(1));
+
+    QCOMPARE(take(buffer, &fec), 3);
+}
+
+void AudioStreamCodecTest::jitterBufferGrowsFastAndShrinksSlowly()
+{
+    JitterBuffer buffer;
+    buffer.start(rate, frameMs, 20);
+    QCOMPARE(buffer.targetMs(), 20);
+
+    // Draining as we go, or the play head never moves and every insert looks like a restarted stream
+    const auto feed = [&buffer](int from, int count, bool bursty) {
+        for (int index = from; index < from + count; ++index) {
+            QVERIFY(put(buffer, index, index * frameMs + (bursty && index % 2 ? 25 : 0)));
+            while (take(buffer) != -2) { }
+        }
+    };
+
+    // A link that delivers in bursts: every other packet is 25 ms late
+    feed(0, 200, true);
+    const int grown = buffer.targetMs();
+    QVERIFY2(grown > 20, qPrintable(QStringLiteral("target stayed at %1 ms").arg(grown)));
+
+    // A calm link gets the headroom back, but one frame at a time and never faster
+    feed(200, 100, false);
+    QCOMPARE(buffer.targetMs(), grown);
+
+    feed(300, 500, false);
+    QCOMPARE(buffer.targetMs(), grown - frameMs);
+
+    feed(800, 6000, false);
+    QCOMPARE(buffer.targetMs(), 20);
+}
+
+void AudioStreamCodecTest::driftCompensatorIsTransparentWhileTheClocksAgree()
+{
+    DriftCompensator drift;
+    QVERIFY2(drift.start(rate, channels, frameMs, framesPerPacket), "soxr rejected a variable-rate resampler");
+    QCOMPARE(drift.driftPpm(), 0.0);
+
+    const int packets = 200;
+    const QList<float> signal = makeSignal(packets * framesPerPacket);
+
+    QList<float> output;
+    QList<float> scratch(qsizetype(framesPerPacket + 64) * channels);
+    for (int index = 0; index < packets; ++index) {
+        drift.observe(framesPerPacket);
+        const int produced =
+            drift.process(signal.constData() + qsizetype(index) * framesPerPacket * channels, framesPerPacket, scratch.data(), framesPerPacket + 64);
+        output += scratch.mid(0, qsizetype(produced) * channels);
+    }
+
+    // At the target fill the ratio never leaves 1, so no sample is invented or thrown away
+    QCOMPARE(drift.driftPpm(), 0.0);
+    QVERIFY2(qAbs(output.size() - signal.size()) < qsizetype(framesPerPacket) * channels,
+             qPrintable(QStringLiteral("%1 samples out for %2 in").arg(output.size()).arg(signal.size())));
+
+    const qsizetype offset = bestOffset(signal, output);
+    const double snr = medianSegmentalSnr(signal, output, offset, 960);
+    qDebug() << "drift compensator median segmental SNR" << snr << "dB at offset" << offset / channels << "frames";
+    QVERIFY2(snr > 60.0, qPrintable(QStringLiteral("median segmental SNR %1 dB").arg(snr)));
+}
+
+void AudioStreamCodecTest::driftCompensatorSlewsAndShortensTheOutput()
+{
+    DriftCompensator drift;
+    QVERIFY(drift.start(rate, channels, frameMs, framesPerPacket));
+
+    // 100 ms too full: the sender's clock is fast and the buffer has been growing
+    const std::uint32_t tooFull = std::uint32_t(framesPerPacket) + std::uint32_t(rate / 10);
+
+    // An error this large asks for thousands of ppm. One second of it may move the ratio by the
+    // one second of slew it is allowed and not a part per million more.
+    for (int index = 0; index < 100; ++index) {
+        drift.observe(tooFull);
+    }
+    QVERIFY2(drift.driftPpm() > 0.0 && drift.driftPpm() <= 20.0, qPrintable(QStringLiteral("stepped to %1 ppm in one second").arg(drift.driftPpm())));
+
+    for (int index = 0; index < 5000; ++index) {
+        drift.observe(tooFull);
+    }
+    const double correcting = drift.driftPpm();
+    QVERIFY2(correcting > 150.0 && correcting <= 200.0, qPrintable(QStringLiteral("correction reached %1 ppm").arg(correcting)));
+
+    // Fewer frames come out than went in, which is how the buffer gives the 100 ms back
+    QList<float> in(qsizetype(framesPerPacket) * channels, 0.0f);
+    QList<float> out(qsizetype(framesPerPacket + 64) * channels);
+    qsizetype produced = 0;
+    for (int index = 0; index < 500; ++index) {
+        produced += drift.process(in.constData(), framesPerPacket, out.data(), framesPerPacket + 64);
+    }
+    QVERIFY2(produced < qsizetype(framesPerPacket) * 500, qPrintable(QStringLiteral("%1 frames out for %2 in").arg(produced).arg(framesPerPacket * 500)));
+
+    // What it settles on is deliberately not asserted here: a fill held constant by force is not
+    // something the real loop can produce, and the trend that implies is an artefact of the
+    // harness. driftCompensatorConvergesOnAMismatchedClock closes the loop and asserts the
+    // resting point.
+}
+
+void AudioStreamCodecTest::driftCompensatorConvergesOnAMismatchedClock()
+{
+    // Closed loop, without soxr in it: the buffer is fed at the sender's rate and drained at ours,
+    // and the ratio the compensator asks for decides how much of that feed survives. Equilibrium is
+    // only reached when the ratio equals the clock mismatch, so this is the whole job in one test.
+    for (const double mismatchPpm : {60.0, -45.0}) {
+        DriftCompensator drift;
+        QVERIFY(drift.start(rate, channels, frameMs, framesPerPacket));
+
+        const double sender = 1.0 + mismatchPpm * 1e-6;
+        double fill = framesPerPacket;
+        double worstFill = fill;
+
+        // Two hours of ten millisecond frames
+        for (int index = 0; index < 720000; ++index) {
+            drift.observe(std::uint32_t(std::max(0.0, fill)));
+            const double ratio = 1.0 + drift.driftPpm() * 1e-6;
+            fill += double(framesPerPacket) / ratio - double(framesPerPacket) / sender;
+            if (index > 60000) {
+                worstFill = std::max(worstFill, std::abs(fill - framesPerPacket));
+            }
+        }
+
+        QVERIFY2(qAbs(drift.driftPpm() - mismatchPpm) < 5.0,
+                 qPrintable(QStringLiteral("settled at %1 ppm for a %2 ppm mismatch").arg(drift.driftPpm()).arg(mismatchPpm)));
+        // The whole point: no underrun, so the level must never wander far from where it was primed
+        QVERIFY2(worstFill < rate * 0.03, qPrintable(QStringLiteral("the buffer wandered %1 ms from target").arg(worstFill * 1000.0 / rate)));
+        qDebug() << "mismatch" << mismatchPpm << "ppm: settled at" << drift.driftPpm() << "ppm, worst excursion" << worstFill * 1000.0 / rate << "ms";
+    }
 }
 
 QTEST_GUILESS_MAIN(AudioStreamCodecTest);

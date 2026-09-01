@@ -45,8 +45,7 @@ bool PipeWireEngine::start(Role role, const Format &format, const QString &nodeN
     m_format = format;
     m_quantum = std::uint32_t(format.rate * format.frameMs / 1000);
     m_stride = std::uint32_t(sizeof(float)) * std::uint32_t(format.channels);
-    const std::uint32_t jitterFrames = std::uint32_t(format.rate * format.jitterMs / 1000);
-    m_buffer.resize(std::max(m_quantum * quantaOfSlack, jitterFrames * 2), std::uint32_t(format.channels));
+    m_buffer.resize(m_quantum * quantaOfSlack, std::uint32_t(format.channels));
     m_xruns.store(0);
     m_frames.store(0);
 

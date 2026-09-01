@@ -31,8 +31,6 @@ public:
         int rate = 48000;
         int channels = 2;
         int frameMs = 10;
-        /// Playback only: the ring has to be deep enough to hold the jitter target and then some.
-        int jitterMs = 0;
     };
 
     virtual ~AudioEngine() = default;

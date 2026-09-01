@@ -1126,6 +1126,12 @@ Comment[zh_TW]=繪圖平板外掛程式發生錯誤
 Action=Popup
 Urgency=Critical
 
+[Event/audioStream]
+Name=Audio Stream
+Comment=An audio stream to or from a device started or stopped
+Action=Popup
+Urgency=Low
+
 [Event/error]
 Name=Error
 Name[ar]=خطأ
