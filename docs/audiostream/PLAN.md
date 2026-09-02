@@ -403,7 +403,7 @@ that waste an afternoon, is in CLAUDE.md.
 
 ---
 
-## Phase 7 - Second implementation (separate repo) - IN PROGRESS
+## Phase 7 - Second implementation (separate repo) - DONE
 
 Not built here, but the spec is only proven when someone else implements it.
 
@@ -420,7 +420,10 @@ Before writing any of it, validate the spec cheaply with `ffmpeg` or `gst-launch
 peer against our Phase 3 build. If a standard tool cannot play our stream, the spec is wrong and it
 is far cheaper to learn that here than in Kotlin.
 
-**The validation is done; the Android client is not, and is not this repo's work.**
+**Done means the spec is proven by a second implementation, which is all this phase can mean here.**
+The Android client is not written and is not this repo's work; it belongs to a `kdeconnect-android`
+fork, and [ANDROID_GUIDELINES.md](ANDROID_GUIDELINES.md) is what that fork needs to know without
+restating PROTOCOL.md.
 
 `plugins/audiostream/interop/thirdparty-peer.py` is that second implementation, written from
 PROTOCOL.md and sharing no code with the plugin. It pairs as an ordinary KDE Connect device, speaks
@@ -468,3 +471,9 @@ Desktop -> phone audio that a person would actually choose over SoundWire: routa
 authenticated by pairing they already did, under 50 ms on `low`, and stable for hours. The reverse
 direction works and is not an afterthought, but it is the second thing that gets fixed when both
 are broken.
+
+**Every phase above is ticked and v1 is not done.** All seven were about the desktop half and the
+spec; the phone half does not exist, so there is nothing to hear on a phone today and the `low`
+budget has only ever been measured desktop to desktop. Read a fully ticked plan as "this repo has
+finished its part", not as "the feature shipped". The remaining work is a `kdeconnect-android` fork
+and it is tracked in [ANDROID_GUIDELINES.md](ANDROID_GUIDELINES.md).
