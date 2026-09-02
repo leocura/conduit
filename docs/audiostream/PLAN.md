@@ -288,9 +288,12 @@ numbers get written into `docs/audiostream/MEASUREMENTS.md` and are the regressi
   when the packet carries no FEC data that call degrades to concealment on its own, so there is no
   separate path and no counter claiming a recovery that may not have happened.
 - A receiver whose node is not being consumed - suspended, or the recording application let go -
-  trims its ring back to target and **stops feeding the drift estimator**. Without that, a stalled
-  consumer reads as a clock difference and pegs the correction at its bound; it did, and the first
-  live run sat at exactly +200 ppm with a 92 ms buffer.
+  drops what arrives until the audio thread has drained the ring back to the priming level, and
+  **stops feeding the drift estimator** for as long as that lasts. Without the second part, a
+  stalled consumer reads as a clock difference and pegs the correction at its bound; it did, and the
+  first live run sat at exactly +200 ppm with a 92 ms buffer. Rejected: trimming the ring from the
+  pump thread, which is what shipped first. The audio thread is the SPSC ring's only reader, so a
+  `read()` from the writer side races it and can replay frames that were already played out.
 - Engine counters are reset when the first RTP packet arrives. The underruns before that belong to
   the media handshake, not to the stream, and leaving them in makes the soak's headline number
   meaningless.

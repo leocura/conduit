@@ -288,18 +288,24 @@ void Session::pumpPlayback()
             }
         }
 
+        // Nothing is consuming the node - it is suspended, or the application recording from it let
+        // go - and the ring has filled up. The audio thread is this ring's only reader, so the
+        // surplus cannot be trimmed from here without racing it and replaying frames it has already
+        // played out; what arrives is dropped instead until the reader has drained the backlog back
+        // to the priming level, rather than left to delay every later frame by its size. The drift
+        // estimate is left alone throughout: a stalled consumer is not a clock difference, and
+        // integrating it would peg the correction at its bound.
         if (ring->writable() < std::uint32_t(decoded + resampleSlack)) {
-            // Nothing is consuming the node - it is suspended, or the application recording from it
-            // let go. The surplus is dropped rather than left to delay every later frame by its
-            // size, and the drift estimate is left alone: a stalled consumer is not a clock
-            // difference, and integrating it would peg the correction at its bound.
-            while (ring->readable() > primeFrames()) {
-                ring->read(m_resampled.data(), std::min(ring->readable() - primeFrames(), std::uint32_t(decoded)));
-            }
-            ++m_overruns;
-        } else {
-            m_drift.observe(ring->readable());
+            m_draining = true;
         }
+        if (m_draining) {
+            if (ring->readable() > primeFrames()) {
+                ++m_overruns;
+                continue;
+            }
+            m_draining = false;
+        }
+        m_drift.observe(ring->readable());
 
         const int resampled = m_drift.process(m_pcm.data(), decoded, m_resampled.data(), decoded + resampleSlack);
         if (resampled > 0) {

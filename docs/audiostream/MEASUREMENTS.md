@@ -61,7 +61,7 @@ Duration **14373 s (3 h 59 min)**, 478 samples.
 | Packets received | 1440239 |
 | Lost / late / duplicated | **0 / 0 / 0** |
 | Concealed | **0 ms** |
-| Overruns (ring trimmed because nothing was consuming) | **0** |
+| Overruns (frames dropped because nothing was consuming) | **0** |
 | Underruns after the buffer reached its working level | **0** |
 | Underruns in the first 30 s | 9 |
 | `clockDriftPpm`, whole run | mean **-0.46**, median -0.36 |

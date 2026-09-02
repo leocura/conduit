@@ -160,6 +160,8 @@ private:
     quint64 m_concealedFrames = 0;
     quint64 m_overruns = 0;
     int m_consecutiveGaps = 0;
+    /// Set when the playback ring overflows, held until the audio thread has drained it back down.
+    bool m_draining = false;
 
     /// Preallocated at session start; the media path never grows a buffer while it runs.
     std::vector<float> m_pcm;
