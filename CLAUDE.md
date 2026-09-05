@@ -193,7 +193,30 @@ spotless or detekt - formatting is by convention, so match the file you are edit
 
 ## Testing against the desktop
 
-The desktop daemon is the peer. Run it from its build tree, on the same LAN as the phone:
+**Use `/home/leocura/speed/audiostream-dev.sh`.** It wraps everything below and bakes in the two
+environment variables that break the daemon silently if you forget them.
+
+```bash
+/home/leocura/speed/audiostream-dev.sh status
+```
+
+That is the first thing to run when it "stopped working": daemon up or not, devices seen, audio sink
+present. Then `start`, `stop`, `restart`, `log [n]`, `watch`, `start-session [to-peer|from-peer]`,
+`sessions`, `phone [n]`. The log lives at `/home/leocura/speed/build/kdeconnectd.log`.
+
+Two traps it exists to avoid, both of which have cost time:
+
+- **`pgrep -f kdeconnectd` matches the checking command's own command line**, so a shell one-liner
+  that looks for the daemon that way always reports it running, including when it is dead. Use
+  `pgrep -x kdeconnectd`.
+- **`kdeconnect-cli -l` lists remembered devices, not reachable ones**, and this config still holds
+  the dead pairing for the phone's old release app under a nearly identical name. Taking the first
+  id from it addresses the corpse and D-Bus answers `No such object path`. Use `-a`.
+
+`error: The name is not activatable` from `kdeconnect-cli` means the daemon is not running at all.
+It reads like a permissions or D-Bus registration problem and is not one.
+
+The daemon is the peer. What the script runs, if you need it by hand:
 
 ```bash
 QT_PLUGIN_PATH=/home/leocura/speed/build/bin /home/leocura/speed/build/bin/kdeconnectd
@@ -525,8 +548,22 @@ to make an earlier step look done.**
    the whole point is latency. That is the `Plugin.minSdk` route this file recommends, in use: no
    version guards anywhere in the audio path.
 4. Jitter buffer, PLC, FEC, drift, in `JitterBuffer.kt` and `DriftCompensator.kt`. Written and
-   measured on a quiet link; **the hours-long screen-off soak has not been done**, and until it has,
-   the Wi-Fi power save and Doze behaviour are unverified and so are the two open questions below.
+   measured on a quiet link. **The deliberate hours-long screen-off soak has not been run**, but one
+   happened by accident and is the most useful data so far:
+
+   **35 minutes, 213230 packets, 0 lost - and then the link died.** Immediately before it went, the
+   desktop was reporting `jitter 393 ms buffer 180 ms`: the RFC 3550 jitter estimate had climbed by
+   two orders of magnitude and the phone's buffer had grown to absorb it, which is precisely the
+   bursty screen-off arrival pattern ANDROID_GUIDELINES predicts from Wi-Fi power save. The stream
+   was still intact at that point - nothing was lost - but the latency the feature exists for was
+   long gone.
+
+   It ended with `tls media transport failed` on the desktop and `reason "device-disconnected"` from
+   the phone, which is the reason our plugin sends from `onDestroy`. So the phone's **control** link
+   dropped and took the plugin with it; the media socket was a casualty, not the cause. Whether that
+   is Doze, Wi-Fi power save, or the app being killed is not yet established - and the `WifiLock`
+   was held throughout, so it is not sufficient on its own. That is the thing the real soak has to
+   pin down.
 
    **The latency has to be kept in the jitter buffer, and this is not automatic.** A blocking
    `AudioTrack` write fills the track's entire buffer - 15376 bytes, about 80 ms, and
