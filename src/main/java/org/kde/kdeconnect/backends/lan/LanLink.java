@@ -28,6 +28,7 @@ import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -120,6 +121,12 @@ public class LanLink extends BaseLink {
     @Override
     public DeviceInfo getDeviceInfo() {
         return deviceInfo;
+    }
+
+    @Override
+    public InetAddress getRemoteAddress() {
+        SSLSocket currentSocket = socket;
+        return currentSocket == null ? null : currentSocket.getInetAddress();
     }
 
     @WorkerThread

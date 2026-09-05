@@ -16,6 +16,7 @@ import org.kde.kdeconnect.DeviceInfo;
 import org.kde.kdeconnect.NetworkPacket;
 
 import java.io.IOException;
+import java.net.InetAddress;
 import java.util.ArrayList;
 
 
@@ -45,6 +46,14 @@ public abstract class BaseLink {
 
     public BaseLinkProvider getLinkProvider() {
         return linkProvider;
+    }
+
+    /**
+     * The address this link reaches the device at, for plugins that open a second socket alongside
+     * it. Null when the link is not addressed by IP, or is not currently connected.
+     */
+    public InetAddress getRemoteAddress() {
+        return null;
     }
 
     public void addPacketReceiver(@NonNull PacketReceiver pr) {

@@ -43,6 +43,7 @@ import org.kde.kdeconnect.plugins.PluginFactory
 import org.kde.kdeconnect.ui.MainActivity
 import org.kde.kdeconnect_tp.R
 import java.io.IOException
+import java.net.InetAddress
 import java.security.cert.Certificate
 import java.util.Vector
 import java.util.concurrent.ConcurrentHashMap
@@ -311,6 +312,13 @@ class Device : PacketReceiver {
 
     val isReachable: Boolean
         get() = links.isNotEmpty()
+
+    /**
+     * Where a plugin should put a second socket so it lands on the same interface as the control
+     * link. Null when no link has an address, which is not an error: Bluetooth links never do.
+     */
+    val remoteAddress: InetAddress?
+        get() = links.firstNotNullOfOrNull { it.remoteAddress }
 
     fun addLink(link: BaseLink) {
         synchronized(sendChannel) {
