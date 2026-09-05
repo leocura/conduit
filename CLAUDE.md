@@ -596,6 +596,23 @@ to make an earlier step look done.**
    the reading from a 44-200 ppm swing to a steady **23 ppm** on the same link, which is what a real
    desktop-to-phone clock difference looks like.
 
+   **Two ways the resync valve was found disabled, both worth knowing before touching it:**
+
+   - An early `return` in `updateDrift` on a changed underrun count skipped the resync check as well
+     as the measurement. A device that underruns repeatedly therefore lost the one mechanism that
+     brings its buffer back, which is exactly the device that needs it. Caught at **310 ms of buffer
+     against a 20 ms target, sustained, with `resyncs` still reading 0**. Stall the estimator, never
+     the valve.
+   - A resync **steps** the fill, and a step read as a slope is hundreds of ppm. Left in the window
+     it pinned `clockDriftPpm` at the bound for the next thirty seconds after every resync. Call
+     `stalled()` when you resync, for the same reason you call it on an underrun.
+
+   The log line carries `buffer <depth>/<target>ms` because a target that has ratcheted up is
+   otherwise invisible and it gates the resync: the target grows from measured jitter, so a jitter
+   spike - and screen-off produced a **393 ms** one - can drive it to its 400 ms ceiling, at which
+   point a deep buffer is legitimately *below* target and no resync is due. It then shrinks one frame
+   per five calm seconds, so it can take minutes to come back.
+
    Report the **trend term alone** as `clockDriftPpm` and apply trend-plus-level as the correction.
    Reporting the sum made a buffer sitting 30 ms above target look like 60 ppm of drift that did not
    exist, and the field is defined as the clock difference.

@@ -419,7 +419,7 @@ class AudioStreamPlugin : Plugin() {
             LOG_TAG,
             "stats ${session.id} received ${stats.packetsReceived} lost ${stats.packetsLost} " +
                     "late ${stats.packetsLate + playback.droppedLate} jitter ${"%.1f".format(stats.jitterMs)}ms " +
-                    "buffer ${"%.0f".format(playback.bufferMs)}ms concealed ${"%.0f".format(playback.concealedMs)}ms " +
+                    "buffer ${"%.0f".format(playback.bufferMs)}/${"%.0f".format(playback.targetMs)}ms concealed ${"%.0f".format(playback.concealedMs)}ms " +
                     "drift ${"%.1f".format(playback.driftPpm)}ppm resyncs ${playback.resyncs}"
         )
     }

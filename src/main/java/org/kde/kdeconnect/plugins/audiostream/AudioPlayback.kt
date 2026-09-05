@@ -48,6 +48,10 @@ class AudioPlayback(
     val bufferMs: Double
         get() = buffer.depthMs
 
+    /** Exposed because a target that has ratcheted up is invisible otherwise, and it gates resync. */
+    val targetMs: Double
+        get() = buffer.targetMs
+
     val concealedMs: Double
         get() = buffer.concealedFrames.toDouble() * frameMs
 
@@ -117,24 +121,27 @@ class AudioPlayback(
     }
 
     private fun updateDrift() {
+        val now = System.nanoTime()
+
         // A track that underran was not draining at the rate the fill implies, so the estimator is
-        // told to forget rather than read the stall as a clock difference.
+        // told to forget rather than read the stall as a clock difference. Only the *measurement*
+        // is skipped: an early return here also skipped the resync below, which disabled the buffer's
+        // only safety valve on exactly the device that needed it. Seen at 310 ms of buffer against a
+        // 20 ms target, sustained, with resyncs still reading 0.
         val underruns = output.underruns
         if (underruns != lastUnderruns) {
             lastUnderruns = underruns
             drift.stalled()
-            return
+        } else {
+            // Total audio held, jitter buffer plus what the track has not played yet.
+            //
+            // The jitter buffer alone is useless as a drift signal: it is quantised to whole frames,
+            // so at a 20 ms target it only ever reads 10, 20 or 30 ms, and fitting a trend to a
+            // three-valued signal produced spurious slopes of 200 ppm - the bound - from noise
+            // alone. The track's queue is counted in samples, so the sum is continuous.
+            val queuedMs = output.queuedFrames * 1000.0 / sampleRateHz
+            drift.sample(buffer.depthMs + queuedMs, now)
         }
-
-        // Total audio held, jitter buffer plus what the track has not played yet.
-        //
-        // The jitter buffer alone is useless as a drift signal: it is quantised to whole frames, so
-        // at a 20 ms target it only ever reads 10, 20 or 30 ms, and fitting a trend to a three-valued
-        // signal produced spurious slopes of 200 ppm - the bound - from noise alone. The track's
-        // queue is counted in samples, so the sum is continuous and averages smoothly.
-        val queuedMs = output.queuedFrames * 1000.0 / sampleRateHz
-        val now = System.nanoTime()
-        drift.sample(buffer.depthMs + queuedMs, now)
 
         // Drift is taken out in one step once it has accumulated past the tolerance, not resampled
         // away continuously: retiming was audible, and it forfeits the low latency track.
@@ -158,6 +165,10 @@ class AudioPlayback(
                 val dropped = buffer.resync()
                 if (dropped > 0) {
                     resyncs++
+                    // The fill just stepped, and a step is not a slope. Left in the window it reads
+                    // as hundreds of ppm of clock difference for the next thirty seconds, which is
+                    // how clockDriftPpm came to sit pinned at the bound after every resync.
+                    drift.stalled()
                     Log.i(LOG_TAG, "resync: dropped $dropped frames of accumulated drift")
                 }
             }
