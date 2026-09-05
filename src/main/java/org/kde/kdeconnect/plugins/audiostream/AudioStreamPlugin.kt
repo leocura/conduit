@@ -5,6 +5,8 @@
 */
 package org.kde.kdeconnect.plugins.audiostream
 
+import android.content.Context
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
@@ -50,6 +52,7 @@ class AudioStreamPlugin : Plugin() {
     private val pluginJob = SupervisorJob()
     private val pluginScope = CoroutineScope(Dispatchers.IO + pluginJob)
     private var ticker: Job? = null
+    private var wifiLock: WifiManager.WifiLock? = null
 
     @Volatile
     private var echoedCapabilities = false
@@ -79,6 +82,7 @@ class AudioStreamPlugin : Plugin() {
             sendBye(sessionId, "device-disconnected")
         }
         closeAllSessions()
+        releaseWifiLock()
         pluginJob.cancel()
     }
 
@@ -158,6 +162,10 @@ class AudioStreamPlugin : Plugin() {
         val frameMs = np.getInt("frameMs")
         val transport = np.getString("transport")
         val peerPort = np.getInt("port")
+        // Advisory: it sets the jitter target, not the wire format. An unknown one is clamped to the
+        // default rather than refused, which is what the peer does with ours.
+        val latencyProfile = np.getString("latencyProfile", "low")
+        val fec = np.getBoolean("fec", false)
 
         // frameMs is a sample count in disguise and will size buffers once there is a decoder, so it
         // is checked against the closed set rather than a range, here, before anything uses it.
@@ -179,7 +187,9 @@ class AudioStreamPlugin : Plugin() {
         // The audio device is opened before the answer, so a phone that cannot play is refused
         // rather than accepted and then silent.
         val playback = try {
-            AudioPlayback(sampleRate, channels, frameMs)
+            AudioPlayback(sampleRate, channels, frameMs, latencyProfile, fec) { reason ->
+                closeSession(sessionId, reason, true)
+            }
         } catch (e: Exception) {
             Log.w(LOG_TAG, "could not open the audio device", e)
             refuseOffer(sessionId, "no-audio-device")
@@ -227,7 +237,9 @@ class AudioStreamPlugin : Plugin() {
         answer["reason"] = ""
         device.sendPacket(answer)
 
+        playback.start()
         receiver?.start()
+        acquireWifiLock()
         startTicker()
 
         Log.i(
@@ -248,7 +260,7 @@ class AudioStreamPlugin : Plugin() {
             context = context,
             deviceId = device.deviceId,
             pinnedCertificate = device.certificate,
-            onPayload = playback::play,
+            onPayload = playback::offer,
             onFailure = { reason ->
                 for (session in sessions.values) {
                     if (session.receiver != null) {
@@ -335,7 +347,42 @@ class AudioStreamPlugin : Plugin() {
         if (sessions.isEmpty()) {
             ticker?.cancel()
             ticker = null
+            releaseWifiLock()
         }
+    }
+
+    /**
+     * Screen-off Wi-Fi power save does not break the stream; it parks the radio between beacons and
+     * adds tens of milliseconds of arrival jitter in bursts. The buffer then grows to absorb it and
+     * the latency this feature exists for is gone. Held for the life of a session and no longer,
+     * because it costs battery.
+     */
+    private fun acquireWifiLock() {
+        if (wifiLock != null) {
+            return
+        }
+        val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return
+        val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+        } else {
+            @Suppress("DEPRECATION")
+            WifiManager.WIFI_MODE_FULL_HIGH_PERF
+        }
+        wifiLock = wifi.createWifiLock(mode, "kdeconnect:audiostream").apply {
+            setReferenceCounted(false)
+            acquire()
+        }
+        Log.i(LOG_TAG, "wifi lock held, mode $mode")
+    }
+
+    private fun releaseWifiLock() {
+        wifiLock?.let {
+            if (it.isHeld) {
+                it.release()
+            }
+            Log.i(LOG_TAG, "wifi lock released")
+        }
+        wifiLock = null
     }
 
     /**
@@ -345,31 +392,35 @@ class AudioStreamPlugin : Plugin() {
     private fun tick() {
         for (session in sessions.values) {
             val receiver = session.receiver ?: continue
-            reportStats(session, receiver)
+            val playback = session.playback ?: continue
+            val stats = receiver.stats()
+            // The buffer is retargeted from the same jitter estimate that goes out in the report.
+            playback.adapt(stats.jitterMs)
+            reportStats(session, stats, playback)
         }
     }
 
-    private fun reportStats(session: Session, receiver: MediaReceiver) {
-        val stats = receiver.stats()
-
+    private fun reportStats(session: Session, stats: MediaReceiver.Stats, playback: AudioPlayback) {
         val np = NetworkPacket(PACKET_TYPE_AUDIOSTREAM)
         np["event"] = "stats"
         np["sessionId"] = session.id
         np["packetsReceived"] = stats.packetsReceived
         np["packetsLost"] = stats.packetsLost
-        np["packetsLate"] = stats.packetsLate
+        // Packets the socket delivered after their slot had already played. The transport counts
+        // reordering; only the buffer knows what was actually too late to use.
+        np["packetsLate"] = stats.packetsLate + playback.droppedLate
         np["jitterMs"] = stats.jitterMs
-        // Every field is required even where there is nothing to measure yet. A sender must never
-        // read 0 as an error; only packetsReceived and packetsLost drive anything.
-        np["bufferMs"] = 0.0
-        np["concealedMs"] = 0.0
-        np["clockDriftPpm"] = 0.0
+        np["bufferMs"] = playback.bufferMs
+        np["concealedMs"] = playback.concealedMs
+        np["clockDriftPpm"] = playback.driftPpm
         device.sendPacket(np)
 
         Log.i(
             LOG_TAG,
             "stats ${session.id} received ${stats.packetsReceived} lost ${stats.packetsLost} " +
-                    "late ${stats.packetsLate} jitter ${"%.1f".format(stats.jitterMs)}ms"
+                    "late ${stats.packetsLate + playback.droppedLate} jitter ${"%.1f".format(stats.jitterMs)}ms " +
+                    "buffer ${"%.0f".format(playback.bufferMs)}ms concealed ${"%.0f".format(playback.concealedMs)}ms " +
+                    "drift ${"%.1f".format(playback.driftPpm)}ppm resyncs ${playback.resyncs}"
         )
     }
 

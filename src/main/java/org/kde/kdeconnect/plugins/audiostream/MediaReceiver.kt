@@ -29,7 +29,7 @@ class MediaReceiver(
     private val context: Context,
     private val deviceId: String,
     private val pinnedCertificate: Certificate,
-    private val onPayload: (ByteArray, Int, Int) -> Boolean,
+    private val onPayload: (Long, ByteArray, Int, Int) -> Unit,
     private val onFailure: (String) -> Unit,
 ) {
     /** Session totals, never deltas. The sender turns consecutive reports into a rate itself. */
@@ -202,11 +202,9 @@ class MediaReceiver(
         expectedPackets = cycles + maxSequence - baseSequence + 1
         packetsReceived++
 
-        // Blocking, so the audio device is what paces this loop from here on.
-        if (!onPayload(frame, packet.payloadOffset, packet.payloadSize)) {
-            running = false
-            onFailure("no-audio-device")
-        }
+        // Extended past 16 bits, so the jitter buffer can order packets across a wrap without
+        // repeating the cycle bookkeeping that already happens here.
+        onPayload(cycles + packet.sequence, frame, packet.payloadOffset, packet.payloadSize)
     }
 
     companion object {

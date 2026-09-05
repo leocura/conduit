@@ -464,11 +464,14 @@ Do not relitigate these without new evidence. The reasoning is in ANDROID_GUIDEL
   it, and the latency the feature exists for is gone.
 - **Buffer encoded packets, not decoded PCM.** Opus carries decoder state between frames, so a late
   packet can only be reinserted before it is decoded.
-- **Correct drift on the trend of a long average of buffer fill, not on its level.** The level
+- **Measure drift on the trend of a long average of buffer fill, not on its level.** The level
   version leaves a standing offset proportional to the drift and turns the loop into a slow
   oscillation. The desktop shipped that first and it limit-cycled at +/- 30 ppm with a 20 minute
-  period. Bound corrections to +/- 200 ppm and slew them. Dropping or duplicating frames as a drift
-  strategy is not acceptable; it is audible.
+  period.
+- **On this client, drift is corrected by an occasional resync, not by resampling.** This is a
+  deliberate reversal of the "dropping frames is not acceptable" rule above, which the desktop still
+  follows; see milestone 4 under "Build order" for the two device findings behind it. The rule stands
+  for the desktop and for any client that can retime cheaply. It does not stand here.
 - **Pace any send path off the audio clock, never off a timer.** Measured with `ffmpeg -re` as the
   sender: the receiver's compensator sat pinned at +200 ppm for the whole session.
 
@@ -521,8 +524,72 @@ to make an earlier step look done.**
    The plugin now declares `minSdk = O` (26), because `PERFORMANCE_MODE_LOW_LATENCY` is API 26 and
    the whole point is latency. That is the `Plugin.minSdk` route this file recommends, in use: no
    version guards anywhere in the audio path.
-4. Jitter buffer, PLC, FEC, drift. Soak for hours with the screen off - that is the only way the
-   Wi-Fi power save and Doze behaviour show up.
+4. Jitter buffer, PLC, FEC, drift, in `JitterBuffer.kt` and `DriftCompensator.kt`. Written and
+   measured on a quiet link; **the hours-long screen-off soak has not been done**, and until it has,
+   the Wi-Fi power save and Doze behaviour are unverified and so are the two open questions below.
+
+   **The latency has to be kept in the jitter buffer, and this is not automatic.** A blocking
+   `AudioTrack` write fills the track's entire buffer - 15376 bytes, about 80 ms, and
+   `getMinBufferSize` will not go below it - and the jitter buffer then runs permanently at **0 ms**.
+   Everything still plays, which is what makes it easy to miss: reordering gets no protection, the
+   adaptive target has nothing to adapt, and the drift estimator sees a fill that never means
+   anything and so reports 0 ppm forever.
+
+   **The fix is `AudioTrack.setBufferSizeInFrames`, not a sleep loop.** Capping the *effective* queue
+   at three frames makes the blocking write itself the pacer, at exactly the depth wanted, and the
+   low latency path survives it (`performance mode 1` is still granted). Pacing with
+   `Thread.sleep` against `playbackHeadPosition` was tried first and is a trap: it consumes very
+   slightly slower than packets arrive, so the buffer climbs without bound - measured **390 ms and
+   still rising after 18 s**, with drift and correction both pinned at the +200 ppm bound, which is
+   exactly the "+200 ppm and nothing wrong with either clock" failure ANDROID_GUIDELINES describes.
+   With the cap, depth sits at 20-30 ms against a 20 ms target.
+
+   **`stalled()` must clear the estimator's history and not its output**, and it must fire on an
+   `AudioTrack` underrun rather than on an empty buffer. Zeroing the correction steps the playback
+   rate, which drift correction may never do. Treating a momentarily empty buffer as a stall is
+   worse: the buffer runs a couple of frames deep by design and touches zero routinely between
+   arrivals, so the window was wiped before it ever reached its minimum sample count and the
+   correction stayed at 0 ppm indefinitely.
+
+   **Do not measure drift from the jitter buffer depth alone - it is quantised to whole frames.** At
+   a 20 ms target with 10 ms frames the depth only ever reads 10, 20 or 30 ms, and a least squares
+   trend over a three-valued signal manufactures slopes at the 200 ppm bound out of nothing but
+   noise. Sample the **total** held audio instead, jitter buffer plus `AudioTrack.queuedFrames`,
+   because the track's queue is counted in samples and makes the sum continuous. That one change took
+   the reading from a 44-200 ppm swing to a steady **23 ppm** on the same link, which is what a real
+   desktop-to-phone clock difference looks like.
+
+   Report the **trend term alone** as `clockDriftPpm` and apply trend-plus-level as the correction.
+   Reporting the sum made a buffer sitting 30 ms above target look like 60 ppm of drift that did not
+   exist, and the field is defined as the clock difference.
+
+   **Drift is taken out by an occasional resync, not by retiming the track.** This reverses
+   ANDROID_GUIDELINES, which says to correct continuously with `AudioTrack.setPlaybackParams` and
+   that "dropping or duplicating whole frames as a drift strategy is not acceptable - it is
+   audible". Two things found on the device overturned that, and the user chose the resync after
+   hearing both:
+
+   - **Retiming was audible, badly.** `setSpeed` alone asks for *pitch-preserving* time stretching,
+     and Android's stretcher splices pitch periods to do it. At 20 ppm that is supposed to be
+     inaudible and is not - it warbles. `setSpeed(r).setPitch(r)` together would be a plain rate
+     change instead, which is what the guidelines assumed was happening; that path is untested here
+     because the resync made it unnecessary.
+   - **Retiming costs the low latency path.** A `PERFORMANCE_MODE_LOW_LATENCY` track is a fast
+     track, and this device's fast tracks refuse `setPlaybackParams` outright. Correcting
+     continuously meant falling back to `PERFORMANCE_MODE_NONE`. Not correcting keeps
+     `performance mode 1`.
+
+   So `DriftCompensator` now only **measures** - it feeds `clockDriftPpm` and decides when a resync
+   is due - and `JitterBuffer.resync` drops the accumulated excess in one step once the buffer has
+   crept more than `MAX_DRIFT_MS` (120 ms) past its target. At the ~20 ppm measured between this
+   desktop and this phone that is **one skip roughly every 90 minutes**, against continuous
+   artefacts. Whether that is the right trade over a multi-hour soak is not yet established.
+
+   **Soak on silence, not on a tone.** DTX is off, so Opus sends the same 100 packets/s either way
+   and every number worth measuring - buffer depth, drift, underruns, concealment - is independent of
+   amplitude. A tone only makes the soak unbearable for whoever is near the phone. Generate it with
+   `ffmpeg -f lavfi -i anullsrc=r=48000:cl=stereo` and check with `volumedetect` that it really is
+   silent.
 5. Send path, with the consent and foreground-service-type consequences it brings.
 
 ## Conventions
