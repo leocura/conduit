@@ -67,12 +67,14 @@ bool PipeWireEngine::start(Role role, const Format &format, const QString &nodeN
                                              name.constData(),
                                              PW_KEY_NODE_DESCRIPTION,
                                              label.constData(),
-                                             PW_KEY_NODE_VIRTUAL,
-                                             "true",
                                              PW_KEY_APP_NAME,
                                              "kdeconnect",
                                              // Or the session manager makes our node the default the moment it appears,
-                                             // and the user's sound goes to the phone without them asking for it
+                                             // and the user's sound goes to the phone without them asking for it.
+                                             // These two do that and nothing else: measured against null sinks carrying
+                                             // one property each, a node with either of them still appears in Plasma's
+                                             // output list. PW_KEY_NODE_VIRTUAL is the one that hides it there, which is
+                                             // why it is not set - a device the user cannot select is not a device.
                                              "node.dont-fallback",
                                              "true",
                                              "node.ignore-default",
