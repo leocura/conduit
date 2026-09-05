@@ -494,7 +494,12 @@ Do not relitigate these without new evidence. The reasoning is in ANDROID_GUIDEL
 - **On this client, drift is corrected by an occasional resync, not by resampling.** This is a
   deliberate reversal of the "dropping frames is not acceptable" rule above, which the desktop still
   follows; see milestone 4 under "Build order" for the two device findings behind it. The rule stands
-  for the desktop and for any client that can retime cheaply. It does not stand here.
+  for the desktop and for any client that can retime cheaply. It does not stand here, and the result
+  was accepted on listening.
+- **A dropped link is normal operation, not a fault.** This runs on a phone over Wi-Fi, so both ends
+  are expected to come and go, and the feature has to bring itself back up without the user doing
+  anything. Anything that treats a disconnect as terminal - including the current behaviour, where a
+  session simply ends and nothing restarts it - is incomplete rather than merely unpolished.
 - **Pace any send path off the audio clock, never off a timer.** Measured with `ffmpeg -re` as the
   sender: the receiver's compensator sat pinned at +200 ppm for the whole session.
 
@@ -637,14 +642,31 @@ to make an earlier step look done.**
    is due - and `JitterBuffer.resync` drops the accumulated excess in one step once the buffer has
    crept more than `MAX_DRIFT_MS` (120 ms) past its target. At the ~20 ppm measured between this
    desktop and this phone that is **one skip roughly every 90 minutes**, against continuous
-   artefacts. Whether that is the right trade over a multi-hour soak is not yet established.
+   artefacts.
+
+   **Judged by ear and accepted**: the user reports it sounding fine, with occasional artefacts that
+   are sparse enough not to matter. That is the verdict that settles this - no measurement here
+   could have. The retiming it replaced was rejected the same way.
 
    **Soak on silence, not on a tone.** DTX is off, so Opus sends the same 100 packets/s either way
    and every number worth measuring - buffer depth, drift, underruns, concealment - is independent of
    amplitude. A tone only makes the soak unbearable for whoever is near the phone. Generate it with
    `ffmpeg -f lavfi -i anullsrc=r=48000:cl=stereo` and check with `volumedetect` that it really is
    silent.
-5. Send path, with the consent and foreground-service-type consequences it brings.
+5. **Recover automatically. Do this before the send path.** The target is a phone on Wi-Fi, so a
+   link that drops is normal operation and not a fault: the stream has to come back on its own,
+   without anyone starting a session by hand. It does not today. A dropped control link unloads the
+   plugin, `onDestroy` sends `bye`, the desktop frees the direction, and there it stays - which is
+   what stranded a working 35 minute session and left the user with no way back other than the D-Bus
+   call.
+
+   The pieces this needs: the desktop remembering that a session was wanted and re-offering when the
+   device comes back, since the phone never offers; and the phone tolerating a media socket that
+   dies while the control link survives, rather than ending the session. Note the interaction with
+   the transport-specific silence rule - a socket error is real and must still tear the media path
+   down, it just should not be terminal for the intent to stream.
+
+6. Send path, with the consent and foreground-service-type consequences it brings.
 
 ## Conventions
 
