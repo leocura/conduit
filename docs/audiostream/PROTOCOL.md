@@ -231,8 +231,21 @@ at the floor, because a link that can carry the profile should sound right from 
 ```
 
 Reasons: `user-stopped`, `device-disconnected`, `transport-failed`, `no-audio-device`, `error`.
-The media socket is closed immediately after; a receiver that stops getting RTP without a `bye`
-must time out after 5 seconds and tear down anyway.
+The media socket is closed immediately after.
+
+**The RTP silence timeout is transport-specific.** On `dtls-udp` a receiver that stops getting RTP
+without a `bye` must time out after 5 seconds and tear down anyway: a datagram socket carries no
+connection state, so a peer that has died is indistinguishable from one that has gone quiet, and
+without the timer a dead session is never collected.
+
+On `tls-tcp` a receiver **must not** apply that timeout. TCP already carries the connection state
+the timer exists to infer - a broken transport surfaces as a socket error on both ends at once - and
+a sender is under no obligation to produce RTP it does not have. The reference sender emits packets
+only while samples are arriving at its virtual sink, so a user pausing their music stops the stream
+for as long as they like. A receiver that tore the session down for that would take the audio device
+out of the sender's mixer a few seconds after every pause, which is what this rule was found to do
+before it was made transport-specific. A TCP receiver should set `SO_KEEPALIVE` instead, so that a
+peer which vanishes without closing is still collected eventually.
 
 ## Media plane
 
