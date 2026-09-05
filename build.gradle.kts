@@ -44,6 +44,26 @@ android {
         versionCode = 13513
         versionName = "1.35.13"
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        externalNativeBuild {
+            cmake {
+                // audiostream needs libopus, which is the only native code in this tree.
+                arguments += listOf("-DANDROID_STL=none")
+            }
+        }
+        ndk {
+            // Every phone in the last decade is one of these two, and each extra ABI is another
+            // full build of libopus.
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
+    }
+
+    ndkVersion = "29.0.14206865"
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.31.6"
+        }
     }
     buildFeatures {
         viewBinding = true

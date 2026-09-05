@@ -29,6 +29,7 @@ class MediaReceiver(
     private val context: Context,
     private val deviceId: String,
     private val pinnedCertificate: Certificate,
+    private val onPayload: (ByteArray, Int, Int) -> Boolean,
     private val onFailure: (String) -> Unit,
 ) {
     /** Session totals, never deltas. The sender turns consecutive reports into a rate itself. */
@@ -65,9 +66,6 @@ class MediaReceiver(
     @Volatile
     private var expectedPackets = 0L
 
-    @Volatile
-    private var lastPacketAt = 0L
-
     private val startedAt = System.nanoTime()
 
     /**
@@ -94,6 +92,9 @@ class MediaReceiver(
             // silence that must tear a session down. A short one turns the read loop into its own
             // idle check without a second thread.
             ssl.soTimeout = READ_TIMEOUT_MS
+            // The backstop for a peer that vanishes without closing. Without it a half-open socket
+            // reads nothing forever, and with no RTP timeout there is nothing else watching.
+            ssl.keepAlive = true
             socket = ssl
         } catch (e: IOException) {
             runCatching { plain.close() }
@@ -121,11 +122,19 @@ class MediaReceiver(
         jitterMs = jitter / RTP_UNITS_PER_MS,
     )
 
-    /** True once packets have started and then stopped for longer than the spec allows. */
-    fun receiveTimedOut(): Boolean {
-        val last = lastPacketAt
-        return last != 0L && (System.nanoTime() - last) / 1_000_000 > RECEIVE_TIMEOUT_MS
-    }
+    /*
+     * There is deliberately no RTP silence timeout here. PROTOCOL.md's five second rule exists to
+     * notice a transport that has died without saying so, which is a real hazard on dtls-udp where
+     * a datagram socket carries no connection state. TCP carries it: a socket that breaks surfaces
+     * as an IOException in the read loop below, immediately, and the peer sees the close just as
+     * fast.
+     *
+     * Applying the rule here anyway was actively harmful. The desktop only produces RTP while
+     * something is playing into its sink - see the `ring->readable()` loop in session.cpp - so a
+     * user pausing their music stops the stream, and the timer then tore the session down about
+     * five seconds later. The audio device disappeared from their sound settings for no reason they
+     * could see. A dtls-udp receiver will need the timeout; this one must not have it.
+     */
 
     private fun readLoop(ssl: SSLSocket) {
         val stream = DataInputStream(ssl.inputStream.buffered())
@@ -192,7 +201,12 @@ class MediaReceiver(
         lastArrivalRtpUnits = arrival
         expectedPackets = cycles + maxSequence - baseSequence + 1
         packetsReceived++
-        lastPacketAt = System.nanoTime()
+
+        // Blocking, so the audio device is what paces this loop from here on.
+        if (!onPayload(frame, packet.payloadOffset, packet.payloadSize)) {
+            running = false
+            onFailure("no-audio-device")
+        }
     }
 
     companion object {
@@ -200,7 +214,6 @@ class MediaReceiver(
 
         private const val CONNECT_TIMEOUT_MS = 3000
         private const val READ_TIMEOUT_MS = 500
-        private const val RECEIVE_TIMEOUT_MS = 5000
 
         private const val RTP_CLOCK_HZ = 48000L
         private const val RTP_UNITS_PER_MS = 48.0

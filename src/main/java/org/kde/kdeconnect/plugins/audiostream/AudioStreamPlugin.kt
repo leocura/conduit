@@ -5,6 +5,7 @@
 */
 package org.kde.kdeconnect.plugins.audiostream
 
+import android.os.Build
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +42,7 @@ class AudioStreamPlugin : Plugin() {
         val frameMs: Int,
         val transport: String,
         val receiver: MediaReceiver?,
+        val playback: AudioPlayback?,
     )
 
     private val sessions: ConcurrentHashMap<String, Session> = ConcurrentHashMap()
@@ -51,6 +53,11 @@ class AudioStreamPlugin : Plugin() {
 
     @Volatile
     private var echoedCapabilities = false
+
+    // AudioTrack.PERFORMANCE_MODE_LOW_LATENCY is API 26, and the whole point of this plugin is the
+    // latency. Declaring it here keeps version guards out of the audio path: below this the plugin
+    // simply does not load.
+    override val minSdk: Int = Build.VERSION_CODES.O
 
     override val displayName: String
         get() = context.resources.getString(R.string.pref_plugin_audiostream)
@@ -169,12 +176,23 @@ class AudioStreamPlugin : Plugin() {
             return
         }
 
+        // The audio device is opened before the answer, so a phone that cannot play is refused
+        // rather than accepted and then silent.
+        val playback = try {
+            AudioPlayback(sampleRate, channels, frameMs)
+        } catch (e: Exception) {
+            Log.w(LOG_TAG, "could not open the audio device", e)
+            refuseOffer(sessionId, "no-audio-device")
+            return
+        }
+
         // Connected before the answer goes out, so a media socket we cannot open is refused rather
         // than promised. Port 0 means the offerer has none and there is nothing to reach out to.
         var receiver: MediaReceiver? = null
         if (peerPort != 0) {
-            receiver = openMedia(peerPort)
+            receiver = openMedia(peerPort, playback)
             if (receiver == null) {
+                playback.close()
                 refuseOffer(sessionId, "no-transport")
                 return
             }
@@ -189,6 +207,7 @@ class AudioStreamPlugin : Plugin() {
             frameMs = frameMs,
             transport = transport,
             receiver = receiver,
+            playback = playback,
         )
 
         val answer = NetworkPacket(PACKET_TYPE_AUDIOSTREAM)
@@ -218,20 +237,26 @@ class AudioStreamPlugin : Plugin() {
         )
     }
 
-    private fun openMedia(peerPort: Int): MediaReceiver? {
+    private fun openMedia(peerPort: Int, playback: AudioPlayback): MediaReceiver? {
         val address = device.remoteAddress
         if (address == null) {
             Log.w(LOG_TAG, "the device link has no address to put a media socket next to")
             return null
         }
 
-        val receiver = MediaReceiver(context, device.deviceId, device.certificate) { reason ->
-            for (session in sessions.values) {
-                if (session.receiver != null) {
-                    closeSession(session.id, reason, true)
+        val receiver = MediaReceiver(
+            context = context,
+            deviceId = device.deviceId,
+            pinnedCertificate = device.certificate,
+            onPayload = playback::play,
+            onFailure = { reason ->
+                for (session in sessions.values) {
+                    if (session.receiver != null) {
+                        closeSession(session.id, reason, true)
+                    }
                 }
-            }
-        }
+            },
+        )
         return try {
             receiver.connect(address, peerPort)
             receiver
@@ -249,6 +274,7 @@ class AudioStreamPlugin : Plugin() {
             return
         }
         session.receiver?.stop()
+        session.playback?.close()
         stopTickerIfIdle()
         Log.i(LOG_TAG, "peer ended session $sessionId reason ${np.getString("reason")}")
     }
@@ -270,6 +296,7 @@ class AudioStreamPlugin : Plugin() {
             sendBye(sessionId, reason)
         }
         session.receiver?.stop()
+        session.playback?.close()
         stopTickerIfIdle()
         Log.i(LOG_TAG, "closed session $sessionId: $reason")
     }
@@ -277,6 +304,7 @@ class AudioStreamPlugin : Plugin() {
     private fun closeAllSessions() {
         for (session in sessions.values) {
             session.receiver?.stop()
+            session.playback?.close()
         }
         sessions.clear()
         ticker?.cancel()
@@ -310,15 +338,13 @@ class AudioStreamPlugin : Plugin() {
         }
     }
 
-    /** Reports for every receiving session, and drops the ones that have gone quiet. */
+    /**
+     * Reports for every receiving session. Sessions are not dropped for going quiet: on tls-tcp a
+     * dead transport arrives as a socket error, and silence just means nothing is playing.
+     */
     private fun tick() {
         for (session in sessions.values) {
             val receiver = session.receiver ?: continue
-            if (receiver.receiveTimedOut()) {
-                Log.w(LOG_TAG, "no RTP for ${RECEIVE_TIMEOUT_SECONDS}s on ${session.id}, tearing down")
-                closeSession(session.id, "transport-failed", true)
-                continue
-            }
             reportStats(session, receiver)
         }
     }
@@ -384,7 +410,6 @@ class AudioStreamPlugin : Plugin() {
         private const val DIRECTION_FROM_PEER = "from-peer"
 
         private const val STATS_INTERVAL_MS = 2000L
-        private const val RECEIVE_TIMEOUT_SECONDS = 5
 
         private val SUPPORTED_FRAME_MS = intArrayOf(5, 10, 20, 40, 60)
     }

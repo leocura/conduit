@@ -153,10 +153,39 @@ It survives reboots.
 Do not confuse this with anything about the APK, the signing config or the debug `applicationId`.
 The same APK installs the moment the toggle is on.
 
-**There is no NDK or CMake configuration anywhere in this tree** - no `externalNativeBuild`, no
-`ndkVersion`, no `CMakeLists.txt`. Bundling libopus therefore means introducing native builds to a
-project that has never had them, which is real work and should be planned as such rather than
-discovered in the middle of milestone 3.
+### Native build
+
+This tree had no native code at all until audiostream. It now does, and it is the only native code
+here:
+
+| Thing | Value |
+|---|---|
+| NDK | `29.0.14206865`, pinned as `ndkVersion` in `build.gradle.kts` |
+| CMake | `3.31.6`, pinned as `externalNativeBuild.cmake.version` |
+| libopus | **1.5.2**, vendored unmodified at `src/main/cpp/opus`, 24 MB, sha256 of the release tarball `65c1d2f78b9f2fb20082c38cbe47c951ad5839345876e46941612ee87f9a7ce1` |
+| ABIs | `arm64-v8a` and `armeabi-v7a` only, via `ndk.abiFilters` |
+
+```bash
+/home/leocura/Android/Sdk/cmdline-tools/latest/bin/sdkmanager --install "ndk;29.0.14206865" "cmake;3.31.6"
+```
+
+**CMake 4.x is available and was deliberately not taken.** It drops
+`cmake_minimum_required(VERSION <3.5)` support, and vendored C libraries are exactly the things that
+still declare old minimums. 3.31.6 is the last of the 3.x line and has none of that risk.
+
+libopus is vendored rather than fetched at build time so the build works offline and does not
+silently change under a new upstream release. It is built static and linked into one
+`libkdeconnect_audiostream.so`; the linker drops everything the decoder does not reach, so the
+result is 268 KB on arm64 rather than the whole library. `OPUS_DRED` and `OPUS_OSCE` are forced off
+- they are tens of megabytes of neural network weights, and the packet loss concealment this client
+needs is classic PLC and inband FEC, which are core Opus and need neither.
+
+Cost, measured: the first build carrying native code - CMake configure plus a full compile of
+libopus for **both** ABIs - was **16 s** wall clock in total, against about 10 s for the same
+incremental build before. Compiling libopus is far cheaper than its reputation suggests. Builds that
+do not touch C skip it entirely. The APK went from 24.9 MB to 25.4 MB.
+
+`ANDROID_STL=none` is set because nothing here is C++.
 
 Tests are JVM-side: JUnit, MockK, Robolectric and JSONassert, under `src/test/java`. Lint is AGP's
 own with `abortOnError = false` and release checks off. There is **no** `.editorconfig`, ktlint,
@@ -232,6 +261,41 @@ sudo ufw allow 1714:1764/tcp
 
 The same missing rule silently breaks desktop -> phone file transfers, for the same reason: the
 receiver connects to the sender.
+
+### The desktop sink and KDE's output device list
+
+The sink used not to appear under "Output devices" in Plasma's audio applet at all. The cause was
+`PW_KEY_NODE_VIRTUAL` on the node in `plugins/audiostream/engine/pipewireengine.cpp`; it is now not
+set, and the device shows up.
+
+Established by measurement rather than reading, because guessing here is expensive: create null
+sinks carrying one suspect property each and look at which survive in the applet.
+
+```bash
+pactl load-module module-null-sink sink_name=probe sink_properties='device.description=Probe node.virtual=true'
+```
+
+A plain null sink appears. One with `node.virtual=true` does not. Ones with `node.dont-fallback` or
+`node.ignore-default` **do** appear - so those two, which are deliberate and commented and stop the
+session manager making the phone the default output the moment a session starts, cost nothing and
+must stay. Being invisible and not being the default were separate properties all along, and only
+the second was ever intended.
+
+Note that the sink has no `device.id` and is a `pw_stream` rather than a registered device node.
+That turned out not to matter for visibility. Do not go rewriting the node as a device on that
+theory without measuring first.
+
+You can always route to it explicitly regardless of the applet:
+
+```bash
+pactl move-sink-input <stream id> kdeconnect_<device id>_sink
+```
+
+**The device still only exists while a session is running**, which is the remaining reason it does
+not behave like a real headphone: you cannot select it before there is a session, and it disappears
+from the list when the session ends. Making it behave properly means creating the node when the peer
+advertises capabilities and starting the session when something routes audio to it. That is desktop
+work and has not been done.
 
 Watch the phone side with `adb logcat -d | grep AudioStreamPlugin`. Quote or escape the filter if
 you use `logcat -s`: in fish and zsh, `-s AudioStreamPlugin:*` is a glob and fails before adb sees
@@ -315,8 +379,9 @@ refused with a reason that is coarse by design and will not tell you which field
   only `tls-tcp` gets a TCP offer directly, with no refusal and no re-offer.
 - **`port: 0` means the offerer has no media socket.** Negotiation completes, devices are created,
   nothing crosses the network. It is the right state to sit in while bringing the control plane up.
-- **Timeouts:** an unanswered offer is abandoned after 10 seconds with a `bye`; a receiver that
-  stops getting RTP tears down after 5. Go quiet and you get dropped.
+- **Timeouts:** an unanswered offer is abandoned after 10 seconds with a `bye`. The five second RTP
+  silence teardown is **transport-specific and does not apply to `tls-tcp`** - see the milestone 2
+  entry under "Build order" for why, and do not reintroduce it here.
 - **At most two sessions**, one per direction. A third is `busy`.
 
 ## What this tree already gives you
@@ -426,12 +491,36 @@ to make an earlier step look done.**
    control reads our `stats` and holds 160000, the `low` profile ceiling, which is what a clean link
    should do.
 
-   **The desktop pumps continuously whether or not anything is routed to the sink.** Packets kept
-   arriving at 100/s long after the tone ended. That is DTX being off by design, and it means the
-   5 s silence teardown never fires on an idle sink - a receiver always has a packet coming. Do not
-   add a "stream paused" state on the strength of an idle sink; there isn't one on the wire.
-3. Decode and play. libopus plus `AudioTrack`, fixed buffer, no adaptation. Allowed to sound rough.
-   First audio.
+   **The desktop only sends RTP while something is actually playing.** `session.cpp` pumps inside
+   `while (ring->readable() >= frames)`, and nothing fills that ring when no application is routed
+   to the virtual sink. There is no silence generation. So `received 0` on the phone in the first
+   seconds of a session is correct and not a fault, and it is the most misleading thing to walk
+   into; a paused stream looks exactly like a dead one from the packet counts alone.
+
+   This collided with PROTOCOL.md's five second RTP teardown and **took the session down every time
+   the user paused their music** - the output device then vanished from their sound settings for no
+   visible reason. The rule is now transport-specific, in PROTOCOL.md and in `MediaReceiver.kt`: it
+   applies to `dtls-udp`, where a datagram socket cannot tell silence from death, and must **not**
+   apply to `tls-tcp`, where a broken transport already surfaces as a socket error on both ends. The
+   TCP receiver sets `SO_KEEPALIVE` instead, so a peer that vanishes without closing is still
+   collected.
+
+   Chasing this through PipeWire node states first was wasted time. `node.pause-on-idle=false` and
+   `session.suspend-timeout-seconds=0` look like the fix and are not - the sender's ring is empty
+   either way. Do not go back down that path.
+3. **Done.** Decode and play, in `OpusDecoder.kt`, `AudioOutput.kt`, `AudioPlayback.kt` and
+   `src/main/cpp/`. First audio confirmed audible on the POCO X6 5G. The phone got the fast path -
+   `AUDIO_OUTPUT_FLAG_FAST successful`, `performance mode 1`, 480-sample frames, 15376-byte buffer,
+   which is `getMinBufferSize` rather than the 4 frames asked for. 1939 packets, 0 lost, 0 late,
+   jitter ~2 ms.
+
+   **One `AudioTrack` underrun at startup**, recovered automatically. That is the buffer running dry
+   with nothing between the socket and the speaker, and it is precisely what milestone 4 exists to
+   fix. Do not chase it as a bug in the decode path.
+
+   The plugin now declares `minSdk = O` (26), because `PERFORMANCE_MODE_LOW_LATENCY` is API 26 and
+   the whole point is latency. That is the `Plugin.minSdk` route this file recommends, in use: no
+   version guards anywhere in the audio path.
 4. Jitter buffer, PLC, FEC, drift. Soak for hours with the screen off - that is the only way the
    Wi-Fi power save and Doze behaviour show up.
 5. Send path, with the consent and foreground-service-type consequences it brings.
