@@ -9,10 +9,11 @@ does at each step, which Android APIs survive the realtime constraint, and which
 decisions are transferable rather than PipeWire-specific.
 
 **Two kinds of statement, and they are not equally reliable.** Everything about the wire and about
-desktop behaviour was read out of `plugins/audiostream/` and is authoritative. Everything about
-Android APIs is written from knowledge of the platform without a checkout in front of it, so
-anything load-bearing is repeated in "Open questions" at the end. Check those before building on
-them; do not let this file become the reason something was assumed.
+desktop behaviour was read out of `plugins/audiostream/` and is authoritative. Statements about the
+Android tree were checked against a clone at `23b3b845` and are recorded with the fork's own
+`CLAUDE.md`, at `~/Development/audiostream-android/kdeconnect-android/CLAUDE.md`, which is the
+detailed version. What remains genuinely unsettled is in "Open questions" at the end, and it is now
+short: the rest needs a device, not a document.
 
 ## Never upstream
 
@@ -209,21 +210,31 @@ involved at all, which is faster than a Gradle cycle per iteration.
 
 ## Open questions
 
-Settle these in the fork before writing code that depends on them. They are open because this
-document was written without an Android checkout, not because they are hard.
+Three of the four questions this section used to hold are answered, from a clone of
+kdeconnect-android at `23b3b845`:
 
-- **Is DTLS 1.2 available?** Android's JSSE is Conscrypt, not Java SE's, and DTLS has not always
-  been exposed there. If it is missing at the fork's `minSdk`, the options are a bundled TLS stack
-  through the NDK or shipping `transports: ["tls-tcp"]` only. **The TCP-only route is legitimate and
-  is the recommended v1**: the desktop picks the transport from the advertised list, so it goes
-  straight to TCP with no refusal, and `TCP_NODELAY` on a LAN is fine. Head-of-line blocking is a
-  real cost under loss, but it is a cost you can measure and then decide about, rather than a reason
-  to delay a working client.
-- **What is the fork's `minSdk`**, and does it clear `PERFORMANCE_MODE_LOW_LATENCY` (26) and
-  `WIFI_MODE_FULL_LOW_LATENCY` (29)? The answer decides whether the low-latency story is universal
-  or best-effort.
-- **Can the existing service take a `mediaPlayback` type on a background-arriving offer**, on the
-  Android versions in scope? The claim above is that it can and that `microphone` cannot. If the
-  first half is wrong, unattended desktop -> phone does not work and the feature needs the phone
-  unlocked, which is a different product.
+- **`minSdk` is 23**, `compileSdk` and `targetSdk` are 37. That is below both
+  `PERFORMANCE_MODE_LOW_LATENCY` (26) and `WIFI_MODE_FULL_LOW_LATENCY` (29), so the low-latency
+  story is not universal. It does not need version guards scattered through the audio path: the
+  `Plugin` base class has an overridable `minSdk`, so audiostream declares what it needs and simply
+  does not load below it.
+- **`tls-tcp` for v1 is settled, not merely recommended.** There is no DTLS or Conscrypt usage
+  anywhere in that tree, and at `minSdk` 23 no platform DTLS could be relied on regardless, so
+  `dtls-udp` would be new work on top of a client that does not exist. The desktop picks the
+  transport from the advertised list, so a TCP-only client negotiates with no refusal and no
+  re-offer. Head-of-line blocking stays a real cost under loss; measure it against a working client
+  and decide then.
+- **The existing service is already a foreground service**, `BackgroundService` with
+  `foregroundServiceType="connectedDevice"`, and the manifest already carries `WAKE_LOCK` and
+  `RECORD_AUDIO`. **But it only calls `startForeground` when the persistent notification preference
+  is enabled**, which the user can switch off - and then it is an ordinary background service that
+  the system will stop. That preference is now the thing a session's survival actually hangs on, and
+  it is a sharper problem than the one this list originally asked about.
+
+What is still open needs a device rather than a document:
+
+- **Can that service take a `mediaPlayback` type on a background-arriving offer**, on the Android
+  versions in scope? The claim above is that it can and that `microphone` cannot. If the first half
+  is wrong, unattended desktop -> phone does not work and the feature needs the phone unlocked,
+  which is a different product.
 - **Does anything hold the CPU awake** with the screen off besides the audio server's own lock?
