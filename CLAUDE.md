@@ -1,0 +1,481 @@
+# CLAUDE.md
+
+Operating manual for agents working in this repo. Read this before touching code.
+
+Everything here was read out of this tree at `23b3b845`, out of the desktop implementation at
+`/home/leocura/speed`, or measured on this machine. The build has been run - see "Build, run,
+test" for what it needs and what it costs.
+
+## What this repo is
+
+A **personal fork** of [kdeconnect-android](https://invent.kde.org/network/kdeconnect-android),
+adding an **`audiostream`** client so a KDE Connect desktop can play audio on this phone. It is the
+other half of the feature built in `/home/leocura/speed` (branch `speed/audio-stream`), which is
+complete through its Phase 6 and is the peer this client talks to.
+
+Desktop -> phone is the primary direction and the whole point. Phone -> desktop is second and is
+not in scope until the receive path holds for hours.
+
+- `upstream` -> `https://invent.kde.org/network/kdeconnect-android.git` (read-only, for syncing)
+- `origin` -> **not set**. The clone's remote was renamed to `upstream` on purpose, so that a
+  reflexive `git push` fails instead of succeeding at the worst possible target. Add an `origin`
+  only when the user has agreed to a private repository.
+
+### Do not submit anything from this fork upstream
+
+Unlike kdeconnect-kde, this tree carries no `AGENTS.md` or `CONTRIBUTING.md`, so do not go looking
+for the rule here and conclude it does not apply. `/home/leocura/speed/AGENTS.md` is where it is
+written: KDE Connect does not accept merge requests that are fully or predominantly AI-engineered,
+an agent must not run `git push` or create an MR on the user's behalf, and it warns that automated
+MR submission can get a contributor **banned from the project**. That file is kdeconnect-kde's and
+binds contributions there; extending it to this repo is our own decision, made because it is the
+same team, the same policy, and the same ban. The consequence is firm:
+
+**Never run `git push` to `upstream`, never open a merge request on invent.kde.org, never post to
+KDE bug trackers or mailing lists.** Pushing to a private `origin` is fine when the user asks. If
+something here turns out to be genuinely upstreamable, the user rewrites and submits it as a human,
+on their own.
+
+`README.md` points bug reports at KDE's Bugzilla and patches at KDE's GitLab. That is upstream's
+instruction to upstream's contributors. It is not ours.
+
+## The spec is not in this repo
+
+The wire contract and the design reasoning live with the desktop implementation. Read these before
+writing anything; they were written for this client specifically and answer most questions that
+would otherwise be guesses:
+
+| Path | What |
+|---|---|
+| `/home/leocura/speed/docs/audiostream/PROTOCOL.md` | The wire contract. Authoritative. |
+| `/home/leocura/speed/docs/audiostream/ANDROID_GUIDELINES.md` | What this client needs: desktop behaviour, platform constraints, build order, the traps already paid for. |
+| `/home/leocura/speed/docs/audiostream/PLAN.md` | How the desktop got here, and what each phase rejected. |
+| `/home/leocura/speed/docs/audiostream/MEASUREMENTS.md` | Desktop-to-desktop numbers, with the conditions they were taken under. |
+| `/home/leocura/speed/plugins/audiostream/` | The reference implementation. When a doc and it disagree, the code wins and the doc is a bug. |
+
+**If you change the wire format, you are changing PROTOCOL.md in the other repo, in the same
+change.** Do not fork the spec into this repo. Two copies drift, and the desktop is the side that
+already has four hours of soak behind its behaviour.
+
+## Build, run, test
+
+The tree pins its own toolchain:
+
+| Thing | Version |
+|---|---|
+| Gradle | 9.5.1, via the wrapper |
+| Android Gradle Plugin | 9.3.1 |
+| Kotlin | 2.4.10, KSP 2.3.11 |
+| `compileSdk` / `targetSdk` | 37 |
+| `minSdk` | **23** |
+| Java source/target, `jvmTarget` | 11 |
+| `applicationId` | `org.kde.kdeconnect_tp`, debug builds get `.debug` |
+
+**JDK 17** at `/usr/bin/java` is the only part of the toolchain that comes from the system. There is
+still no NDK, no system `gradle` and no Android Studio, and there is **no passwordless sudo**, so
+the SDK is user-local:
+
+| Thing | Where |
+|---|---|
+| SDK root | `/home/leocura/Android/Sdk`, 658 MB installed |
+| Told to Gradle by | `local.properties` (`sdk.dir=`), which is gitignored. `ANDROID_HOME` is still unset in the shell |
+| `adb` | `/home/leocura/Android/Sdk/platform-tools/adb`, 37.0.1 |
+
+Exactly four packages are needed and nothing else:
+
+```bash
+/home/leocura/Android/Sdk/cmdline-tools/latest/bin/sdkmanager --install "platform-tools" "build-tools;37.0.0" "platforms;android-37.0"
+```
+
+cmdline-tools itself is not installable by sdkmanager before sdkmanager exists: take
+`commandlinetools-linux-16111833_latest.zip` from `dl.google.com/android/repository` and unzip its
+inner `cmdline-tools/` directory to `$ANDROID_HOME/cmdline-tools/latest`. The build numbers are
+listed in `repository2-3.xml` at the same host.
+
+**`platforms;android-37` does not exist, and asking for it fails quietly.** Platforms are
+minor-versioned now - `android-37.0`, `android-37.1`, `android-37.2`. A batch `--install` that
+includes a bad path prints one line, `Package platforms/android-37 not found.`, installs everything
+else, and **exits 0**, so it looks like it worked and the build then fails for an unrelated-sounding
+reason. `compileSdk = 37` is satisfied by `platforms;android-37.0`. Do not be alarmed by that
+package's `source.properties` claiming `Platform.Version=17`; it is wrong in the package and
+`AndroidVersion.ApiLevel=37.0` next to it is right.
+
+Two more things about the current tooling that waste time if you expect the old behaviour:
+
+- **`sdkmanager` is deprecated** as of cmdline-tools 23.0.0 and forwards to a new `android` CLI,
+  printing three lines about it on every invocation. It still works. `sdkmanager --licenses` is now
+  a no-op that says so - there is no license prompt left to script around.
+- **`--list` prints `/` separators and `--install` takes `;` separators.** `sdkmanager --list | grep
+  'platforms;android-37'` matches nothing even when the package is right there as
+  `platforms/android-37.0`.
+
+All three commands pass, run in this order on 2026-09-05:
+
+```bash
+./gradlew assembleDebug
+```
+
+```bash
+./gradlew testDebugUnitTest
+```
+
+```bash
+./gradlew installDebug
+```
+
+`assembleDebug` took **5m22s** cold, which is mostly the wrapper fetching Gradle 9.5.1 and
+populating a 2 GB `~/.gradle`; an incremental rebuild after adding one plugin file is ~10s.
+`testDebugUnitTest` is 26s and runs **109 tests, 0 failures**. The APK lands at
+`build/outputs/apk/debug/kdeconnect-android-debug.apk`, 26 MB. There were **no missing SDK
+components once the four packages above were in place** - AGP asked for nothing further, and the
+"SDK location not found" failure never appeared because the SDK went in first.
+
+The build is noisy with deprecation warnings from the existing sources (`onActivityResult`,
+`PreferenceManager`, `onBackPressed`). They are upstream's and not a signal.
+
+### installDebug and the MIUI restriction
+
+The phone is a **POCO X6 5G** (`garnet`, model `23122PCD1G`) running **Android 13, API 33**, MIUI
+`V140`. On MIUI, `installDebug` fails out of the box with:
+
+```
+INSTALL_FAILED_USER_RESTRICTED: Install canceled by user
+```
+
+Nobody cancelled anything. It is MIUI's **"Install via USB"** developer option, and it is enforced
+in the package manager, so `adb install` and `adb shell pm install` fail identically - the usual
+"push it to /data/local/tmp and install from the shell" workaround does **not** get around it. The
+toggle (with "USB debugging (Security settings)" next to it) is Mi-account gated and cannot be set
+from adb; `settings put global adb_install_need_confirm 0` is not the lever either, that key is
+`null` on this device and unrelated. It has to be switched on by hand, once, in Developer options.
+It survives reboots.
+
+Do not confuse this with anything about the APK, the signing config or the debug `applicationId`.
+The same APK installs the moment the toggle is on.
+
+**There is no NDK or CMake configuration anywhere in this tree** - no `externalNativeBuild`, no
+`ndkVersion`, no `CMakeLists.txt`. Bundling libopus therefore means introducing native builds to a
+project that has never had them, which is real work and should be planned as such rather than
+discovered in the middle of milestone 3.
+
+Tests are JVM-side: JUnit, MockK, Robolectric and JSONassert, under `src/test/java`. Lint is AGP's
+own with `abortOnError = false` and release checks off. There is **no** `.editorconfig`, ktlint,
+spotless or detekt - formatting is by convention, so match the file you are editing.
+
+## Testing against the desktop
+
+The desktop daemon is the peer. Run it from its build tree, on the same LAN as the phone:
+
+```bash
+QT_PLUGIN_PATH=/home/leocura/speed/build/bin /home/leocura/speed/build/bin/kdeconnectd
+```
+
+**`QT_PLUGIN_PATH` is mandatory, not an optimisation.** Without it the daemon starts fine, loads
+**zero** plugins, and says nothing about it. A phone that pairs but sees no features is this, every
+time.
+
+Watch what the plugin is doing:
+
+```bash
+QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES="kdeconnect.plugin.audiostream.debug=true" QT_PLUGIN_PATH=/home/leocura/speed/build/bin /home/leocura/speed/build/bin/kdeconnectd
+```
+
+`QT_FORCE_STDERR_LOGGING=1` is not optional either: without it Qt routes `qCDebug` to the journal
+and the daemon's log looks empty.
+
+**There is no system KDE Connect on this machine** - the package is not installed, and the daemon
+above is the only one. `~/.config/kdeconnect` is package-independent and survived the uninstall, so
+the desktop identity is stable and one **dead pairing** is still in `trusted_devices`:
+`3431ed6fcc3647e49663fd91fe68ab13`, "POCO X6 5G", the phone's old release app. Its Android-side key
+is gone, so it can never reconnect. It is left in place deliberately; the debug app was renamed
+instead, see below.
+
+**Pairing has to be accepted from the CLI, not a dialog.** With only `kdeconnectd` running there is
+no Plasma applet to click, and the request expires silently. Request from the phone, then:
+
+```bash
+QT_PLUGIN_PATH=/home/leocura/speed/build/bin /home/leocura/speed/build/bin/kdeconnect-cli --pair -d <device id>
+```
+
+`--pair` accepts an incoming request as well as making one. The debug app pairs as a **new device
+id** with a new certificate; it does not inherit the release app's.
+
+**The debug app is named "POCO debug"** (KDE Connect settings -> device name), so it is
+distinguishable from the dead "POCO X6 5G" entry in the desktop's list. Renaming does not take
+effect on the desktop until the phone re-announces - the desktop caches the name from the identity
+packet. `adb shell am force-stop org.kde.kdeconnect_tp.debug` and relaunch, then
+`kdeconnect-cli -l --refresh`. Editing the name and wondering why the desktop disagrees is a minute
+wasted every time.
+
+### The firewall blocks the media socket, and PROTOCOL.md's premise about it is wrong here
+
+`ufw` is **active** on this machine and `/etc/ufw/user.rules` (world-readable, so you can check
+without sudo) allows **UDP 1714:1764 and no TCP in that range at all**. There is no kdeconnect
+profile in `/etc/ufw/applications.d/`.
+
+Everything works right up to the media socket because **the desktop always dials out to the phone**:
+the phone broadcasts identity over UDP, the desktop opens the TCP control connection outbound, and
+conntrack carries the replies. Inbound TCP is never needed until the answerer has to reach out to
+the offerer's media port, which is the first connection that goes phone -> desktop. It fails as a
+**connect timeout, not a refusal** - the desktop is demonstrably listening on `192.168.15.6:1739`
+for the whole offer window, so a timeout means a DROP and not a missing listener. The plugin turns
+that into `no-transport`, which is correct and tells you nothing about the cause.
+
+PROTOCOL.md says the media range was chosen inside 1714:1764 because "the KDE Connect ufw rule
+already opens [it], both protocols. Nothing new has to be opened in a firewall for audio to work."
+**That is not true on this machine.** Do not spend time looking for a bug in the client when the
+symptom is `no-transport` with a timeout behind it. Fix it once, with sudo, by hand:
+
+```bash
+sudo ufw allow 1714:1764/tcp
+```
+
+The same missing rule silently breaks desktop -> phone file transfers, for the same reason: the
+receiver connects to the sender.
+
+Watch the phone side with `adb logcat -d | grep AudioStreamPlugin`. Quote or escape the filter if
+you use `logcat -s`: in fish and zsh, `-s AudioStreamPlugin:*` is a glob and fails before adb sees
+it.
+
+Start a session from the desktop side over D-Bus, or from its device page in the KDE Connect app:
+
+```bash
+gdbus call --session --dest org.kde.kdeconnect --object-path /modules/kdeconnect/devices/<device id>/audiostream --method org.kde.kdeconnect.device.audiostream.start to-peer
+```
+
+`gdbus` has no default bus; without `--session` it fails with "No connection endpoint specified",
+which reads like a bad address and is not.
+
+**`/home/leocura/speed/plugins/audiostream/interop/thirdparty-peer.py` cannot be your test peer.**
+It only ever answers offers and takes the TLS client role, so it is a device exactly like this
+client is. Two answerers have nothing to say to each other. It is still worth reading: it is a
+second implementation of the same spec, written from the document, and it is the shortest complete
+example of the control plane there is.
+
+## Anatomy of a plugin here
+
+Model on `plugins/systemvolume/SystemVolumePlugin.kt`; it is the closest existing analogue.
+
+1. `src/main/java/org/kde/kdeconnect/plugins/audiostream/AudioStreamPlugin.kt`, a
+   `class AudioStreamPlugin : Plugin()` annotated **`@LoadablePlugin`** (imported from
+   `org.kde.kdeconnect.plugins.PluginFactory.LoadablePlugin`).
+2. Override the four abstract members: `displayName`, `description`, `supportedPacketTypes`,
+   `outgoingPacketTypes`. Handle traffic in `onPacketReceived(np: NetworkPacket): Boolean`, and take
+   `onCreate()` / `onDestroy()` for session lifetime.
+3. Packet type constants are `private const val` in the plugin's own `companion object`, named
+   `PACKET_TYPE_AUDIOSTREAM` and `PACKET_TYPE_AUDIOSTREAM_REQUEST`.
+4. `displayName` and `description` read `R.string.pref_plugin_audiostream` and
+   `pref_plugin_audiostream_desc` from `res/values/strings.xml`. Add only the English strings -
+   translations come from KDE's l10n pipeline via `po/`.
+5. `Plugin` also offers `open val minSdk`, `isCompatible`, `requiredPermissions`, `hasSettings()`
+   and `getSettingsFragment()`. Two plugins already override `minSdk`; see
+   `remotekeyboard/RemoteKeyboardPlugin.kt`.
+
+**Discovery is KSP, not a registry.** `PluginFactory.initPluginInfo` enumerates
+`com.albertvaka.classindexksp.LoadablePlugin`, generated at build time from the annotation. There is
+no list to add yourself to. `pluginKey` is just `javaClass.simpleName`, and per-plugin preferences
+are stored under `<deviceId>_<pluginKey>_preferences`.
+
+**`src/main/java/org/kde/kdeconnect/plugins/README.txt` is stale and will mislead you.** It predates
+the current mechanism and is wrong in four separate ways: it tells you to edit `PluginFactory.java`
+and call `registerPlugin` (discovery is now the KSP annotation above), it refers to `.java` plugin
+files (they are Kotlin), it says packet type constants go in `NetworkPacket` (that now holds only
+`kdeconnect.identity` and `kdeconnect.pair`; per-plugin constants live in the plugin), and it
+describes the desktop side in terms of `.desktop` files (the desktop uses JSON metadata now). Follow
+an actual plugin, not that file.
+
+## What the desktop enforces
+
+Read out of `/home/leocura/speed/plugins/audiostream/audiostreamplugin.cpp`. Satisfy these or get
+refused with a reason that is coarse by design and will not tell you which field was wrong.
+
+- **Both packet types go in both arrays**: `kdeconnect.audiostream` and
+  `kdeconnect.audiostream.request`, each in `supportedPacketTypes` *and* `outgoingPacketTypes`. A
+  type missing from the supported list means packets are dropped before the plugin sees them,
+  silently, with no log line on either side. When the peer does not react at all, check this first,
+  before anything else.
+- **The peer is considered capable** when `protocol > 0` and `codecs` and `directions` are both
+  non-empty. `transports` is not part of that check, but no session can start without a common
+  entry, so an empty list means the feature never starts and never says why.
+- **`sampleRates` must contain 48000.** Nothing else is offered or accepted. It is not a
+  negotiation.
+- **Echo `capabilities` exactly once per connection**, on receipt. The unsolicited one can arrive
+  before the other side has registered a plugin for the type, and an unclaimed packet is dropped
+  with no error and no retry. Echoing heals it; echoing more than once loops forever.
+- **`certFingerprint` is generated strictly, compared leniently.** Generate as `sha256:` plus
+  uppercase colon-separated hex of the SHA-256 over the certificate. The desktop compares with case
+  folded, the prefix stripped and all colons removed. Send the digest of this device's certificate,
+  check theirs against the one pinned at pairing, and treat a mismatch as `denied` - never a prompt.
+- **`direction` is from the offerer's point of view**, and an unrecognised value is refused
+  outright, not defaulted.
+- **`frameMs` is a closed set** - 5, 10, 20, 40, 60 - and is checked before it sizes anything,
+  because it is a sample count in disguise. Channels are 1 or 2. `latencyProfile` and `maxBitrate`
+  are clamped rather than refused.
+- **Transport comes from the advertised list**, preference `dtls-udp` then `tls-tcp`. Advertising
+  only `tls-tcp` gets a TCP offer directly, with no refusal and no re-offer.
+- **`port: 0` means the offerer has no media socket.** Negotiation completes, devices are created,
+  nothing crosses the network. It is the right state to sit in while bringing the control plane up.
+- **Timeouts:** an unanswered offer is abandoned after 10 seconds with a `bye`; a receiver that
+  stops getting RTP tears down after 5. Go quiet and you get dropped.
+- **At most two sessions**, one per direction. A third is `busy`.
+
+## What this tree already gives you
+
+- **`SslHelper.convertToSslSocket(context, socket, deviceId, isDeviceTrusted, clientMode)`** wraps
+  an existing `Socket` in a mutually authenticated `SSLSocket`, with the paired certificate loaded
+  into the keystore as the only trusted entry. The `tls-tcp` media socket is close to free because
+  of it: connect a plain socket to the offerer's port and hand it to this. Note it sets a 10 second
+  `soTimeout`, and that `SSLContext` here is pinned to **TLSv1.2** deliberately - a comment records
+  that 1.3 broke some older devices.
+- **`SslHelper.getCertificateHash(certificate)`** is the SHA-256 you need, but **not in the format
+  the wire wants**: it returns lowercase hex, colon-separated, with a trailing colon and no
+  `sha256:` prefix. The desktop's lenient comparison would accept it, but PROTOCOL.md says generate
+  strictly, and a stricter third implementation would not. Format it properly on the way out.
+- **`TrustedDevices.getDeviceCertificate(context, deviceId)`** and `DeviceInfo.certificate` are
+  where the pinned peer certificate lives.
+- Pairing, discovery, the TLS control link and `NetworkPacket` are all done. None of it should be
+  rewritten.
+- **There is no DTLS or Conscrypt usage anywhere in this tree.** `dtls-udp` would be entirely new
+  work, which is one of the reasons `tls-tcp` is the recommended v1 transport.
+
+## The foreground service, and its trap
+
+`BackgroundService` is a foreground service with `foregroundServiceType="connectedDevice"`, and the
+manifest already holds `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE`, `WAKE_LOCK` and
+`RECORD_AUDIO`. There is no `mediaPlayback` type or permission yet.
+
+**`onStartCommand` only calls `startForeground` when the persistent notification is enabled** - a
+user-facing preference, checked through `NotificationHelper.isPersistentNotificationEnabled`. Turn
+that off and the service is an ordinary background service that the system will stop. An audio
+session that assumes it is running inside a foreground service is therefore assuming something the
+user can switch off in settings. Whatever holds a session up has to be true regardless of that
+preference; decide how before milestone 3, not after the first mysterious mid-stream death.
+
+Two smaller facts from the same method: the typed `startForeground` is only used on API 29 and
+above, and `ForegroundServiceStartNotAllowedException` is already caught and swallowed with a
+warning, so a failed foreground start is survivable and silent.
+
+**The test phone is API 33, and that limits what it can settle.** Foreground service *types* are
+only enforced from Android 14 (API 34), so this device cannot answer whether `BackgroundService` can
+take a `mediaPlayback` type on a background-arriving offer - it will happily start a foreground
+service either way and prove nothing about the phones that will refuse. Answer the Wi-Fi power save
+and CPU-wake questions here in milestone 3 or 4; the Android 14 service-type question needs a device
+on 14 or later, or an emulator image, and pretending otherwise will produce a false pass.
+
+`minSdk` is **23**, which is below both `PERFORMANCE_MODE_LOW_LATENCY` (26) and
+`WIFI_MODE_FULL_LOW_LATENCY` (29). The test phone at 33 clears both, so a green run there says
+nothing about the low end. The clean answer is `Plugin.minSdk`: declare what audiostream
+needs and let the plugin simply not load on older devices, rather than scattering version guards
+through the audio path.
+
+## Realtime audio rules
+
+These are not a Qt or a PipeWire concern - they are what a callback with a deadline requires on any
+platform, and they carry over unchanged. Code in the audio callback must not:
+
+- allocate or free
+- take a lock a non-realtime thread can hold (use a lock-free SPSC ring)
+- do I/O, log, or touch the network
+- call anything that might block, including anything reflective or synchronized
+
+Buffers between the audio callback and the network thread are preallocated at session start and
+sized from the negotiated frame duration. If you want a mutex in the callback, the design is wrong -
+say so rather than adding one. Underruns from a callback that blocked are heard as clicks and get
+diagnosed as "network problems" three milestones later.
+
+## Decisions already made, with reasons
+
+Do not relitigate these without new evidence. The reasoning is in ANDROID_GUIDELINES.md.
+
+- **libopus through the NDK, not `MediaCodec`.** Not for latency: `MediaCodec` has no way to ask for
+  packet loss concealment or FEC decode, and the receiver design depends on both. A client built on
+  it has no answer to a lost packet except silence, on a transport chosen because it is allowed to
+  lose packets.
+- **A foreground service, not a background one.** The system stops backgrounded services and there
+  is no opt-out. The session attaches to the existing `BackgroundService` rather than adding a
+  second permanent notification for one feature - subject to the trap above.
+- **`WifiLock` with `WIFI_MODE_FULL_LOW_LATENCY` for the life of the session.** Screen-off Wi-Fi
+  power save does not break the stream; it adds bursty arrival jitter, the buffer grows to absorb
+  it, and the latency the feature exists for is gone.
+- **Buffer encoded packets, not decoded PCM.** Opus carries decoder state between frames, so a late
+  packet can only be reinserted before it is decoded.
+- **Correct drift on the trend of a long average of buffer fill, not on its level.** The level
+  version leaves a standing offset proportional to the drift and turns the loop into a slow
+  oscillation. The desktop shipped that first and it limit-cycled at +/- 30 ppm with a 20 minute
+  period. Bound corrections to +/- 200 ppm and slew them. Dropping or duplicating frames as a drift
+  strategy is not acceptable; it is audible.
+- **Pace any send path off the audio clock, never off a timer.** Measured with `ffmpeg -re` as the
+  sender: the receiver's compensator sat pinned at +200 ppm for the whole session.
+
+## Build order
+
+From ANDROID_GUIDELINES.md. Each step ends somewhere the result can be judged. **Do not skip ahead
+to make an earlier step look done.**
+
+1. **Done.** Control plane only, `port: 0`, no audio code and no native code, in
+   `plugins/audiostream/AudioStreamPlugin.kt`. Verified against the desktop: capabilities read back
+   correctly, a `to-peer` offer is answered, the session sits at `"state":"negotiated"` with
+   `"peerPort":0` and `"mediaReady":false` past the 10 s offer timeout, the PipeWire sink
+   `kdeconnect_<device id>_sink` is created and stays SUSPENDED, and `bye` is handled both ways.
+   Exactly two `capabilities` packets cross per connection, which is the echo-once rule holding.
+2. **Done.** Media socket, no decoding, in `MediaReceiver.kt` and `RtpPacket.kt`. Measured against
+   the desktop with a 440 Hz tone routed into the sink: **5984 packets over ~73 s, 0 lost, 0 late**,
+   jitter 2.4-11.8 ms, a steady **100 packets/s** which is exactly `frameMs: 10`. Sequence numbers
+   are contiguous by construction of that count - `packetsLost` is expected-minus-received where
+   expected comes from the sequence numbers, so 0 *is* the contiguity check. The desktop's rate
+   control reads our `stats` and holds 160000, the `low` profile ceiling, which is what a clean link
+   should do.
+
+   **The desktop pumps continuously whether or not anything is routed to the sink.** Packets kept
+   arriving at 100/s long after the tone ended. That is DTX being off by design, and it means the
+   5 s silence teardown never fires on an idle sink - a receiver always has a packet coming. Do not
+   add a "stream paused" state on the strength of an idle sink; there isn't one on the wire.
+3. Decode and play. libopus plus `AudioTrack`, fixed buffer, no adaptation. Allowed to sound rough.
+   First audio.
+4. Jitter buffer, PLC, FEC, drift. Soak for hours with the screen off - that is the only way the
+   Wi-Fi power save and Doze behaviour show up.
+5. Send path, with the consent and foreground-service-type consequences it brings.
+
+## Conventions
+
+- Every new file starts with the same SPDX header the rest of the tree uses:
+  ```kotlin
+  /*
+   * SPDX-FileCopyrightText: 2026 <name> <email>
+   *
+   * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+  */
+  ```
+- **ASCII only** in source and docs. No em dash, no ellipsis character, no smart quotes, no arrow
+  glyphs. Write `-`, `...`, `"`, `->`. Upstream's own `AGENTS.md` asks for this too.
+- Comments are sparse. Explain *why*, never *what*.
+- Kotlin for new code. Some older plugins are still Java; do not convert them as a side effect of
+  unrelated work.
+- Read neighbouring code before writing. This codebase has strong local idiom and new code should be
+  indistinguishable from what is around it.
+
+## Keeping the docs true
+
+This file is the persistent memory of the fork. A fresh session starts with no context beyond it, so
+a stale statement is worse than no statement - it actively misleads. The stale `plugins/README.txt`
+in this very tree is what that looks like from the receiving end.
+
+- A build, run or debug gotcha that cost you time goes in here, in the section it belongs to, in the
+  same change that discovered it. Not later.
+- Record what was **rejected** and why, not only what was chosen. Most rework in a project like this
+  is rediscovering a dead end someone already walked down.
+- Do not let this grow into a changelog. Edit statements in place so they describe the present. Git
+  history is the changelog.
+- Do not record what the code already states plainly. This carries the *why*, the traps, and the
+  things that are true of the environment rather than of the source.
+- Anything that changes the wire is a change to PROTOCOL.md in the desktop repo, in the same commit
+  as the code.
+
+## Working style here
+
+- Prefer extending existing infrastructure over adding subsystems. Upstream's `AGENTS.md` asks for
+  the same thing, and here it is also just true: the fork already gives you pairing, discovery, the
+  TLS control link and certificate pinning.
+- When a milestone's criteria are met, say so plainly and stop. Do not add benchmarks, refactors or
+  polish it did not ask for.
+- Commit only when the user asks. Never `git push` without being asked, and never to `upstream`.
