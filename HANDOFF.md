@@ -44,7 +44,7 @@ One accidental 35 minute run carried 213230 packets without losing one.
 ## Driving it
 
 ```bash
-/home/leocura/speed/audiostream-dev.sh status
+/home/leocura/conduit/desktop/audiostream-dev.sh status
 ```
 
 That is the first thing to run when it has stopped: daemon up or not, devices seen, sink present.
@@ -76,14 +76,14 @@ top of `CLAUDE.md`.
 
 | Repository | Branch | This session's commits |
 |---|---|---|
-| `~/Development/audiostream-android/kdeconnect-android` | `audiostream` | 7, from `Expose the address a link reaches its device at` to `Stop the resync valve being disabled when it is needed most` |
-| `~/speed` | `speed/audio-stream` | 3: the sink visibility fix, the transport-specific silence timeout in PROTOCOL.md, and the dev script |
+| `~/conduit/android` | `audiostream` | 7, from `Expose the address a link reaches its device at` to `Stop the resync valve being disabled when it is needed most` |
+| `~/conduit/desktop` | `speed/audio-stream` | 3: the sink visibility fix, the transport-specific silence timeout in PROTOCOL.md, and the dev script |
 
 `master` in the Android fork is untouched at upstream's `23b3b845`.
 
 ## Two changes made outside this client
 
-Both are committed in `~/speed` and both were provoked by the client finding them.
+Both are committed in `~/conduit/desktop` and both were provoked by the client finding them.
 
 - **`PROTOCOL.md`: the RTP silence timeout is now transport-specific.** It applies to `dtls-udp`,
   where a datagram socket cannot tell a quiet peer from a dead one, and must not apply to

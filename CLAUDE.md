@@ -3,7 +3,7 @@
 Operating manual for agents working in this repo. Read this before touching code.
 
 Everything here was read out of this tree at `23b3b845`, out of the desktop implementation at
-`/home/leocura/speed`, or measured on this machine. The build has been run - see "Build, run,
+`/home/leocura/conduit/desktop`, or measured on this machine. The build has been run - see "Build, run,
 test" for what it needs and what it costs.
 
 ## What this repo is
@@ -11,8 +11,11 @@ test" for what it needs and what it costs.
 The **Android client of Conduit**, built as a personal fork of
 [kdeconnect-android](https://invent.kde.org/network/kdeconnect-android) and carrying an
 **`audiostream`** client so the desktop can play audio on this phone. It is the other half of the
-feature built in `/home/leocura/speed` (branch `speed/audio-stream`), which is complete through its
-Phase 6 and is the peer this client talks to. That desktop stopped being a kdeconnect-kde fork in
+feature built in `/home/leocura/conduit/desktop` (branch `speed/audio-stream`), which has ticked all
+seven of its phases and is the peer this client talks to. **Both trees now live side by side under
+`~/conduit/`** - `desktop/` and `android/`, two separate repositories with two different KDE
+`upstream`s, which is why they are not one repository and will not become one. `~/conduit/README.md`
+says which document owns what. That desktop stopped being a kdeconnect-kde fork in
 its `9eace9576` and became **Conduit**, its own app; this tree followed.
 
 Desktop -> phone is the primary direction and the whole point. Phone -> desktop is second and is
@@ -71,7 +74,7 @@ approves Conduit once, from scratch.
 ### Do not submit anything from this fork upstream
 
 Unlike kdeconnect-kde, this tree carries no `AGENTS.md` or `CONTRIBUTING.md`, so do not go looking
-for the rule here and conclude it does not apply. `/home/leocura/speed/AGENTS.md` is where it is
+for the rule here and conclude it does not apply. `/home/leocura/conduit/desktop/AGENTS.md` is where it is
 written: KDE Connect does not accept merge requests that are fully or predominantly AI-engineered,
 an agent must not run `git push` or create an MR on the user's behalf, and it warns that automated
 MR submission can get a contributor **banned from the project**. That file is kdeconnect-kde's and
@@ -94,11 +97,11 @@ would otherwise be guesses:
 
 | Path | What |
 |---|---|
-| `/home/leocura/speed/docs/audiostream/PROTOCOL.md` | The wire contract. Authoritative. |
-| `/home/leocura/speed/docs/audiostream/ANDROID_GUIDELINES.md` | What this client needs: desktop behaviour, platform constraints, build order, the traps already paid for. |
-| `/home/leocura/speed/docs/audiostream/PLAN.md` | How the desktop got here, and what each phase rejected. |
-| `/home/leocura/speed/docs/audiostream/MEASUREMENTS.md` | Desktop-to-desktop numbers, with the conditions they were taken under. |
-| `/home/leocura/speed/plugins/audiostream/` | The reference implementation. When a doc and it disagree, the code wins and the doc is a bug. |
+| `/home/leocura/conduit/desktop/docs/audiostream/PROTOCOL.md` | The wire contract. Authoritative. |
+| `/home/leocura/conduit/desktop/docs/audiostream/ANDROID_GUIDELINES.md` | What this client needs: desktop behaviour, platform constraints, the traps already paid for, and what this device has since overturned. |
+| `/home/leocura/conduit/desktop/docs/audiostream/PLAN.md` | **The scope and status of both halves**, this client's milestones included. How the desktop got here and what each phase rejected. |
+| `/home/leocura/conduit/desktop/docs/audiostream/MEASUREMENTS.md` | Every number either half has measured, with the conditions they were taken under. |
+| `/home/leocura/conduit/desktop/plugins/audiostream/` | The reference implementation. When a doc and it disagree, the code wins and the doc is a bug. |
 
 **If you change the wire format, you are changing PROTOCOL.md in the other repo, in the same
 change.** Do not fork the spec into this repo. Two copies drift, and the desktop is the side that
@@ -241,16 +244,16 @@ spotless or detekt - formatting is by convention, so match the file you are edit
 
 ## Testing against the desktop
 
-**Use `/home/leocura/speed/audiostream-dev.sh`.** It wraps everything below and bakes in the two
+**Use `/home/leocura/conduit/desktop/audiostream-dev.sh`.** It wraps everything below and bakes in the two
 environment variables that break the daemon silently if you forget them.
 
 ```bash
-/home/leocura/speed/audiostream-dev.sh status
+/home/leocura/conduit/desktop/audiostream-dev.sh status
 ```
 
 That is the first thing to run when it "stopped working": daemon up or not, devices seen, audio sink
 present. Then `start`, `stop`, `restart`, `log [n]`, `watch`, `start-session [to-peer|from-peer]`,
-`sessions`, `phone [n]`. The log lives at `/home/leocura/speed/build/conduitd.log`.
+`sessions`, `phone [n]`. The log lives at `/home/leocura/conduit/desktop/build/conduitd.log`.
 
 Two traps it exists to avoid, both of which have cost time:
 
@@ -266,7 +269,7 @@ It reads like a permissions or D-Bus registration problem and is not one.
 The daemon is the peer. What the script runs, if you need it by hand:
 
 ```bash
-QT_PLUGIN_PATH=/home/leocura/speed/build/bin /home/leocura/speed/build/bin/conduitd
+QT_PLUGIN_PATH=/home/leocura/conduit/desktop/build/bin /home/leocura/conduit/desktop/build/bin/conduitd
 ```
 
 **`QT_PLUGIN_PATH` is mandatory, not an optimisation.** Without it the daemon starts fine, loads
@@ -276,7 +279,7 @@ time.
 Watch what the plugin is doing:
 
 ```bash
-QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES="conduit.plugin.audiostream.debug=true" QT_PLUGIN_PATH=/home/leocura/speed/build/bin /home/leocura/speed/build/bin/conduitd
+QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES="conduit.plugin.audiostream.debug=true" QT_PLUGIN_PATH=/home/leocura/conduit/desktop/build/bin /home/leocura/conduit/desktop/build/bin/conduitd
 ```
 
 `QT_FORCE_STDERR_LOGGING=1` is not optional either: without it Qt routes `qCDebug` to the journal
@@ -286,14 +289,14 @@ and the daemon's log looks empty.
 is `~/.config/conduit`, created by the rename, so the desktop has a **new device id and
 certificate** and nothing in its `trusted_devices` predates it. The old `~/.config/kdeconnect` and
 its dead "POCO X6 5G" pairing are read by nothing now. Note the desktop can also be **installed**
-(`/home/leocura/speed/install.sh`), so a daemon may already be running that is not the one you
+(`/home/leocura/conduit/desktop/install.sh`), so a daemon may already be running that is not the one you
 started - check `pgrep -x conduitd`, and pass `--replace` to take the name from it.
 
 **Pairing has to be accepted from the CLI, not a dialog.** With only `conduitd` running there is
 no Plasma applet to click, and the request expires silently. Request from the phone, then:
 
 ```bash
-QT_PLUGIN_PATH=/home/leocura/speed/build/bin /home/leocura/speed/build/bin/conduit-cli --pair -d <device id>
+QT_PLUGIN_PATH=/home/leocura/conduit/desktop/build/bin /home/leocura/conduit/desktop/build/bin/conduit-cli --pair -d <device id>
 ```
 
 `--pair` accepts an incoming request as well as making one. The debug app pairs as a **new device
@@ -390,7 +393,7 @@ gdbus call --session --dest io.github.leocura.conduit --object-path /modules/con
 `gdbus` has no default bus; without `--session` it fails with "No connection endpoint specified",
 which reads like a bad address and is not.
 
-**`/home/leocura/speed/plugins/audiostream/interop/thirdparty-peer.py` cannot be your test peer.**
+**`/home/leocura/conduit/desktop/plugins/audiostream/interop/thirdparty-peer.py` cannot be your test peer.**
 It only ever answers offers and takes the TLS client role, so it is a device exactly like this
 client is. Two answerers have nothing to say to each other. It is still worth reading: it is a
 second implementation of the same spec, written from the document, and it is the shortest complete
@@ -430,7 +433,7 @@ an actual plugin, not that file.
 
 ## What the desktop enforces
 
-Read out of `/home/leocura/speed/plugins/audiostream/audiostreamplugin.cpp`. Satisfy these or get
+Read out of `/home/leocura/conduit/desktop/plugins/audiostream/audiostreamplugin.cpp`. Satisfy these or get
 refused with a reason that is coarse by design and will not tell you which field was wrong.
 
 - **Both packet types go in both arrays**: `kdeconnect.audiostream` and
@@ -562,8 +565,15 @@ Do not relitigate these without new evidence. The reasoning is in ANDROID_GUIDEL
 
 ## Build order
 
-From ANDROID_GUIDELINES.md. Each step ends somewhere the result can be judged. **Do not skip ahead
-to make an earlier step look done.**
+**What the milestones are, and which are done, is decided in
+`/home/leocura/conduit/desktop/docs/audiostream/PLAN.md` under "Phone milestones".** The scope of
+both halves lives in one file on purpose: split across two trees it drifts, and it did - that plan
+spent a while stating this client did not exist while it was playing audio. What follows is this
+tree's record of how each step actually went, which is what belongs next to the code. If the two
+disagree about *what is done*, PLAN.md is right and this is stale.
+
+Each step ends somewhere the result can be judged. **Do not skip ahead to make an earlier step look
+done.**
 
 1. **Done.** Control plane only, `port: 0`, no audio code and no native code, in
    `plugins/audiostream/AudioStreamPlugin.kt`. Verified against the desktop: capabilities read back
