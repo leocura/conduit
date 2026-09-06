@@ -378,7 +378,19 @@ does not work: it leaves a standing offset proportional to the drift, and the la
 that measures it turns the loop into a slow oscillation - which is what happened before this was
 written down. Corrections are bounded to +/- 200 ppm and slewed, never stepped. Drift is reported as
 `clockDriftPpm` in `stats`, positive when the sender's clock runs fast relative to the receiver's.
-Discarding or duplicating whole frames as a drift strategy is not acceptable - it is audible.
+
+**How a receiver takes the drift out is its own business, and continuous resampling is not always
+available.** This document used to require it and forbid dropping or duplicating whole frames as
+audible; the Android client overturned that on the device. Android's pitch-preserving time stretch
+warbles at 20 ppm where it is supposed to be inaudible, and asking a low-latency `AudioTrack` for
+any playback rate at all costs the fast path outright. It drops the accumulated excess in one step
+once the buffer has crept past its target instead - at the ~20 ppm measured between a desktop and a
+phone, about one skip every 90 minutes, which the user judged by ear against continuous artefacts
+and preferred. Correct continuously where the platform allows it, as the desktop does with soxr;
+where it does not, an occasional resync beats a permanent artefact. What is **not** negotiable is
+that the correction never steps the playback rate and that `clockDriftPpm` reports the trend term
+alone - a receiver that reports its level offset as drift is reporting a number this field does not
+mean.
 
 ## Non-goals for v1
 

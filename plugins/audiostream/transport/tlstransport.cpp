@@ -6,6 +6,10 @@
 
 #include "transport/tlstransport.h"
 
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <sys/socket.h>
+
 #include <QSslConfiguration>
 #include <QSslServer>
 
@@ -111,6 +115,23 @@ void TlsTransport::encrypted()
         m_socket->abort();
         return;
     }
+
+    // This is what collects a peer that vanishes without closing, and it is the only thing that
+    // does: PROTOCOL.md exempts tls-tcp from the RTP silence timeout, because a sender with nothing
+    // playing into its sink is quiet rather than dead. The system default first probe is over two
+    // hours away, so the interval is the control socket's, for the same reason it has one.
+    m_socket->setSocketOption(QAbstractSocket::KeepAliveOption, QVariant(1));
+#ifdef TCP_KEEPIDLE
+    const int fd = int(m_socket->socketDescriptor());
+    if (fd >= 0) {
+        int idle = 30;
+        int intvl = 10;
+        int cnt = 3;
+        setsockopt(fd, IPPROTO_TCP, TCP_KEEPIDLE, &idle, sizeof(idle));
+        setsockopt(fd, IPPROTO_TCP, TCP_KEEPINTVL, &intvl, sizeof(intvl));
+        setsockopt(fd, IPPROTO_TCP, TCP_KEEPCNT, &cnt, sizeof(cnt));
+    }
+#endif
 
     m_ready = true;
     qCDebug(KDECONNECT_PLUGIN_AUDIOSTREAM) << "tls media connection established with" << m_socket->peerAddress() << m_socket->peerPort();

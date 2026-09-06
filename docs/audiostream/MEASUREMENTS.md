@@ -21,8 +21,9 @@ change the answer.
 **What one host cannot show.** Both daemons take their sample clock from the same PipeWire graph, so
 the two ends of the link do not actually disagree about what a second is. The soak below therefore
 proves that the drift loop is stable and does not wind up on its own; it cannot prove that the loop
-*corrects* a real crystal difference. That case is covered synthetically instead - see "Drift
-convergence" - and honestly needs a second machine to close.
+*corrects* a real crystal difference. That case is covered synthetically in "Drift convergence", and
+closed for real - on the phone's side of the link rather than this one - in "Against the Android
+client", where two genuinely different clocks disagree by about 23 ppm.
 
 ## End-to-end latency
 
@@ -204,6 +205,37 @@ other than its audio clock will look like this, and that is worth knowing before
 day on it in Kotlin.
 
 `jitterMs` was 10.5 from ffmpeg against 1-3 from our own sender, for the same reason.
+
+## Against the Android client
+
+The phone half, from `~/Development/audiostream-android/kdeconnect-android` on branch `audiostream`.
+A POCO X6 5G on Android 13 over ordinary Wi-Fi, `tls-tcp`, `low` profile, desktop sending. These are
+the client's numbers, read off the desktop's `stats` and the phone's log; the detail behind them is
+in that tree's `CLAUDE.md`, and none of it is reproducible from this repository alone.
+
+| | |
+|---|---|
+| Longest clean run | **35 minutes, 213230 packets, 0 lost** |
+| Steady state | jitter 2-3 ms, buffer 20-30 ms against a 20 ms target, one `AudioTrack` underrun at startup |
+| Packet rate | 100/s, which is `frameMs: 10` arriving intact |
+| `clockDriftPpm` | **~23 ppm, steady** |
+| How that run ended | control link dropped, plugin unloaded, `bye` with `device-disconnected`; nothing restarted it |
+
+**This is the first drift figure in this document taken across two real clocks.** Everything above
+was two daemons sharing one PipeWire graph, which is why the soak could only prove the loop does not
+wind up. A desktop and a phone genuinely disagree about what a second is, by about 23 ppm here, and
+the loop tracks it - the case the four hour soak explicitly could not close. It is one link and one
+pair of devices, so it is an existence proof rather than a distribution.
+
+**The screen-off behaviour is measured only by accident, and it is the interesting part.** The run
+above was not a deliberate soak. In the seconds before the link died the desktop was reporting
+`jitter 393 ms buffer 180 ms`: the RFC 3550 estimate up by two orders of magnitude and the phone's
+buffer grown to absorb it, which is Wi-Fi power save doing exactly what ANDROID_GUIDELINES predicts.
+Nothing was lost at any point - the stream stayed intact and the latency the feature exists for was
+gone. A `WifiLock` was held throughout, so it is not sufficient on its own.
+
+Not measured against the phone, and not to be inferred from the desktop-to-desktop rows: end-to-end
+latency, anything under packet loss, and `dtls-udp`, which the client does not implement.
 
 ## Codec
 

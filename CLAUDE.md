@@ -13,6 +13,14 @@ device, as an alternative to SoundWire; everything else is inherited working mac
 - `upstream` -> `https://invent.kde.org/network/kdeconnect-kde.git` (read-only, for syncing)
 - work branch -> `speed/audio-stream`
 
+**The other half of the feature is a real tree on this machine.** The Android client lives at
+`~/Development/audiostream-android/kdeconnect-android`, branch `audiostream`, forked from
+kdeconnect-android with **no `origin`** and an `upstream` that is as off limits as ours. It plays
+desktop audio today. Its `CLAUDE.md` is authoritative for that tree and worth reading before any
+change to the wire or to session lifetime, because it is where such a change is felt first - the
+transport-specific silence timeout and the sink's visibility both came back from it. What the
+desktop still owes it is in `docs/audiostream/PLAN.md` under "The phone".
+
 ### Conduit is a separate app, not a KDE Connect remix
 
 It has its own identity and **cannot see, or be seen by, a stock KDE Connect device**. What that

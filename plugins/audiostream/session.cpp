@@ -18,7 +18,7 @@ namespace
 constexpr qsizetype maxPayloadSize = 1500;
 /// Past this, concealment is worse than the gap it hides. The buffer is rebuilt instead.
 constexpr int maxConcealedFrames = 5;
-/// PROTOCOL.md: a receiver that stops getting RTP without a bye tears down anyway.
+/// PROTOCOL.md: on dtls-udp a receiver that stops getting RTP without a bye tears down anyway.
 constexpr qint64 receiveTimeoutMs = 5000;
 /// PROTOCOL.md: an offer nobody answers is abandoned, or it holds its direction for good.
 constexpr qint64 offerTimeoutMs = 10000;
@@ -316,6 +316,9 @@ void Session::pumpPlayback()
 
 bool Session::receiveTimedOut() const
 {
+    if (transport != QLatin1String("dtls-udp")) {
+        return false;
+    }
     return m_receiving && m_lastPacket.isValid() && m_lastPacket.elapsed() > receiveTimeoutMs;
 }
 

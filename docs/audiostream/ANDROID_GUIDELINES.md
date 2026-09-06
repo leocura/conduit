@@ -3,6 +3,14 @@
 Guidance for building the phone half of `audiostream` in a `kdeconnect-android` fork. The desktop
 side is done through Phase 6; this is Phase 7's client, and it is **not built in this repo**.
 
+**That client now exists and plays audio.** It is at
+`~/Development/audiostream-android/kdeconnect-android`, branch `audiostream`, and its receive path -
+control plane, media socket, Opus decode, jitter buffer, concealment, FEC and drift - is written and
+accepted by ear. That tree's `CLAUDE.md` is authoritative about the client and carries the traps
+worth an afternoon each; this document stays what it was, the desktop-side view a client author
+needs, and it is now partly a record of what the device confirmed and what it overturned. Where the
+two disagree about Android, believe the tree.
+
 [PROTOCOL.md](PROTOCOL.md) is the contract and this document does not restate it. What is here is
 the part a client author would otherwise have to guess: what the reference implementation actually
 does at each step, which Android APIs survive the realtime constraint, and which of our design
@@ -94,6 +102,13 @@ of arrival jitter in bursts - the jitter buffer grows to absorb it and the laten
 built for is gone. `WifiManager.WifiLock` with `WIFI_MODE_FULL_LOW_LATENCY` (API 29+) is the knob
 that exists for this case. Take it for the life of the session and release it with the session; it
 costs battery, which is why it is not held all the time.
+
+**Confirmed on the device, and the lock was not enough.** In an accidental 35 minute screen-off run
+the jitter estimate climbed from ~2 ms to **393 ms** and the phone's buffer to 180 ms - nothing was
+lost, and the latency the feature exists for was gone, exactly as predicted above - with the
+`WifiLock` held throughout. Then the control link dropped and took the plugin with it. Whether that
+was Doze, power save or the app being killed is still open, and it is what the deliberate soak has
+to pin down. Plan for the stream having to come back on its own rather than for preventing this.
 
 A wake lock for the CPU should not be necessary while audio is actually playing, since the audio
 server holds one of its own for as long as its mixer is active. That is worth confirming on a real
@@ -198,11 +213,34 @@ buffer fill, because the trend is the clock difference itself. Correcting on the
 a standing offset proportional to the drift and turns the loop into a slow oscillation - we shipped
 that version first and it limit-cycled at +/- 30 ppm with a 20 minute period.
 
-Bound the correction to +/- 200 ppm and slew it. **Dropping or duplicating frames as a drift
-strategy is not acceptable** - it is audible. On Android the cheap mechanism is
-`AudioTrack.setPlaybackParams` with a fractional speed; at the ratios involved the artefacts are
-inaudible whichever resampler is behind it. A bundled soxr, as on the desktop, is the known-good
-alternative.
+Bound the correction to +/- 200 ppm and slew it, and never step the playback rate.
+
+**This paragraph used to say that continuous correction with `AudioTrack.setPlaybackParams` was the
+cheap mechanism and that dropping frames was not acceptable because it is audible. The device
+overturned both halves, and the client does the opposite.** `setSpeed` alone asks for
+*pitch-preserving* time stretching, and Android's stretcher splices pitch periods to do it: at
+20 ppm it warbles, where it was supposed to be inaudible. `setSpeed(r).setPitch(r)` together would
+be a plain rate change and is untested, because the second problem settles it anyway - a
+`PERFORMANCE_MODE_LOW_LATENCY` track is a fast track, and this device's fast tracks refuse
+`setPlaybackParams` outright, so correcting continuously means giving up the low-latency path that
+is the entire point. The client therefore only **measures** drift and drops the accumulated excess
+in one step once the buffer has crept ~120 ms past its target: about one skip every 90 minutes at
+the 20 ppm really present, judged by ear against continuous artefacts and preferred. PROTOCOL.md
+carries the general form of this rule now.
+
+**Do not estimate drift from the jitter buffer depth alone.** At a 20 ms target with 10 ms frames
+the depth reads only 10, 20 or 30 ms, and a least-squares trend over a three-valued signal invents
+slopes at the 200 ppm bound out of noise. Sample the total held audio - jitter buffer plus
+`AudioTrack.queuedFrames`, which is counted in samples and makes the sum continuous. That one change
+took the reading from a 44-200 ppm swing to a steady 23 ppm on the same link.
+
+**Keep the latency in the jitter buffer, which is not automatic.** A blocking `AudioTrack` write
+fills the track's whole buffer - about 80 ms, and `getMinBufferSize` will not go below it - and the
+jitter buffer then runs permanently at 0 ms. Everything still plays, which is what makes it easy to
+miss: reordering gets no protection, the adaptive target has nothing to adapt, and the drift
+estimator reads 0 ppm forever. Cap the effective queue with `setBufferSizeInFrames` so the blocking
+write is the pacer. Pacing with `Thread.sleep` against `playbackHeadPosition` is a trap - it
+consumes slightly slower than packets arrive and the buffer climbs without bound.
 
 **Stop feeding the drift estimator whenever the consumer stalls.** If playback is suspended or the
 track is not draining, the fill stops meaning what the estimator thinks it means, and a stall reads
@@ -229,20 +267,30 @@ cost time once already:
 Each step ends somewhere you can tell whether it works, which is the same reason `PLAN.md` is
 shaped the way it is.
 
-1. **Control plane only.** Advertise capabilities, answer offers, `bye`. Offer `port: 0` and accept
-   it. You have negotiated a session with the desktop and the desktop's UI shows it. No audio code.
-2. **Media socket, no decoding.** `tls-tcp`, RFC 4571 deframing, RTP unpack, count packets and
+1. **Control plane only. Done.** Advertise capabilities, answer offers, `bye`. Offer `port: 0` and
+   accept it. You have negotiated a session with the desktop and the desktop's UI shows it. No audio
+   code.
+2. **Media socket, no decoding. Done.** `tls-tcp`, RFC 4571 deframing, RTP unpack, count packets and
    report `stats`. The desktop's rate control is now closing a loop through your client. Log the
    sequence numbers and confirm they are contiguous before trusting anything downstream.
-3. **Decode and play.** libopus plus `AudioTrack`, fixed buffer, no adaptation. Allowed to sound
-   rough. This is the first point at which you hear the desktop.
-4. **Jitter buffer, PLC, FEC, drift.** As above. Soak it for hours with the screen off, which is the
-   only way the Wi-Fi power save and Doze behaviour show up.
-5. **Send path.** `AudioPlaybackCapture` or the mic, with the consent and foreground-service-type
+3. **Decode and play. Done.** libopus plus `AudioTrack`, fixed buffer, no adaptation. Allowed to
+   sound rough. This is the first point at which you hear the desktop.
+4. **Jitter buffer, PLC, FEC, drift. Done**, on a quiet link and by ear. The deliberate screen-off
+   soak has still not been run, and it is the only way the Wi-Fi power save and Doze behaviour show
+   up properly - soak it on silence rather than a tone, since DTX is off and nothing worth measuring
+   depends on amplitude.
+5. **Recover automatically, before the send path.** A phone on Wi-Fi drops; the stream has to come
+   back without anyone starting a session by hand. This is the step the client is on, and half of it
+   is desktop work - see "The phone" in [PLAN.md](PLAN.md).
+6. **Send path.** `AudioPlaybackCapture` or the mic, with the consent and foreground-service-type
    consequences that brings.
 
 Steps 1 and 2 can be checked against `interop/thirdparty-peer.py` on a laptop before a phone is
 involved at all, which is faster than a Gradle cycle per iteration.
+
+`minSdk` came out at 26 rather than the fork's 23, declared through `Plugin.minSdk` as this document
+suggested, because `PERFORMANCE_MODE_LOW_LATENCY` is API 26 and latency is the point. No version
+guards anywhere in the audio path.
 
 ## Open questions
 
@@ -272,5 +320,9 @@ What is still open needs a device rather than a document:
 - **Can that service take a `mediaPlayback` type on a background-arriving offer**, on the Android
   versions in scope? The claim above is that it can and that `microphone` cannot. If the first half
   is wrong, unattended desktop -> phone does not work and the feature needs the phone unlocked,
-  which is a different product.
-- **Does anything hold the CPU awake** with the screen off besides the audio server's own lock?
+  which is a different product. **The test phone cannot answer this**: foreground service types are
+  only enforced from Android 14 and it is on 13, so a pass there proves nothing. Needs a newer
+  device or an emulator image.
+- **Does anything hold the CPU awake** with the screen off besides the audio server's own lock? Not
+  answered, and the 35 minute run says the question is real: the link died with the `WifiLock` held
+  and nothing established whether it was Doze, power save or the app being killed.

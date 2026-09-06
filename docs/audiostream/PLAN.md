@@ -220,9 +220,11 @@ wedging. Confirm a deliberately wrong certificate is refused.
   and RTP L16 is big-endian, so the name in PROTOCOL.md promised the opposite of what RFC 3551 says.
   It is renamed `l16` there and marked reserved rather than left as a trap for a second implementer.
 - Gaps are concealed with Opus PLC, up to 5 frames; past that the buffer is rebuilt instead. A
-  receiver that gets no RTP for 5 seconds tears the session down. PROTOCOL.md has since made that
-  rule `dtls-udp` only - on `tls-tcp` a quiet sender is not a dead one - and the code still applies
-  it to both transports.
+  receiver that gets no RTP for 5 seconds tears the session down - on `dtls-udp` only. The rule was
+  unconditional until the Android client hit it: our sender emits RTP only while something plays
+  into its sink, so pausing the music tore the session down and took the output device out of the
+  user's sound settings. `tls-tcp` reports a dead transport as a socket error and sets
+  `SO_KEEPALIVE` for the peer that vanishes without closing.
 - The send pump runs on the daemon's main thread at the negotiated frame duration, on a
   `Qt::PreciseTimer`. Encoding 100 frames a second there is cheap but it is still the event loop;
   if Phase 4's measurements show scheduling jitter from it, that is the first thing to move.
@@ -429,9 +431,9 @@ peer against our Phase 3 build. If a standard tool cannot play our stream, the s
 is far cheaper to learn that here than in Kotlin.
 
 **Done means the spec is proven by a second implementation, which is all this phase can mean here.**
-The Android client is not written and is not this repo's work; it belongs to a `kdeconnect-android`
-fork, and [ANDROID_GUIDELINES.md](ANDROID_GUIDELINES.md) is what that fork needs to know without
-restating PROTOCOL.md.
+The Android client is not this repo's work - it lives in a `kdeconnect-android` fork, and
+[ANDROID_GUIDELINES.md](ANDROID_GUIDELINES.md) is what that fork needs to know without restating
+PROTOCOL.md - but it is now written and it plays audio. See "The phone" below.
 
 `plugins/audiostream/interop/thirdparty-peer.py` is that second implementation, written from
 PROTOCOL.md and sharing no code with the plugin. It pairs as an ordinary Conduit device, speaks
@@ -462,6 +464,41 @@ boundaries explicit.
 
 ---
 
+## The phone
+
+The client exists, it is not in this repository, and it plays audio. It lives at
+`~/Development/audiostream-android/kdeconnect-android` on the `audiostream` branch, forked from
+`kdeconnect-android` with **no `origin`** - nothing has been pushed anywhere and nothing should be,
+its `upstream` being KDE's. Its own `CLAUDE.md` is authoritative for anything about that tree; what
+follows is only what the desktop half has to know.
+
+**What works today:** the phone pairs, negotiates, receives RTP over `tls-tcp`, decodes Opus through
+a vendored libopus, and plays through `AudioTrack` on the low-latency fast path with a jitter
+buffer, concealment, FEC and drift correction. Judged by ear and accepted. The numbers, including
+the first drift figure this project has that comes from two genuinely different clocks, are in
+[MEASUREMENTS.md](MEASUREMENTS.md).
+
+**Two things the client is waiting on from this side.** Neither is phone work and neither is done:
+
+- **The desktop has to re-offer a session it still wants.** A phone on Wi-Fi drops; that is normal
+  operation, not a fault. Today a dropped control link unloads the plugin, the phone's `onDestroy`
+  sends `bye`, this side frees the direction, and nothing ever restarts it - which is what ended a
+  working 35 minute run, with a hand-written D-Bus call the only way back. The phone never offers,
+  so the desktop is the only end that can. Note the interaction with the transport-specific silence
+  rule: a media socket error is real and must still tear the media path down, it just must not be
+  terminal for the intent to stream.
+- **The sink exists only while a session runs.** It appears in the output device list now, but it
+  cannot be selected before a session starts and it disappears when one ends, so it does not behave
+  like a headphone. Doing it properly means creating the node when the peer advertises
+  `capabilities` and starting a session when something routes audio to it.
+
+**What the client found that changed the spec** is recorded where the rule is, not here: the
+transport-specific silence timeout (Phase 3 above, PROTOCOL.md), and the reversal of the ban on
+frame-dropping as a drift strategy (PROTOCOL.md, "Clock drift"). `dtls-udp` still has no second
+implementation - the phone speaks TCP, as the Python peer does.
+
+---
+
 ## Risks, named
 
 | Risk | Where it bites | Response |
@@ -481,7 +518,9 @@ direction works and is not an afterthought, but it is the second thing that gets
 are broken.
 
 **Every phase above is ticked and v1 is not done.** All seven were about the desktop half and the
-spec; the phone half does not exist, so there is nothing to hear on a phone today and the `low`
-budget has only ever been measured desktop to desktop. Read a fully ticked plan as "this repo has
-finished its part", not as "the feature shipped". The remaining work is a `kdeconnect-android` fork
-and it is tracked in [ANDROID_GUIDELINES.md](ANDROID_GUIDELINES.md).
+spec. There is audio on a phone today, which there was not when this plan was written, but the
+`low` budget has still only been measured desktop to desktop, the stream does not come back by
+itself after the Wi-Fi drops that a phone does constantly, and the phone cannot be chosen as an
+output before a session is already running. Read a fully ticked plan as "this repo finished the
+phases it set itself", not as "the feature shipped" - the two desktop-side items under "The phone"
+are v1 work by this definition, and neither has a phase.

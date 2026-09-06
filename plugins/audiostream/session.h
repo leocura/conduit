@@ -77,6 +77,8 @@ public:
     void deliver(const QByteArray &packet);
 
     /// True once media was flowing and then stopped for longer than the protocol's 5 seconds.
+    /// Only ever true on dtls-udp: TCP reports a broken transport as a socket error, and a sender
+    /// with nothing playing into its sink is quiet rather than dead.
     bool receiveTimedOut() const;
     /// Starts the clock that offerTimedOut() reads. Called when the offer goes on the wire.
     void markOffered();
