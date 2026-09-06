@@ -13,7 +13,7 @@ import QtQuick
 import QtQuick.Dialogs as QtDialogs
 import QtQuick.Layouts
 
-import org.kde.kdeconnect as KDEConnect
+import io.github.leocura.conduit as KDEConnect
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.core as PlasmaCore

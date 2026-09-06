@@ -21,7 +21,7 @@ ScreensaverInhibitPlugin::ScreensaverInhibitPlugin(QObject *parent, const QVaria
 {
     OrgFreedesktopScreenSaverInterface inhibitInterface(INHIBIT_SERVICE, INHIBIT_PATH, QDBusConnection::sessionBus(), this);
 
-    inhibitCookie = inhibitInterface.Inhibit(QStringLiteral("org.kde.kdeconnect.daemon"), i18n("Phone is connected"));
+    inhibitCookie = inhibitInterface.Inhibit(QStringLiteral("io.github.leocura.conduit.daemon"), i18n("Phone is connected"));
 }
 
 ScreensaverInhibitPlugin::~ScreensaverInhibitPlugin()

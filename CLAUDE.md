@@ -4,13 +4,45 @@ Operating manual for agents working in this repo. Read this before touching code
 
 ## What this repo is
 
-A **personal fork** of [kdeconnect-kde](https://invent.kde.org/network/kdeconnect-kde) (KDE Connect
-desktop, Qt6/KF6, C++20). We are adding **`audiostream`** - a low-latency bidirectional audio link
-between the desktop and a paired device, as an alternative to SoundWire.
+**Conduit** - a device-integration app for the desktop, descended from
+[kdeconnect-kde](https://invent.kde.org/network/kdeconnect-kde) (Qt6/KF6, C++20). Its reason to
+exist is **`audiostream`**, a low-latency bidirectional audio link between the desktop and a paired
+device, as an alternative to SoundWire; everything else is inherited working machinery.
 
 - `origin` -> `https://github.com/leocura/speed.git` (private, standalone - not a GitHub fork)
 - `upstream` -> `https://invent.kde.org/network/kdeconnect-kde.git` (read-only, for syncing)
 - work branch -> `speed/audio-stream`
+
+### Conduit is a separate app, not a KDE Connect remix
+
+It has its own identity and **cannot see, or be seen by, a stock KDE Connect device**. What that
+means concretely:
+
+| Surface | Conduit | Was |
+|---|---|---|
+| Discovery | `_conduit._udp` | `_kdeconnect._udp` |
+| Ports | 8805-8853 (media 8828-8853) | 1716-1764 (media 1739-1764) |
+| D-Bus name | `io.github.leocura.conduit` | `org.kde.kdeconnect` |
+| Object paths | `/modules/conduit/...` | `/modules/kdeconnect/...` |
+| Config | `~/.config/conduit` | `~/.config/kdeconnect` |
+| Plugin namespace | `conduit` (`findPlugins("conduit")`) | `kdeconnect` |
+| Logging | `conduit.plugin.<name>` | `kdeconnect.plugin.<name>` |
+| Notifyrc component | `conduit` | `kdeconnect` |
+| PipeWire nodes | `conduit_<id>_{sink,mic}` | `kdeconnect_<id>_...` |
+
+Two things were deliberately **not** renamed, and both will look like oversights if you do not know
+why:
+
+- **Wire packet types keep the `kdeconnect.` prefix** (`kdeconnect.battery`, `kdeconnect.audiostream`).
+  They are the dialect the Android client inherits from kdeconnect-android. Renaming them breaks
+  every inherited plugin unless the phone changes in lockstep, and no user can see the difference.
+- **C++ classes, source file names and translation domains keep their `kdeconnect`/`KdeConnect`
+  names** (`KdeConnectPlugin`, `kdeconnect_foo.json`, `i18nd("kdeconnect-app", ...)`). `upstream` is
+  still a live remote for syncing, and renaming ~1200 symbols would make every future merge
+  unresolvable. The i18n domains additionally carry all the existing translations - rename one and
+  that catalog silently falls back to English.
+
+The rule: **rename what the world sees, keep what upstream and the phone share.**
 
 ### Do not submit anything from this fork upstream
 
@@ -41,31 +73,94 @@ ctest --test-dir build --output-on-failure
 Do **not** `sudo make install`. Run the built binaries in place:
 
 ```bash
-QT_PLUGIN_PATH=$PWD/build/bin ./build/bin/kdeconnectd
+QT_PLUGIN_PATH=$PWD/build/bin ./build/bin/conduitd
 ```
 
-**`QT_PLUGIN_PATH` is mandatory, not an optimisation.** The distro `kdeconnect` package has been
-removed from this machine, so `/usr/lib/qt6/plugins/kdeconnect/` does not exist. Without the
-variable the daemon starts fine and loads **zero** plugins, with no error that says so. If a device
-pairs but has no features, this is why.
+**`QT_PLUGIN_PATH` is mandatory, not an optimisation.** Nothing installs Conduit's plugins into a
+path Qt searches by default. Without the variable the daemon starts fine and loads **zero** plugins,
+with no error that says so. If a device pairs but has no features, this is why.
 
-`PluginLoader` uses `KPluginMetaData::findPlugins("kdeconnect")`, which appends the `kdeconnect`
-namespace to each Qt library path - so the built plugins at `build/bin/kdeconnect/*.so` are found
-via `build/bin`. ECM sets exactly this variable for the ctest suite, so it is the project's own
+`PluginLoader` uses `KPluginMetaData::findPlugins("conduit")`, which appends the `conduit` namespace
+to each Qt library path - so the built plugins at `build/bin/conduit/*.so` are found via
+`build/bin`. ECM sets exactly this variable for the ctest suite, so it is the project's own
 convention, not our invention.
 
-No system daemon competes for the D-Bus name any more (`/etc/xdg/autostart` and
-`/usr/share/dbus-1/services` entries went with the package), so `--replace` is unnecessary. Pass it
-only to take over from a build-tree daemon you already started.
+No *system* daemon competes for the D-Bus name (`/etc/xdg/autostart` and
+`/usr/share/dbus-1/services` entries went with the package). An installed one does - see below - so
+check `pgrep -x conduitd` before starting a build-tree daemon, and pass `--replace` to take over
+from whichever is up.
 
-Pairings live in `~/.config/kdeconnect` and are shared with whatever KDE Connect ran before, so the
-user's phone should already be paired. Do not delete that directory to "get a clean state" - it
-throws away the pairing and the user has to re-approve on the phone.
+### The GUI needs an install, and `~/.local` is the one that needs no root
+
+The desktop app, the Plasma applet and the per-plugin settings page all exist and are wired
+(Phase 5), but none of them is reachable from the build tree: the applet has to be a KPackage under
+a data dir before Plasma will list it, and `io.github.leocura.conduit` has to be on the QML import path
+before either UI can import it. Driving the plugin over `gdbus` instead is what `audiostream-dev.sh`
+is for, and it is a workaround for the missing install, not for a missing UI.
+
+`sudo make install` is still banned. **[`install.sh`](install.sh) is the supported way** - it does
+the whole sequence, is idempotent, and `install.sh uninstall` reverses it:
+
+```bash
+./install.sh
+```
+
+```bash
+./install.sh status
+```
+
+Do not hand-roll the cmake invocation. Every flag in the script is there because leaving it out
+fails in a way that does not name itself:
+
+- **`KDE_INSTALL_USE_QT_SYS_PATHS=OFF`.** ECM turns it *on* whenever the install prefix matches Qt's
+  own, which it does on the first `/usr` configure, and then caches it. Change only the prefix and
+  the install still aims plugins at `/usr/lib/qt6/plugins/conduit` and dies on `Maybe need
+  administrative privileges`, which reads like the prefix did not take.
+- **`KDE_INSTALL_AUTOSTARTDIR=~/.config/autostart`.** The default puts the entry in
+  `$PREFIX/etc/xdg/autostart`, which no session reads. D-Bus activation only fires when a local UI
+  asks for the daemon, so without this nothing runs at login and **the phone can never reach the
+  desktop** - the one failure that looks like a networking problem and is not.
+- Plugins land in `~/.local/lib/plugins`, **not** `lib/qt6/plugins`, and QML in `~/.local/lib/qml`.
+  Qt searches neither, so both need an environment variable, and `QT_PLUGIN_PATH` fails in the
+  silent way described above. The script writes
+  `~/.config/environment.d/50-conduit-local.conf`, which only applies at login, and then pushes the
+  same values into the live session with `systemctl --user set-environment` *and*
+  `dbus-update-activation-environment --systemd`. The second is what a D-Bus-activated daemon
+  inherits from; without it activation succeeds and loads zero plugins.
+- Qt6 reads `QML_IMPORT_PATH`. `QML2_IMPORT_PATH` is the Qt5 spelling and is not what to reach for.
+- **The session bus caches its service directory.** A freshly installed
+  `~/.local/share/dbus-1/services/io.github.leocura.conduit.service` gets `The name is not activatable` -
+  the same message you get when there is no service file at all, so it looks like the install
+  failed. The script calls `org.freedesktop.DBus.ReloadConfig` for this.
+- **`plasmashell` caches the environment it started with.** It keeps loading the applet without
+  `QML_IMPORT_PATH` and reports `module "io.github.leocura.conduit" is not installed` however many
+  times you reinstall. `install.sh --restart-shell`, or log out.
+
+Building with the default Ninja parallelism **OOMs this machine** - 12 cores against 15 GB, and a
+Debug TU here costs about a gigabyte. It took the running daemon and the editor with it. Use
+`cmake --build build -j 4`.
+
+Renaming a CMake target does not delete the binary the old name built. `build/bin` kept a full set
+of stale `kdeconnect*` executables and a stale `build/bin/kdeconnect/` plugin directory next to the
+new ones, all of them runnable and all of them wrong. Delete them by hand after a target rename.
+
+**`appstreamtest` validates the files in `build/install_manifest.txt`, not the source tree.** Fix
+`data/*.metainfo.xml` and it still fails, quoting the old content, because it is reading the copy in
+`~/.local/share/metainfo` from the last `cmake --install`. Reinstall, then re-run. Its `--no-net`
+means `url-not-reachable` never fires there, so a homepage pointing at a private repo is fine in the
+test and a warning when you run `appstreamcli validate` by hand.
+
+Pairings live in `~/.config/conduit`, which is **not** the `~/.config/kdeconnect` any previous KDE
+Connect used - the rename orphaned every pairing made before it, and the phone has to approve
+Conduit as a new device. That is correct, not a bug: the device identity and its pinned certificate
+belong to the app, and a Conduit peer is a different app on a different port. Do not delete this
+directory to "get a clean state" either - it throws the pairing away and the user re-approves on the
+phone again.
 
 Useful CLI:
 
 ```bash
-./build/bin/kdeconnect-cli --list-devices --id-only
+./build/bin/conduit-cli --list-devices --id-only
 ```
 
 ### Two daemons on one machine
@@ -74,15 +169,15 @@ The `audiostream` phase exit criteria need a second peer. Two build-tree daemons
 its own D-Bus session and its own config directory:
 
 ```bash
-dbus-run-session -- env XDG_CONFIG_HOME=/tmp/kdeconnect-a QT_PLUGIN_PATH=$PWD/build/bin QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES="kdeconnect.plugin.audiostream.debug=true" ./build/bin/kdeconnectd
+dbus-run-session -- env XDG_CONFIG_HOME=/tmp/conduit-a QT_PLUGIN_PATH=$PWD/build/bin QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES="conduit.plugin.audiostream.debug=true" ./build/bin/conduitd
 ```
 
-Print `DBUS_SESSION_BUS_ADDRESS` from inside each session and set it to aim `kdeconnect-cli` or
+Print `DBUS_SESSION_BUS_ADDRESS` from inside each session and set it to aim `conduit-cli` or
 `gdbus` at one daemon or the other.
 
 - `QT_FORCE_STDERR_LOGGING=1` is not optional: without it Qt routes every `qCDebug` to the journal
   and the daemon's own log looks completely empty.
-- Only the first daemon binds TCP 1716. The second discovers it and connects out; one link serves
+- Only the first daemon binds TCP 8805. The second discovers it and connects out; one link serves
   both directions, so both ends see the device.
 - There is no CLI for accepting a pairing. Call `requestPairing` on one over D-Bus and
   `acceptPairing` on the other; `pairStateAsInt` returns 3 once paired.
@@ -93,14 +188,14 @@ Print `DBUS_SESSION_BUS_ADDRESS` from inside each session and set it to aim `kde
   is the honest way to run the suite here.
 - **Only one of the two daemons reliably puts its per-device plugin objects on its bus.** Both link,
   both exchange packets, both log plugin activity - and yet
-  `/modules/kdeconnect/devices/<id>/<plugin>` is often missing on one of them, and which one varies
-  between runs. `kdeconnect-cli --list-available` agrees, reporting zero devices on the same side.
+  `/modules/conduit/devices/<id>/<plugin>` is often missing on one of them, and which one varies
+  between runs. `conduit-cli --list-available` agrees, reporting zero devices on the same side.
   Do not wait for both; probe the object path on each bus, drive whichever answers, and choose the
   session direction so that the daemon you can talk to is the end you need to measure.
-- `kdeconnect-cli --list-devices` lists devices the config merely remembers. Those have no plugins
+- `conduit-cli --list-devices` lists devices the config merely remembers. Those have no plugins
   and therefore no D-Bus objects, so the first id it prints is not necessarily one you can call.
 - Per-device plugin settings live in
-  `$XDG_CONFIG_HOME/kdeconnect/<device-id>/kdeconnect_<plugin>/config`, plain INI with the keys at
+  `$XDG_CONFIG_HOME/conduit/<device-id>/kdeconnect_<plugin>/config`, plain INI with the keys at
   the top level and no group header. Writing that file before starting the daemon is the way to
   drive a plugin's configuration from a test harness.
 - `gdbus call` has no default bus. Without `--session` it fails with "No connection endpoint
@@ -150,6 +245,13 @@ to see what the engine is doing.
   phone without them asking. The engine sets `node.dont-fallback`, `node.ignore-default` and a low
   `priority.session` to stop that. Check `pactl get-default-sink` before and after any change to
   the node properties.
+- Those three properties stop the *automatic* choice only, and an explicit one outranks them.
+  Selecting our sink once in the sound settings writes
+  `default.configured.audio.sink=conduit_<device>_sink` into
+  `~/.local/state/wireplumber/default-nodes`, and wireplumber then restores it every time a session
+  recreates the node - so the desktop's audio moves to the phone on session start, forever, with
+  the guards working exactly as designed. Read a moved default as a remembered choice in that file
+  before concluding the node properties regressed; `pactl set-default-sink <other>` clears it.
 - Nodes created with `pw_stream` belong to the client connection and disappear when the process
   dies, `SIGKILL` included. Do not load `module-null-sink` into the server instead: that survives
   the process that asked for it and is exactly the leak we do not want.
@@ -214,7 +316,7 @@ To add `plugins/foo/`, you need **all** of these or it silently will not load:
    target_link_libraries(kdeconnect_foo kdeconnectcore Qt::DBus KF6::I18n)
    ```
 2. `plugins/foo/fooplugin.h` - subclass `KdeConnectPlugin`, `Q_OBJECT`,
-   `Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.device.foo")`, override `receivePacket()`,
+   `Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.foo")`, override `receivePacket()`,
    `connected()`, `dbusPath()`. Packet type constants live at the top as
    `#define PACKET_TYPE_FOO QStringLiteral("kdeconnect.foo")`.
 3. `plugins/foo/fooplugin.cpp` - `K_PLUGIN_CLASS_WITH_JSON(FooPlugin, "kdeconnect_foo.json")`.
@@ -231,7 +333,7 @@ To add `plugins/foo/`, you need **all** of these or it silently will not load:
 - log with `qCDebug(KDECONNECT_PLUGIN_FOO) << ...`
 - default severity is `Warning`, so enable debug output at runtime:
   ```bash
-  QT_LOGGING_RULES="kdeconnect.plugin.foo.debug=true" ./build/bin/kdeconnectd --replace
+  QT_LOGGING_RULES="conduit.plugin.foo.debug=true" ./build/bin/conduitd --replace
   ```
 
 Optional: `kdeconnect_foo_config.qml` for the settings UI, `README` describing the packet format.

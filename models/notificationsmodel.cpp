@@ -63,9 +63,9 @@ void NotificationsModel::setDeviceId(const QString &deviceId)
 
     m_dbusInterface = new DeviceNotificationsDbusInterface(deviceId, this);
 
-    connect(m_dbusInterface, &OrgKdeKdeconnectDeviceNotificationsInterface::notificationPosted, this, &NotificationsModel::notificationAdded);
-    connect(m_dbusInterface, &OrgKdeKdeconnectDeviceNotificationsInterface::notificationRemoved, this, &NotificationsModel::notificationRemoved);
-    connect(m_dbusInterface, &OrgKdeKdeconnectDeviceNotificationsInterface::allNotificationsRemoved, this, &NotificationsModel::clearNotifications);
+    connect(m_dbusInterface, &IoGithubLeocuraConduitDeviceNotificationsInterface::notificationPosted, this, &NotificationsModel::notificationAdded);
+    connect(m_dbusInterface, &IoGithubLeocuraConduitDeviceNotificationsInterface::notificationRemoved, this, &NotificationsModel::notificationRemoved);
+    connect(m_dbusInterface, &IoGithubLeocuraConduitDeviceNotificationsInterface::allNotificationsRemoved, this, &NotificationsModel::clearNotifications);
 
     refreshNotificationList();
 

@@ -8,29 +8,29 @@ ecm_setup_version(${PROJECT_VERSION}
 if (WIN32)
     include(ECMAddAppIcon)
     ecm_add_app_icon(kdeconnect_SRCS ICONS
-        ${CMAKE_SOURCE_DIR}/icons/app/sc-apps-kdeconnect.svg
-        ${CMAKE_SOURCE_DIR}/icons/windows/32-apps-kdeconnect.png
-        ${CMAKE_SOURCE_DIR}/icons/windows/48-apps-kdeconnect.png
-        ${CMAKE_SOURCE_DIR}/icons/windows/64-apps-kdeconnect.png
-        ${CMAKE_SOURCE_DIR}/icons/windows/128-apps-kdeconnect.png
-        ${CMAKE_SOURCE_DIR}/icons/windows/256-apps-kdeconnect.png
-        ${CMAKE_SOURCE_DIR}/icons/windows/512-apps-kdeconnect.png
+        ${CMAKE_SOURCE_DIR}/icons/app/sc-apps-conduit.svg
+        ${CMAKE_SOURCE_DIR}/icons/windows/32-apps-conduit.png
+        ${CMAKE_SOURCE_DIR}/icons/windows/48-apps-conduit.png
+        ${CMAKE_SOURCE_DIR}/icons/windows/64-apps-conduit.png
+        ${CMAKE_SOURCE_DIR}/icons/windows/128-apps-conduit.png
+        ${CMAKE_SOURCE_DIR}/icons/windows/256-apps-conduit.png
+        ${CMAKE_SOURCE_DIR}/icons/windows/512-apps-conduit.png
     )
 endif()
 
-add_executable(kdeconnect-app
+add_executable(conduit-app
     main.cpp
     ${kdeconnect_SRCS}
     ${kdeconnect_custom_icons_SRCS}
 )
 
 if (APPLE)
-    target_sources(kdeconnect-app PRIVATE macosforegroundapp.mm)
+    target_sources(conduit-app PRIVATE macosforegroundapp.mm)
 endif()
 
-ecm_add_qml_module(kdeconnect-app URI org.kde.kdeconnect.app)
+ecm_add_qml_module(conduit-app URI io.github.leocura.conduit.app)
 
-ecm_target_qml_sources(kdeconnect-app SOURCES
+ecm_target_qml_sources(conduit-app SOURCES
     qml/audiostream.qml
     qml/Main.qml
     qml/mpris.qml
@@ -49,7 +49,7 @@ ecm_target_qml_sources(kdeconnect-app SOURCES
     qml/NotificationPanel.qml
 )
 
-target_link_libraries(kdeconnect-app PRIVATE
+target_link_libraries(conduit-app PRIVATE
     Qt::Quick
     Qt::QuickControls2
     Qt::Widgets
@@ -64,9 +64,9 @@ target_link_libraries(kdeconnect-app PRIVATE
 )
 
 if (APPLE)
-    target_link_libraries(kdeconnect-app PRIVATE "-framework AppKit")
+    target_link_libraries(conduit-app PRIVATE "-framework AppKit")
 endif()
 
-set_target_properties(kdeconnect-app PROPERTIES MACOSX_BUNDLE FALSE)
-install(TARGETS kdeconnect-app ${KDECONNECT_INSTALL_TARGETS_DEFAULT_ARGS_BUNDLE})
-install(PROGRAMS org.kde.kdeconnect.app.desktop DESTINATION ${KDE_INSTALL_APPDIR})
+set_target_properties(conduit-app PROPERTIES MACOSX_BUNDLE FALSE)
+install(TARGETS conduit-app ${KDECONNECT_INSTALL_TARGETS_DEFAULT_ARGS_BUNDLE})
+install(PROGRAMS io.github.leocura.conduit.app.desktop DESTINATION ${KDE_INSTALL_APPDIR})

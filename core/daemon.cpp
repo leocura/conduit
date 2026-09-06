@@ -68,8 +68,8 @@ void Daemon::init()
 
     qDBusRegisterMetaType<QMap<QString, QString>>();
     qDBusRegisterMetaType<QByteArrayList>();
-    QDBusConnection::sessionBus().registerService(QStringLiteral("org.kde.kdeconnect"));
-    QDBusConnection::sessionBus().registerObject(QStringLiteral("/modules/kdeconnect"), this, QDBusConnection::ExportScriptableContents);
+    QDBusConnection::sessionBus().registerService(QStringLiteral("io.github.leocura.conduit"));
+    QDBusConnection::sessionBus().registerObject(QStringLiteral("/modules/conduit"), this, QDBusConnection::ExportScriptableContents);
 
     qCDebug(KDECONNECT_CORE) << "DBus registration complete";
 

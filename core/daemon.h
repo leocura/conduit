@@ -23,7 +23,7 @@ class KJobTrackerInterface;
 class KDECONNECTCORE_EXPORT Daemon : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.daemon")
+    Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.daemon")
     Q_PROPERTY(QStringList pairingRequests READ pairingRequests NOTIFY pairingRequestsChanged)
     Q_PROPERTY(QStringList customDevices READ customDevices WRITE setCustomDevices NOTIFY customDevicesChanged)
 
@@ -58,7 +58,7 @@ public Q_SLOTS:
     Q_SCRIPTABLE QString announcedName();
     Q_SCRIPTABLE void setAnnouncedName(const QString &name);
 
-    // Returns a list of ids. The respective devices can be manipulated using the dbus path: "/modules/kdeconnect/Devices/"+id
+    // Returns a list of ids. The respective devices can be manipulated using the dbus path: "/modules/conduit/Devices/"+id
     Q_SCRIPTABLE QStringList devices(bool onlyReachable = false, bool onlyPaired = false) const;
 
     Q_SCRIPTABLE QMap<QString, QString> deviceNames(bool onlyReachable = false, bool onlyPaired = false) const;

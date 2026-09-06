@@ -19,7 +19,7 @@ class QProcess;
 class VirtualMonitorPlugin : public KdeConnectPlugin
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.device.virtualmonitor")
+    Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.virtualmonitor")
     Q_PROPERTY(QString lastError READ lastError)
     Q_PROPERTY(bool isVirtualMonitorAvailable READ isVirtualMonitorAvailable CONSTANT)
     Q_PROPERTY(bool active READ active NOTIFY activeChanged)

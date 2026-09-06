@@ -34,12 +34,12 @@ void OpenConfig::openConfiguration(const QString &deviceId, const QString &plugi
     }
 
 #if defined(Q_OS_WIN)
-    QProcess::startDetached(QStringLiteral("kdeconnect-app.exe"), args);
+    QProcess::startDetached(QStringLiteral("conduit-app.exe"), args);
 #elif defined(Q_OS_MAC)
-    QProcess::startDetached(QCoreApplication::applicationDirPath() + QLatin1String("/kdeconnect-app"), args);
+    QProcess::startDetached(QCoreApplication::applicationDirPath() + QLatin1String("/conduit-app"), args);
 #else
-    auto job = new KIO::CommandLauncherJob(QStringLiteral("kdeconnect-app"), args);
-    job->setDesktopName(QStringLiteral("org.kde.kdeconnect.app"));
+    auto job = new KIO::CommandLauncherJob(QStringLiteral("conduit-app"), args);
+    job->setDesktopName(QStringLiteral("io.github.leocura.conduit.app"));
     job->setStartupId(m_currentToken.toUtf8());
     job->start();
 

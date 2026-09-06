@@ -22,7 +22,7 @@ void FindMyPhonePlugin::ring()
 
 QString FindMyPhonePlugin::dbusPath() const
 {
-    return QLatin1String("/modules/kdeconnect/devices/%1/findmyphone").arg(device()->id());
+    return QLatin1String("/modules/conduit/devices/%1/findmyphone").arg(device()->id());
 }
 
 #include "findmyphoneplugin.moc"

@@ -15,6 +15,41 @@ Android tree were checked against a clone at `23b3b845` and are recorded with th
 detailed version. What remains genuinely unsettled is in "Open questions" at the end, and it is now
 short: the rest needs a device, not a document.
 
+## Read this first: the desktop is Conduit now, and it cannot see stock KDE Connect
+
+The desktop half stopped being a KDE Connect remix and became its own app, **Conduit**. This is not
+cosmetic - it moved discovery and the port range, so a stock `kdeconnect-android` build and a Conduit
+desktop are mutually invisible. Until the fork carries the four changes below, nothing pairs, no
+packet is exchanged, and there is no error message anywhere saying why: the two ends simply never
+find each other.
+
+| What | Change it to | Was | Where it lives on Android |
+|---|---|---|---|
+| mDNS service type | `_conduit._udp` | `_kdeconnect._udp` | the NSD/JmDNS service type constant |
+| UDP identity broadcast + TCP | `8805` | `1716` | the LAN link provider's port constants |
+| TCP port range | `8805-8853` | `1716-1764` | same |
+| audiostream media ports | `8828-8853` | `1739-1764` | the media transport's port search |
+
+Everything else on the wire is **unchanged on purpose**, and the reasons matter because they
+constrain what you may rename later:
+
+- **Packet types keep the `kdeconnect.` prefix** - `kdeconnect.audiostream`,
+  `kdeconnect.audiostream.request`, and every inherited one (`kdeconnect.battery`,
+  `kdeconnect.clipboard`, ...). They are the dialect both trees already speak. Renaming them means
+  touching every inherited plugin on both sides at once, for something no user can see. Do not.
+- **`protocolVersion` stays 8.** Conduit is not a new protocol version; it is a different network
+  identity speaking the same one.
+- **Pairing, certificates and the fingerprint rules are untouched.** The desktop generated a fresh
+  device id and certificate when its config directory moved, so the phone will see Conduit as a
+  device it has never met and must approve it once. That is expected, not a fault.
+- **Nothing in the audiostream control plane changed** - `capabilities`, `offer`, `answer`,
+  `update`, `stats`, `bye` and every field in [PROTOCOL.md](PROTOCOL.md) are as they were.
+
+The desktop's local identity also changed (D-Bus name `io.github.leocura.conduit`, config in
+`~/.config/conduit`, PipeWire nodes `conduit_<id>_{sink,mic}`). None of that crosses the network, so
+none of it concerns the client - it is listed here only so a desktop log that says `conduit` is not
+mistaken for a different program.
+
 ## Never upstream
 
 `kdeconnect-android` is a KDE project, so the rule in `CLAUDE.md` carries over unchanged: fork to a
@@ -94,7 +129,7 @@ which field was wrong.
 - **`certFingerprint` is generated strictly and compared leniently.** Generated as `sha256:` plus
   uppercase colon-separated hex of the SHA-256 over the certificate. Compared with case folded,
   the `sha256:` prefix stripped and all colons removed, so separators and case are not part of the
-  identity. Send the digest of *your* KDE Connect certificate; check theirs against what you pinned
+  identity. Send the digest of *your* device certificate; check theirs against what you pinned
   at pairing. A mismatch is `denied`, never a prompt.
 - **`direction` is from the offerer's point of view** and an unrecognised value is `denied` outright,
   not defaulted.

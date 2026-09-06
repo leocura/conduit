@@ -13,7 +13,7 @@
 
 const QString kAvahiDbusService = QStringLiteral("org.freedesktop.Avahi");
 
-const QString kKdeConnectServiceType = QStringLiteral("_kdeconnect._udp");
+const QString kConduitServiceType = QStringLiteral("_conduit._udp");
 
 void AvahiServiceBrowserDeleter::operator()(OrgFreedesktopAvahiServiceBrowserInterface *ptr) const
 {
@@ -142,7 +142,7 @@ void AvahiDiscovery::startAnnouncing()
                                                              -1, // protocol: AVAHI_PROTO_UNSPEC
                                                              64, // flags: AVAHI_PUBLISH_UPDATE
                                                              config.deviceId(), // name
-                                                             kKdeConnectServiceType, // type
+                                                             kConduitServiceType, // type
                                                              QString(), // domain
                                                              QString(), // host
                                                              lanLinkProvider->tcpPort(), // port
@@ -189,7 +189,7 @@ void AvahiDiscovery::startDiscovering()
 
     QDBusPendingReply<QDBusObjectPath> pathReply = m_avahiServerInterface.ServiceBrowserPrepare(-1, // interface: AVAHI_IF_UNSPEC
                                                                                                 -1, // protocol: AVAHI_PROTO_UNSPEC
-                                                                                                kKdeConnectServiceType, // type
+                                                                                                kConduitServiceType, // type
                                                                                                 QString(), // domain
                                                                                                 0 // flags
     );

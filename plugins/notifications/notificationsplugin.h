@@ -18,7 +18,7 @@
 class NotificationsPlugin : public KdeConnectPlugin
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.device.notifications")
+    Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.notifications")
 
 public:
     using KdeConnectPlugin::KdeConnectPlugin;

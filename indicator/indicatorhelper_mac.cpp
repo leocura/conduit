@@ -53,7 +53,7 @@ int IndicatorHelper::startDaemon()
     }
 
     // Start kdeconnectd, the daemon will not duplicate when there is already one
-    QString daemonPath = QCoreApplication::applicationDirPath() + QLatin1String("/kdeconnectd");
+    QString daemonPath = QCoreApplication::applicationDirPath() + QLatin1String("/conduitd");
     if (!QFile::exists(daemonPath)) {
         QMessageBox::critical(nullptr, i18n("KDE Connect"), i18n("Cannot find kdeconnectd"), QMessageBox::Abort, QMessageBox::Abort);
         QApplication::exit(-10);
@@ -64,7 +64,7 @@ int IndicatorHelper::startDaemon()
 
 void IndicatorHelper::systrayIconHook(KStatusNotifierItem &systray)
 {
-    QString iconPathInBundle = QStringLiteral("kdeconnect-icons/hicolor/scalable/apps/kdeconnectindicator.svg");
+    QString iconPathInBundle = QStringLiteral("kdeconnect-icons/hicolor/scalable/apps/conduitindicator.svg");
     QString iconPath = QStandardPaths::locate(QStandardPaths::AppLocalDataLocation, iconPathInBundle);
     QIcon icon(iconPath);
     icon.setIsMask(true); // Make icon adapt to menu bar color

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Conduit
+Exec=conduit-handler %U
+Icon=conduit
+Type=Application
+NoDisplay=true
+
+MimeType=x-scheme-handler/tel;x-scheme-handler/sms

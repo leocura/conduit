@@ -66,7 +66,7 @@ void ConnectivityReportPlugin::receivePacket(const NetworkPacket &np)
 
 QString ConnectivityReportPlugin::dbusPath() const
 {
-    return QLatin1String("/modules/kdeconnect/devices/%1/connectivity_report").arg(device()->id());
+    return QLatin1String("/modules/conduit/devices/%1/connectivity_report").arg(device()->id());
 }
 
 #include "connectivity_reportplugin.moc"

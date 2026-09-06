@@ -12,7 +12,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 
 import org.kde.config as KConfig
-import org.kde.kdeconnect as KDEConnect
+import io.github.leocura.conduit as KDEConnect
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.plasma.extras as PlasmaExtras

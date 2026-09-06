@@ -34,7 +34,7 @@ void RemoteControlPlugin::sendCommand(const QVariantMap &body)
 
 QString RemoteControlPlugin::dbusPath() const
 {
-    return QLatin1String("/modules/kdeconnect/devices/%1/remotecontrol").arg(device()->id());
+    return QLatin1String("/modules/conduit/devices/%1/remotecontrol").arg(device()->id());
 }
 
 #include "moc_remotecontrolplugin.cpp"

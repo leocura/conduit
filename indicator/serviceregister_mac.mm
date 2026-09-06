@@ -48,9 +48,9 @@ void registerServices() {
         BOOL isDirectory = NO;
         if ([[NSFileManager defaultManager] fileExistsAtPath:path isDirectory:&isDirectory]) {
             if (!isDirectory) {
-                if (QFile::exists(QCoreApplication::applicationDirPath() + QStringLiteral("/kdeconnect-handler"))) {
+                if (QFile::exists(QCoreApplication::applicationDirPath() + QStringLiteral("/conduit-handler"))) {
                     QProcess kdeconnect_handler;
-                    kdeconnect_handler.setProgram(QCoreApplication::applicationDirPath() + QStringLiteral("/kdeconnect-handler"));
+                    kdeconnect_handler.setProgram(QCoreApplication::applicationDirPath() + QStringLiteral("/conduit-handler"));
                     kdeconnect_handler.setArguments({QString::fromNSString(path)});
                     kdeconnect_handler.startDetached();
                 } else {

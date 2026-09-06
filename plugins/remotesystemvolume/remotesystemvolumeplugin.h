@@ -16,7 +16,7 @@
 class RemoteSystemVolumePlugin : public KdeConnectPlugin
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.device.remotesystemvolume")
+    Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.remotesystemvolume")
     Q_PROPERTY(QByteArray sinks READ sinks NOTIFY sinksChanged)
     Q_PROPERTY(QString deviceId READ deviceId CONSTANT)
 

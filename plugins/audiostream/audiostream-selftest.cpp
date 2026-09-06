@@ -176,8 +176,8 @@ int testSink(int seconds)
     if (!engine
         || !engine->start(AudioEngine::Role::Capture,
                           {rate, channels, frameMs},
-                          QStringLiteral("kdeconnect_selftest_sink"),
-                          QStringLiteral("KDE Connect: selftest"))) {
+                          QStringLiteral("conduit_selftest_sink"),
+                          QStringLiteral("Conduit: selftest"))) {
         out << "FAIL: could not create the virtual sink" << Qt::endl;
         return 1;
     }
@@ -193,7 +193,7 @@ int testSink(int seconds)
 
     out << "playing " << seconds << "s into the virtual sink" << Qt::endl;
     QProcess player;
-    player.start(QStringLiteral("pw-play"), {QStringLiteral("--target"), QStringLiteral("kdeconnect_selftest_sink"), source});
+    player.start(QStringLiteral("pw-play"), {QStringLiteral("--target"), QStringLiteral("conduit_selftest_sink"), source});
 
     QList<float> captured;
     captured.reserve(qsizetype(seconds + 2) * rate * channels);
@@ -235,7 +235,7 @@ int testSource(int seconds)
         || !engine->start(AudioEngine::Role::Playback,
                           {rate, channels, frameMs},
                           QStringLiteral("kdeconnect_selftest_source"),
-                          QStringLiteral("KDE Connect: selftest (mic)"))) {
+                          QStringLiteral("Conduit: selftest (mic)"))) {
         out << "FAIL: could not create the virtual source" << Qt::endl;
         return 1;
     }
@@ -294,11 +294,11 @@ int hold(int seconds)
 {
     auto sink = AudioEngine::create();
     auto source = AudioEngine::create();
-    if (!sink->start(AudioEngine::Role::Capture, {rate, channels, frameMs}, QStringLiteral("kdeconnect_selftest_sink"), QStringLiteral("KDE Connect: selftest"))
+    if (!sink->start(AudioEngine::Role::Capture, {rate, channels, frameMs}, QStringLiteral("conduit_selftest_sink"), QStringLiteral("Conduit: selftest"))
         || !source->start(AudioEngine::Role::Playback,
                           {rate, channels, frameMs},
                           QStringLiteral("kdeconnect_selftest_source"),
-                          QStringLiteral("KDE Connect: selftest (mic)"))) {
+                          QStringLiteral("Conduit: selftest (mic)"))) {
         out << "FAIL: could not create the nodes" << Qt::endl;
         return 1;
     }

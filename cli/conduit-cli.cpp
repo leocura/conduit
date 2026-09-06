@@ -202,9 +202,9 @@ int main(int argc, char **argv)
         // Exit with 1 if we didn't find a device
         return int(devices.isEmpty());
     } else if (parser.isSet(QStringLiteral("refresh"))) {
-        QDBusMessage msg = QDBusMessage::createMethodCall(QStringLiteral("org.kde.kdeconnect"),
-                                                          QStringLiteral("/modules/kdeconnect"),
-                                                          QStringLiteral("org.kde.kdeconnect.daemon"),
+        QDBusMessage msg = QDBusMessage::createMethodCall(QStringLiteral("io.github.leocura.conduit"),
+                                                          QStringLiteral("/modules/conduit"),
+                                                          QStringLiteral("io.github.leocura.conduit.daemon"),
                                                           QStringLiteral("forceOnNetworkChange"));
         blockOnReply(QDBusConnection::sessionBus().asyncCall(msg));
     } else if (parser.isSet(QStringLiteral("enable-backend"))) {
@@ -232,9 +232,9 @@ int main(int argc, char **argv)
             urls.append(url.toString());
         }
 
-        QDBusMessage msg = QDBusMessage::createMethodCall(QStringLiteral("org.kde.kdeconnect"),
-                                                          QLatin1String("/modules/kdeconnect/devices/%1/share").arg(device),
-                                                          QStringLiteral("org.kde.kdeconnect.device.share"),
+        QDBusMessage msg = QDBusMessage::createMethodCall(QStringLiteral("io.github.leocura.conduit"),
+                                                          QLatin1String("/modules/conduit/devices/%1/share").arg(device),
+                                                          QStringLiteral("io.github.leocura.conduit.device.share"),
                                                           QStringLiteral("shareUrls"));
 
         msg.setArguments(QVariantList{QVariant(urls)});
@@ -248,9 +248,9 @@ int main(int argc, char **argv)
         if (device.isEmpty())
             return 1;
 
-        QDBusMessage msg = QDBusMessage::createMethodCall(QStringLiteral("org.kde.kdeconnect"),
-                                                          QLatin1String("/modules/kdeconnect/devices/%1/share").arg(device),
-                                                          QStringLiteral("org.kde.kdeconnect.device.share"),
+        QDBusMessage msg = QDBusMessage::createMethodCall(QStringLiteral("io.github.leocura.conduit"),
+                                                          QLatin1String("/modules/conduit/devices/%1/share").arg(device),
+                                                          QStringLiteral("io.github.leocura.conduit.device.share"),
                                                           QStringLiteral("shareText"));
         msg.setArguments(QVariantList{parser.value(QStringLiteral("share-text"))});
         blockOnReply(QDBusConnection::sessionBus().asyncCall(msg));
@@ -315,9 +315,9 @@ int main(int argc, char **argv)
         if (device.isEmpty())
             return 1;
 
-        QDBusMessage msg = QDBusMessage::createMethodCall(QStringLiteral("org.kde.kdeconnect"),
-                                                          QLatin1String("/modules/kdeconnect/devices/%1/clipboard").arg(device),
-                                                          QStringLiteral("org.kde.kdeconnect.device.clipboard"),
+        QDBusMessage msg = QDBusMessage::createMethodCall(QStringLiteral("io.github.leocura.conduit"),
+                                                          QLatin1String("/modules/conduit/devices/%1/clipboard").arg(device),
+                                                          QStringLiteral("io.github.leocura.conduit.device.clipboard"),
                                                           QStringLiteral("sendClipboard"));
         blockOnReply(QDBusConnection::sessionBus().asyncCall(msg));
     } else if (parser.isSet(QStringLiteral("ping")) || parser.isSet(QStringLiteral("ping-msg"))) {
@@ -325,9 +325,9 @@ int main(int argc, char **argv)
         if (device.isEmpty())
             return 1;
 
-        QDBusMessage msg = QDBusMessage::createMethodCall(QStringLiteral("org.kde.kdeconnect"),
-                                                          QLatin1String("/modules/kdeconnect/devices/%1/ping").arg(device),
-                                                          QStringLiteral("org.kde.kdeconnect.device.ping"),
+        QDBusMessage msg = QDBusMessage::createMethodCall(QStringLiteral("io.github.leocura.conduit"),
+                                                          QLatin1String("/modules/conduit/devices/%1/ping").arg(device),
+                                                          QStringLiteral("io.github.leocura.conduit.device.ping"),
                                                           QStringLiteral("sendPing"));
         if (parser.isSet(QStringLiteral("ping-msg"))) {
             QString message = parser.value(QStringLiteral("ping-msg"));
@@ -373,9 +373,9 @@ int main(int argc, char **argv)
         if (device.isEmpty())
             return 1;
 
-        QDBusMessage msg = QDBusMessage::createMethodCall(QStringLiteral("org.kde.kdeconnect"),
-                                                          QLatin1String("/modules/kdeconnect/devices/%1/findmyphone").arg(device),
-                                                          QStringLiteral("org.kde.kdeconnect.device.findmyphone"),
+        QDBusMessage msg = QDBusMessage::createMethodCall(QStringLiteral("io.github.leocura.conduit"),
+                                                          QLatin1String("/modules/conduit/devices/%1/findmyphone").arg(device),
+                                                          QStringLiteral("io.github.leocura.conduit.device.findmyphone"),
                                                           QStringLiteral("ring"));
         blockOnReply(QDBusConnection::sessionBus().asyncCall(msg));
     } else if (parser.isSet(QStringLiteral("send-keys"))) {
@@ -384,9 +384,9 @@ int main(int argc, char **argv)
             return 1;
 
         QString seq = parser.value(QStringLiteral("send-keys"));
-        QDBusMessage msg = QDBusMessage::createMethodCall(QStringLiteral("org.kde.kdeconnect"),
-                                                          QLatin1String("/modules/kdeconnect/devices/%1/remotekeyboard").arg(device),
-                                                          QStringLiteral("org.kde.kdeconnect.device.remotekeyboard"),
+        QDBusMessage msg = QDBusMessage::createMethodCall(QStringLiteral("io.github.leocura.conduit"),
+                                                          QLatin1String("/modules/conduit/devices/%1/remotekeyboard").arg(device),
+                                                          QStringLiteral("io.github.leocura.conduit.device.remotekeyboard"),
                                                           QStringLiteral("sendKeyPress"));
         if (seq.trimmed() == QLatin1String("-")) {
             // from stdin
@@ -447,9 +447,9 @@ int main(int argc, char **argv)
         if (device.isEmpty())
             return 1;
 
-        QDBusMessage msgMount = QDBusMessage::createMethodCall(QStringLiteral("org.kde.kdeconnect"),
-                                                               QLatin1String("/modules/kdeconnect/devices/%1/sftp").arg(device),
-                                                               QStringLiteral("org.kde.kdeconnect.device.sftp"),
+        QDBusMessage msgMount = QDBusMessage::createMethodCall(QStringLiteral("io.github.leocura.conduit"),
+                                                               QLatin1String("/modules/conduit/devices/%1/sftp").arg(device),
+                                                               QStringLiteral("io.github.leocura.conduit.device.sftp"),
                                                                QStringLiteral("mountAndWait"));
         blockOnReply(QDBusConnection::sessionBus().asyncCall(msgMount));
     } else if (parser.isSet(QStringLiteral("get-mount-point"))) {
@@ -457,9 +457,9 @@ int main(int argc, char **argv)
         if (device.isEmpty())
             return 1;
 
-        QDBusMessage msgMountPoint = QDBusMessage::createMethodCall(QStringLiteral("org.kde.kdeconnect"),
-                                                                    QLatin1String("/modules/kdeconnect/devices/%1/sftp").arg(device),
-                                                                    QStringLiteral("org.kde.kdeconnect.device.sftp"),
+        QDBusMessage msgMountPoint = QDBusMessage::createMethodCall(QStringLiteral("io.github.leocura.conduit"),
+                                                                    QLatin1String("/modules/conduit/devices/%1/sftp").arg(device),
+                                                                    QStringLiteral("io.github.leocura.conduit.device.sftp"),
                                                                     QStringLiteral("mountPoint"));
         QString mountPoint = blockOnReply<QString>(QDBusConnection::sessionBus().call(msgMountPoint));
         QTextStream(stdout) << mountPoint << Qt::endl;

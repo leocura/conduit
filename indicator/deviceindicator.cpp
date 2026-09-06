@@ -112,7 +112,7 @@ DeviceIndicator::DeviceIndicator(DeviceDbusInterface *device)
         this);
 
     // SMS Messages
-    const QString kdeconnectsmsExecutable = QStandardPaths::findExecutable(QStringLiteral("kdeconnect-sms"), {QCoreApplication::applicationDirPath()});
+    const QString kdeconnectsmsExecutable = QStandardPaths::findExecutable(QStringLiteral("conduit-sms"), {QCoreApplication::applicationDirPath()});
     if (!kdeconnectsmsExecutable.isEmpty()) {
         auto smsapp = addAction(QIcon::fromTheme(QStringLiteral("message-new")), i18n("SMS Messages…"));
         QObject::connect(smsapp, &QAction::triggered, device, [device, kdeconnectsmsExecutable]() {

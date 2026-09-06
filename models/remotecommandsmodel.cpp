@@ -53,7 +53,7 @@ void RemoteCommandsModel::setDeviceId(const QString &deviceId)
 
     m_dbusInterface = new RemoteCommandsDbusInterface(deviceId, this);
 
-    connect(m_dbusInterface, &OrgKdeKdeconnectDeviceRemotecommandsInterface::commandsChanged, this, &RemoteCommandsModel::refreshCommandList);
+    connect(m_dbusInterface, &IoGithubLeocuraConduitDeviceRemotecommandsInterface::commandsChanged, this, &RemoteCommandsModel::refreshCommandList);
 
     refreshCommandList();
 

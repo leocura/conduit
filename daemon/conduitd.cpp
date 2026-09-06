@@ -121,7 +121,7 @@ int main(int argc, char *argv[])
 
 #ifdef Q_OS_WIN
     // make sure indicator shows up in the tray whenever daemon is spawned
-    QProcess::startDetached(QStringLiteral("kdeconnect-indicator.exe"), QStringList());
+    QProcess::startDetached(QStringLiteral("conduit-indicator.exe"), QStringList());
 #endif
 
     return app.exec();

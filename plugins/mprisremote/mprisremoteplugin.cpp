@@ -85,7 +85,7 @@ long MprisRemotePlugin::position() const
 
 QString MprisRemotePlugin::dbusPath() const
 {
-    return QLatin1String("/modules/kdeconnect/devices/%1/mprisremote").arg(device()->id());
+    return QLatin1String("/modules/conduit/devices/%1/mprisremote").arg(device()->id());
 }
 
 void MprisRemotePlugin::requestPlayerStatus(const QString &player)

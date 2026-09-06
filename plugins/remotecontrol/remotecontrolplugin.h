@@ -15,7 +15,7 @@
 class RemoteControlPlugin : public KdeConnectPlugin
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.device.remotecontrol")
+    Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.remotecontrol")
 
 public:
     using KdeConnectPlugin::KdeConnectPlugin;

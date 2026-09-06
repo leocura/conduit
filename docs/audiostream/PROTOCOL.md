@@ -256,10 +256,17 @@ there is, it does not depend on which way the audio flows, and it is the same ru
 already implies by putting a listening port in the offer. On `dtls-udp` that makes the offerer the
 DTLS server; on `tls-tcp` it makes the offerer the TLS server.
 
-Media ports are taken from **1739-1764**, the top of the range the KDE Connect ufw rule already
-opens (`1714:1764`, both protocols). Nothing new has to be opened in a firewall for audio to work,
-which is the reason the range was not chosen freely. The first free port in it is taken; an
-implementation that finds none refuses the offer with `no-transport`.
+Media ports are taken from **8828-8853**, the top of the range the Conduit ufw rule already opens
+(`8805:8853`, both protocols). Nothing new has to be opened in a firewall for audio to work, which
+is the reason the range was not chosen freely. The first free port in it is taken; an implementation
+that finds none refuses the offer with `no-transport`.
+
+The range is Conduit's own, not KDE Connect's 1714-1764: discovery is `_conduit._udp` on port 8805,
+so a Conduit peer is invisible to stock KDE Connect and cannot collide with it on a shared machine.
+The **packet type names keep the `kdeconnect.` prefix** - they are the dialect the Android client
+inherits from kdeconnect-android, and renaming them would break every inherited plugin (battery,
+clipboard, share, notifications) unless the phone changed in lockstep, for no gain a user can see.
+The identity break lives at discovery, where it does the work.
 
 Sockets are bound to the address of the interface the device link is on, never to `0.0.0.0`.
 

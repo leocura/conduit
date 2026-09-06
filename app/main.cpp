@@ -97,7 +97,7 @@ int main(int argc, char *argv[])
         if (parser.positionalArguments().count() == 1) {
             const QString urlToShare = parser.positionalArguments().constFirst();
             const QString kdeconnectHandlerExecutable =
-                QStandardPaths::findExecutable(QStringLiteral("kdeconnect-handler"), {QCoreApplication::applicationDirPath()});
+                QStandardPaths::findExecutable(QStringLiteral("conduit-handler"), {QCoreApplication::applicationDirPath()});
             if (!kdeconnectHandlerExecutable.isEmpty()) {
                 QProcess::startDetached(kdeconnectHandlerExecutable, {urlToShare});
                 return 0; // exit the app once kdeconnect-handler is started
@@ -120,7 +120,7 @@ int main(int argc, char *argv[])
     KDBusService dbusService(flags);
     QQmlApplicationEngine engine;
     KLocalization::setupLocalizedContext(&engine);
-    engine.loadFromModule("org.kde.kdeconnect.app", "Main");
+    engine.loadFromModule("io.github.leocura.conduit.app", "Main");
 
     if (engine.rootObjects().isEmpty()) {
         qWarning() << "Failed to load the app" << engine.hasError();

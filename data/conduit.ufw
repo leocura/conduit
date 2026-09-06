@@ -1,0 +1,4 @@
+[Conduit]
+title=Conduit
+description=Conduit makes your phone and computer work better together
+ports=8805:8853/tcp|8805:8853/udp

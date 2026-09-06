@@ -15,7 +15,7 @@
 class FindMyPhonePlugin : public KdeConnectPlugin
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.device.findmyphone")
+    Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.findmyphone")
 
 public:
     using KdeConnectPlugin::KdeConnectPlugin;

@@ -53,7 +53,7 @@ Plugin that loads, advertises capabilities, and negotiates a session that carrie
 - `capabilities` on `connected()`; parse and store the peer's.
 - `offer`/`answer`/`bye` state machine with a `Session` object per direction. No media socket yet -
   `answer` is accepted and the session immediately reports "no transport".
-- D-Bus surface on `/modules/kdeconnect/devices/<id>/audiostream`: `sessions`, `start(direction)`,
+- D-Bus surface on `/modules/conduit/devices/<id>/audiostream`: `sessions`, `start(direction)`,
   `stop(sessionId)`, `sessionsChanged`.
 
 **Exit:** `ctest` passes including `pluginloadtest`. Two daemons on the same machine negotiate a

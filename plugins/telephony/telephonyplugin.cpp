@@ -56,7 +56,7 @@ void TelephonyPlugin::createNotification(const NetworkPacket &np)
     } else {
         m_currentCallNotification->setIconName(icon);
     }
-    m_currentCallNotification->setComponentName(QStringLiteral("kdeconnect"));
+    m_currentCallNotification->setComponentName(QStringLiteral("conduit"));
     m_currentCallNotification->setTitle(device()->name());
     m_currentCallNotification->setText(content);
 
@@ -92,7 +92,7 @@ void TelephonyPlugin::sendMutePacket()
 
 QString TelephonyPlugin::dbusPath() const
 {
-    return QLatin1String("/modules/kdeconnect/devices/%1/telephony").arg(device()->id());
+    return QLatin1String("/modules/conduit/devices/%1/telephony").arg(device()->id());
 }
 
 #include "moc_telephonyplugin.cpp"

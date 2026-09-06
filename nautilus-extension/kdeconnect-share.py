@@ -49,9 +49,9 @@ class KdeConnectShareExtension(GObject.GObject, Nautilus.MenuProvider):
             Gio.BusType.SESSION,
             Gio.DBusProxyFlags.NONE,
             None,
-            'org.kde.kdeconnect',
-            '/modules/kdeconnect',
-            'org.kde.kdeconnect.daemon',
+            'io.github.leocura.conduit',
+            '/modules/conduit',
+            'io.github.leocura.conduit.daemon',
             None)
 
         connection = Gio.bus_get_sync(
@@ -59,9 +59,9 @@ class KdeConnectShareExtension(GObject.GObject, Nautilus.MenuProvider):
             None)
         connection.signal_subscribe(
             None,
-            'org.kde.kdeconnect.daemon',
+            'io.github.leocura.conduit.daemon',
             'deviceListChanged',
-            "/modules/kdeconnect",
+            "/modules/conduit",
             None,
             Gio.DBusSignalFlags.NONE,
             partial(self.refresh_devices_list, self),
@@ -74,9 +74,9 @@ class KdeConnectShareExtension(GObject.GObject, Nautilus.MenuProvider):
             Gio.BusType.SESSION,
             Gio.DBusProxyFlags.NONE,
             None,
-            'org.kde.kdeconnect',
-            '/modules/kdeconnect/devices/'+deviceId+'/share',
-            'org.kde.kdeconnect.device.share',
+            'io.github.leocura.conduit',
+            '/modules/conduit/devices/'+deviceId+'/share',
+            'io.github.leocura.conduit.device.share',
             None)
 
         for file in files:

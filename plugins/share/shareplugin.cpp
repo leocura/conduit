@@ -158,7 +158,7 @@ void SharePlugin::receivePacket(const NetworkPacket &np)
         }
 
         KNotification *notif = new KNotification(QStringLiteral("textShareReceived"));
-        notif->setComponentName(QStringLiteral("kdeconnect"));
+        notif->setComponentName(QStringLiteral("conduit"));
         notif->setText(text);
         if (NotificationServerInfo::instance().supportedHints().testFlag(NotificationServerInfo::X_KDE_ORIGIN_NAME)) {
             notif->setTitle(i18nc("@info Some piece of text was received from a connected device", "Shared text copied to clipboard", device()->name()));
@@ -289,7 +289,7 @@ void SharePlugin::shareText(const QString &text)
 
 QString SharePlugin::dbusPath() const
 {
-    return QLatin1String("/modules/kdeconnect/devices/%1/share").arg(device()->id());
+    return QLatin1String("/modules/conduit/devices/%1/share").arg(device()->id());
 }
 
 #include "moc_shareplugin.cpp"

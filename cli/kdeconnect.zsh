@@ -1,8 +1,8 @@
-#compdef kdeconnect-cli
+#compdef conduit-cli
 
 _kdeconnect_device-ids() {
   local devices=''
-  devices="$(kdeconnect-cli --shell-device-autocompletion=zsh 2>/dev/null)"
+  devices="$(conduit-cli --shell-device-autocompletion=zsh 2>/dev/null)"
   if [[ $? -eq 0 ]]; then
     _values "KDE Connect device id" "${(f)devices}"
   else

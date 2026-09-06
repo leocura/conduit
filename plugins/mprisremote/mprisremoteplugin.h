@@ -18,7 +18,7 @@
 class MprisRemotePlugin : public KdeConnectPlugin
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.device.mprisremote")
+    Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.mprisremote")
     Q_PROPERTY(int volume READ volume WRITE setVolume NOTIFY propertiesChanged)
     Q_PROPERTY(int length READ length NOTIFY propertiesChanged)
     Q_PROPERTY(bool isPlaying READ isPlaying NOTIFY propertiesChanged)

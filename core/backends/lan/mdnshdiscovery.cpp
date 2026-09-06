@@ -12,7 +12,7 @@
 
 #include "mdnsh_wrapper.h"
 
-const QString kServiceType = QStringLiteral("_kdeconnect._udp.local");
+const QString kServiceType = QStringLiteral("_conduit._udp.local");
 
 MdnshDiscovery::MdnshDiscovery(LanLinkProvider *lanLinkProvider)
     : mdnsAnnouncer(KdeConnectConfig::instance().deviceId(), kServiceType, lanLinkProvider->tcpPort())

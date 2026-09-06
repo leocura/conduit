@@ -31,7 +31,7 @@ class QDBusVariant;
 class MMTelephonyPlugin : public KdeConnectPlugin
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.device.telephony")
+    Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.telephony")
 
 public:
     explicit MMTelephonyPlugin(QObject *parent, const QVariantList &args);

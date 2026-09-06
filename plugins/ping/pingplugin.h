@@ -15,7 +15,7 @@
 class PingPlugin : public KdeConnectPlugin
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.device.ping")
+    Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.ping")
 
 public:
     using KdeConnectPlugin::KdeConnectPlugin;

@@ -124,19 +124,19 @@ int main(int argc, char *argv[])
 
     KDBusService service(KDBusService::Unique);
 
-    qmlRegisterType<ConversationsSortFilterProxyModel>("org.kde.kdeconnect.sms", 1, 0, "QSortFilterProxyModel");
-    qmlRegisterType<ConversationModel>("org.kde.kdeconnect.sms", 1, 0, "ConversationModel");
-    qmlRegisterType<ConversationListModel>("org.kde.kdeconnect.sms", 1, 0, "ConversationListModel");
+    qmlRegisterType<ConversationsSortFilterProxyModel>("io.github.leocura.conduit.sms", 1, 0, "QSortFilterProxyModel");
+    qmlRegisterType<ConversationModel>("io.github.leocura.conduit.sms", 1, 0, "ConversationModel");
+    qmlRegisterType<ConversationListModel>("io.github.leocura.conduit.sms", 1, 0, "ConversationListModel");
 
-    qmlRegisterSingletonType<SmsHelper>("org.kde.kdeconnect.sms", 1, 0, "SmsHelper", SmsHelper::singletonProvider);
-    qmlRegisterSingletonType<SmsHelper>("org.kde.kdeconnect.sms", 1, 0, "AttachmentsHelper", AttachmentsHelper::singletonProvider);
+    qmlRegisterSingletonType<SmsHelper>("io.github.leocura.conduit.sms", 1, 0, "SmsHelper", SmsHelper::singletonProvider);
+    qmlRegisterSingletonType<SmsHelper>("io.github.leocura.conduit.sms", 1, 0, "AttachmentsHelper", AttachmentsHelper::singletonProvider);
 
-    qmlRegisterSingletonInstance<AppData>("org.kde.kdeconnect.sms", 1, 0, "AppData", &data);
+    qmlRegisterSingletonInstance<AppData>("io.github.leocura.conduit.sms", 1, 0, "AppData", &data);
 
     QQmlApplicationEngine engine;
     KLocalization::setupLocalizedContext(&engine);
     engine.addImageProvider(QStringLiteral("thumbnailsProvider"), new ThumbnailsProvider);
-    engine.loadFromModule("org.kde.kdeconnect.sms", "Main");
+    engine.loadFromModule("io.github.leocura.conduit.sms", "Main");
 
     QObject::connect(&service, &KDBusService::activateRequested, &service, [&parser, &data, &engine](const QStringList &args, const QString & /*workDir*/) {
         parser.parse(args);

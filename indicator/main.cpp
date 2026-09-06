@@ -134,8 +134,8 @@ int main(int argc, char **argv)
                                                                     QStringLiteral("quit"));
                 QDBusConnection::sessionBus().call(message, QDBus::NoBlock);
             };
-            quitApplication(QStringLiteral("org.kde.kdeconnect.app"));
-            quitApplication(QStringLiteral("org.kde.kdeconnect.daemon"));
+            quitApplication(QStringLiteral("io.github.leocura.conduit.app"));
+            quitApplication(QStringLiteral("io.github.leocura.conduit.daemon"));
             qApp->quit();
         });
 #elif defined(Q_OS_WIN)

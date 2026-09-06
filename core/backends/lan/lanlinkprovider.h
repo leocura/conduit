@@ -64,9 +64,9 @@ public:
     /**
      * This is the default UDP port both for broadcasting and receiving identity packets
      */
-    const static quint16 UDP_PORT = 1716;
-    const static quint16 MIN_TCP_PORT = 1716;
-    const static quint16 MAX_TCP_PORT = 1764;
+    const static quint16 UDP_PORT = 8805;
+    const static quint16 MIN_TCP_PORT = 8805;
+    const static quint16 MAX_TCP_PORT = 8853;
 
 public Q_SLOTS:
     void onNetworkChange() override;

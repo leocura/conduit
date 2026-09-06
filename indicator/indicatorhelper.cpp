@@ -28,5 +28,5 @@ int IndicatorHelper::startDaemon()
 
 void IndicatorHelper::systrayIconHook(KStatusNotifierItem &systray)
 {
-    systray.setIconByName(QStringLiteral("kdeconnectindicatordark"));
+    systray.setIconByName(QStringLiteral("conduitindicatordark"));
 }

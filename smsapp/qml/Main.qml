@@ -8,8 +8,8 @@
 
 import QtQuick
 import org.kde.kirigami as Kirigami
-import org.kde.kdeconnect
-import org.kde.kdeconnect.sms
+import io.github.leocura.conduit
+import io.github.leocura.conduit.sms
 import org.kde.kirigamiaddons.formcard as FormCard
 import org.kde.config as KConfig
 

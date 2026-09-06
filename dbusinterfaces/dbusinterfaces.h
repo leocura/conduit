@@ -34,7 +34,7 @@
  * Using these "proxy" classes just in case we need to rename the
  * interface, so we can change the class name in a single place.
  */
-class KDECONNECTDBUSINTERFACES_EXPORT DaemonDbusInterface : public OrgKdeKdeconnectDaemonInterface
+class KDECONNECTDBUSINTERFACES_EXPORT DaemonDbusInterface : public IoGithubLeocuraConduitDaemonInterface
 {
     Q_OBJECT
     Q_PROPERTY(QStringList customDevices READ customDevices WRITE setCustomDevices NOTIFY customDevicesChangedProxy)
@@ -47,7 +47,7 @@ Q_SIGNALS:
     void customDevicesChangedProxy();
 };
 
-class KDECONNECTDBUSINTERFACES_EXPORT DeviceDbusInterface : public OrgKdeKdeconnectDeviceInterface
+class KDECONNECTDBUSINTERFACES_EXPORT DeviceDbusInterface : public IoGithubLeocuraConduitDeviceInterface
 {
     Q_OBJECT
     // Workaround because qdbusxml2cpp is not generating NOTIFY for properties
@@ -84,7 +84,7 @@ private:
     const QString m_id;
 };
 
-class KDECONNECTDBUSINTERFACES_EXPORT BatteryDbusInterface : public OrgKdeKdeconnectDeviceBatteryInterface
+class KDECONNECTDBUSINTERFACES_EXPORT BatteryDbusInterface : public IoGithubLeocuraConduitDeviceBatteryInterface
 {
     Q_OBJECT
     Q_PROPERTY(int charge READ charge NOTIFY refreshedProxy)
@@ -98,7 +98,7 @@ Q_SIGNALS:
     void refreshedProxy(bool isCharging, int charge);
 };
 
-class KDECONNECTDBUSINTERFACES_EXPORT ConnectivityReportDbusInterface : public OrgKdeKdeconnectDeviceConnectivity_reportInterface
+class KDECONNECTDBUSINTERFACES_EXPORT ConnectivityReportDbusInterface : public IoGithubLeocuraConduitDeviceConnectivity_reportInterface
 {
     Q_OBJECT
     Q_PROPERTY(QString cellularNetworkType READ cellularNetworkType NOTIFY refreshedProxy)
@@ -111,14 +111,14 @@ Q_SIGNALS:
     void refreshedProxy(QString cellularNetworkType, int cellularNetworkStrength);
 };
 
-class KDECONNECTDBUSINTERFACES_EXPORT DeviceNotificationsDbusInterface : public OrgKdeKdeconnectDeviceNotificationsInterface
+class KDECONNECTDBUSINTERFACES_EXPORT DeviceNotificationsDbusInterface : public IoGithubLeocuraConduitDeviceNotificationsInterface
 {
     Q_OBJECT
 public:
     explicit DeviceNotificationsDbusInterface(const QString &deviceId, QObject *parent = nullptr);
 };
 
-class KDECONNECTDBUSINTERFACES_EXPORT NotificationDbusInterface : public OrgKdeKdeconnectDeviceNotificationsNotificationInterface
+class KDECONNECTDBUSINTERFACES_EXPORT NotificationDbusInterface : public IoGithubLeocuraConduitDeviceNotificationsNotificationInterface
 {
     Q_OBJECT
 public:
@@ -133,21 +133,21 @@ private:
     const QString id;
 };
 
-class KDECONNECTDBUSINTERFACES_EXPORT DeviceConversationsDbusInterface : public OrgKdeKdeconnectDeviceConversationsInterface
+class KDECONNECTDBUSINTERFACES_EXPORT DeviceConversationsDbusInterface : public IoGithubLeocuraConduitDeviceConversationsInterface
 {
     Q_OBJECT
 public:
     explicit DeviceConversationsDbusInterface(const QString &deviceId, QObject *parent = nullptr);
 };
 
-class KDECONNECTDBUSINTERFACES_EXPORT SftpDbusInterface : public OrgKdeKdeconnectDeviceSftpInterface
+class KDECONNECTDBUSINTERFACES_EXPORT SftpDbusInterface : public IoGithubLeocuraConduitDeviceSftpInterface
 {
     Q_OBJECT
 public:
     explicit SftpDbusInterface(const QString &deviceId, QObject *parent = nullptr);
 };
 
-class KDECONNECTDBUSINTERFACES_EXPORT MprisDbusInterface : public OrgKdeKdeconnectDeviceMprisremoteInterface
+class KDECONNECTDBUSINTERFACES_EXPORT MprisDbusInterface : public IoGithubLeocuraConduitDeviceMprisremoteInterface
 {
     Q_OBJECT
     // Workaround because qdbusxml2cpp is not generating NOTIFY for properties
@@ -169,14 +169,14 @@ Q_SIGNALS:
     void propertiesChangedProxy();
 };
 
-class KDECONNECTDBUSINTERFACES_EXPORT RemoteControlDbusInterface : public OrgKdeKdeconnectDeviceRemotecontrolInterface
+class KDECONNECTDBUSINTERFACES_EXPORT RemoteControlDbusInterface : public IoGithubLeocuraConduitDeviceRemotecontrolInterface
 {
     Q_OBJECT
 public:
     explicit RemoteControlDbusInterface(const QString &deviceId, QObject *parent = nullptr);
 };
 
-class KDECONNECTDBUSINTERFACES_EXPORT LockDeviceDbusInterface : public OrgKdeKdeconnectDeviceLockdeviceInterface
+class KDECONNECTDBUSINTERFACES_EXPORT LockDeviceDbusInterface : public IoGithubLeocuraConduitDeviceLockdeviceInterface
 {
     Q_OBJECT
     Q_PROPERTY(bool isLocked READ isLocked WRITE setIsLocked NOTIFY lockedChangedProxy)
@@ -187,14 +187,14 @@ Q_SIGNALS:
     void lockedChangedProxy(bool isLocked);
 };
 
-class KDECONNECTDBUSINTERFACES_EXPORT FindMyPhoneDeviceDbusInterface : public OrgKdeKdeconnectDeviceFindmyphoneInterface
+class KDECONNECTDBUSINTERFACES_EXPORT FindMyPhoneDeviceDbusInterface : public IoGithubLeocuraConduitDeviceFindmyphoneInterface
 {
     Q_OBJECT
 public:
     explicit FindMyPhoneDeviceDbusInterface(const QString &deviceId, QObject *parent = nullptr);
 };
 
-class KDECONNECTDBUSINTERFACES_EXPORT RemoteCommandsDbusInterface : public OrgKdeKdeconnectDeviceRemotecommandsInterface
+class KDECONNECTDBUSINTERFACES_EXPORT RemoteCommandsDbusInterface : public IoGithubLeocuraConduitDeviceRemotecommandsInterface
 {
     Q_OBJECT
     // Workaround because qdbusxml2cpp is not generating CONSTANT for properties and qml complains at runtime
@@ -204,7 +204,7 @@ public:
     explicit RemoteCommandsDbusInterface(const QString &deviceId, QObject *parent = nullptr);
 };
 
-class KDECONNECTDBUSINTERFACES_EXPORT AudioStreamDbusInterface : public OrgKdeKdeconnectDeviceAudiostreamInterface
+class KDECONNECTDBUSINTERFACES_EXPORT AudioStreamDbusInterface : public IoGithubLeocuraConduitDeviceAudiostreamInterface
 {
     Q_OBJECT
     // Workaround because qdbusxml2cpp is not generating NOTIFY or CONSTANT for properties and qml complains at runtime
@@ -233,7 +233,7 @@ private:
     const QString m_deviceId;
 };
 
-class KDECONNECTDBUSINTERFACES_EXPORT RemoteKeyboardDbusInterface : public OrgKdeKdeconnectDeviceRemotekeyboardInterface
+class KDECONNECTDBUSINTERFACES_EXPORT RemoteKeyboardDbusInterface : public IoGithubLeocuraConduitDeviceRemotekeyboardInterface
 {
     Q_OBJECT
     Q_PROPERTY(bool remoteState READ remoteState NOTIFY remoteStateChangedProxy)
@@ -243,21 +243,21 @@ Q_SIGNALS:
     void remoteStateChangedProxy(bool state);
 };
 
-class KDECONNECTDBUSINTERFACES_EXPORT SmsDbusInterface : public OrgKdeKdeconnectDeviceSmsInterface
+class KDECONNECTDBUSINTERFACES_EXPORT SmsDbusInterface : public IoGithubLeocuraConduitDeviceSmsInterface
 {
     Q_OBJECT
 public:
     explicit SmsDbusInterface(const QString &deviceId, QObject *parent = nullptr);
 };
 
-class KDECONNECTDBUSINTERFACES_EXPORT ShareDbusInterface : public OrgKdeKdeconnectDeviceShareInterface
+class KDECONNECTDBUSINTERFACES_EXPORT ShareDbusInterface : public IoGithubLeocuraConduitDeviceShareInterface
 {
     Q_OBJECT
 public:
     explicit ShareDbusInterface(const QString &deviceId, QObject *parent = nullptr);
 };
 
-class KDECONNECTDBUSINTERFACES_EXPORT RemoteSystemVolumeDbusInterface : public OrgKdeKdeconnectDeviceRemotesystemvolumeInterface
+class KDECONNECTDBUSINTERFACES_EXPORT RemoteSystemVolumeDbusInterface : public IoGithubLeocuraConduitDeviceRemotesystemvolumeInterface
 {
     Q_OBJECT
     // Workaround because qdbusxml2cpp is not generating NOTIFY or CONSTANT for properties and qml complains at runtime
@@ -269,7 +269,7 @@ Q_SIGNALS:
     void sinksChangedProxy();
 };
 
-class KDECONNECTDBUSINTERFACES_EXPORT VirtualmonitorDbusInterface : public OrgKdeKdeconnectDeviceVirtualmonitorInterface
+class KDECONNECTDBUSINTERFACES_EXPORT VirtualmonitorDbusInterface : public IoGithubLeocuraConduitDeviceVirtualmonitorInterface
 {
     Q_OBJECT
     Q_PROPERTY(bool active READ active NOTIFY activeChanged)
@@ -279,7 +279,7 @@ Q_SIGNALS:
     void activeChanged();
 };
 
-class KDECONNECTDBUSINTERFACES_EXPORT ClipboardDbusInterface : public OrgKdeKdeconnectDeviceClipboardInterface
+class KDECONNECTDBUSINTERFACES_EXPORT ClipboardDbusInterface : public IoGithubLeocuraConduitDeviceClipboardInterface
 {
     Q_OBJECT
     Q_PROPERTY(bool isAutoShareDisabled READ isAutoShareDisabled NOTIFY autoShareDisabledChangedProxy)

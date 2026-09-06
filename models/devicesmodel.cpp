@@ -25,9 +25,9 @@ DevicesModel::DevicesModel(QObject *parent)
     connect(this, &QAbstractItemModel::rowsRemoved, this, &DevicesModel::rowsChanged);
     connect(this, &QAbstractItemModel::rowsInserted, this, &DevicesModel::rowsChanged);
 
-    connect(m_dbusInterface, &OrgKdeKdeconnectDaemonInterface::deviceAdded, this, &DevicesModel::deviceAdded);
-    connect(m_dbusInterface, &OrgKdeKdeconnectDaemonInterface::deviceVisibilityChanged, this, &DevicesModel::deviceUpdated);
-    connect(m_dbusInterface, &OrgKdeKdeconnectDaemonInterface::deviceRemoved, this, &DevicesModel::deviceRemoved);
+    connect(m_dbusInterface, &IoGithubLeocuraConduitDaemonInterface::deviceAdded, this, &DevicesModel::deviceAdded);
+    connect(m_dbusInterface, &IoGithubLeocuraConduitDaemonInterface::deviceVisibilityChanged, this, &DevicesModel::deviceUpdated);
+    connect(m_dbusInterface, &IoGithubLeocuraConduitDaemonInterface::deviceRemoved, this, &DevicesModel::deviceRemoved);
 
     QDBusServiceWatcher *watcher =
         new QDBusServiceWatcher(DaemonDbusInterface::activatedService(), QDBusConnection::sessionBus(), QDBusServiceWatcher::WatchForOwnerChange, this);
@@ -191,7 +191,7 @@ void DevicesModel::receivedDeviceList(QDBusPendingCallWatcher *watcher)
 void DevicesModel::appendDevice(DeviceDbusInterface *dev)
 {
     m_deviceList.append(dev);
-    connect(dev, &OrgKdeKdeconnectDeviceInterface::nameChanged, this, [this, dev]() {
+    connect(dev, &IoGithubLeocuraConduitDeviceInterface::nameChanged, this, [this, dev]() {
         Q_ASSERT(rowForDevice(dev->id()) >= 0);
         deviceUpdated(dev->id());
     });

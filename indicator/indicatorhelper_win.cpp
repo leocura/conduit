@@ -54,10 +54,10 @@ void onThemeChanged(QSystemTrayIcon &systray)
     bool isLightTheme = registry.value(QStringLiteral("SystemUsesLightTheme")).toBool();
     if (isLightTheme) {
         systray.setIcon(
-            QIcon(QStandardPaths::locate(QStandardPaths::AppLocalDataLocation, QStringLiteral("icons/hicolor/scalable/apps/kdeconnectindicator.svg"))));
+            QIcon(QStandardPaths::locate(QStandardPaths::AppLocalDataLocation, QStringLiteral("icons/hicolor/scalable/apps/conduitindicator.svg"))));
     } else {
         systray.setIcon(
-            QIcon(QStandardPaths::locate(QStandardPaths::AppLocalDataLocation, QStringLiteral("icons/hicolor/scalable/apps/kdeconnectindicatordark.svg"))));
+            QIcon(QStandardPaths::locate(QStandardPaths::AppLocalDataLocation, QStringLiteral("icons/hicolor/scalable/apps/conduitindicatordark.svg"))));
     }
 }
 

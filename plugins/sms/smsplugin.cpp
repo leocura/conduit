@@ -208,12 +208,12 @@ Attachment SmsPlugin::createAttachmentFromUrl(const QString &url)
 
 QString SmsPlugin::dbusPath() const
 {
-    return QLatin1String("/modules/kdeconnect/devices/%1/sms").arg(device()->id());
+    return QLatin1String("/modules/conduit/devices/%1/sms").arg(device()->id());
 }
 
 void SmsPlugin::launchApp()
 {
-    const QString kdeconnectsmsExecutable = QStandardPaths::findExecutable(QStringLiteral("kdeconnect-sms"), {QCoreApplication::applicationDirPath()});
+    const QString kdeconnectsmsExecutable = QStandardPaths::findExecutable(QStringLiteral("conduit-sms"), {QCoreApplication::applicationDirPath()});
     QProcess::startDetached(kdeconnectsmsExecutable, {QStringLiteral("--device"), device()->id()});
 }
 

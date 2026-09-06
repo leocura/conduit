@@ -12,7 +12,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kirigami.delegates as KirigamiDelegates
 import org.kde.kirigami.platform as KirigamiPlatform
-import org.kde.kdeconnect.sms
+import io.github.leocura.conduit.sms
 
 Kirigami.ScrollablePage
 {

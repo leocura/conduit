@@ -9,7 +9,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kcmutils as KCMUtils
-import org.kde.kdeconnect 1.0
+import io.github.leocura.conduit 1.0
 import org.kde.kitemmodels as KItemModels
 import org.kde.kirigami as Kirigami
 

@@ -562,7 +562,7 @@ void AudioStreamPlugin::notifySession(const Session *session, bool started)
     }
 
     KNotification *notification = new KNotification(QStringLiteral("audioStream"), KNotification::CloseOnTimeout, this);
-    notification->setComponentName(QStringLiteral("kdeconnect"));
+    notification->setComponentName(QStringLiteral("conduit"));
     notification->setIconName(QStringLiteral("audio-speakers-symbolic"));
     notification->setTitle(name);
     notification->setText(text);
@@ -613,9 +613,9 @@ bool AudioStreamPlugin::hasSessionSending(bool localSends) const
 
 bool AudioStreamPlugin::startEngine(Session *session)
 {
-    const QString nodeName = QStringLiteral("kdeconnect_%1_%2").arg(device()->id(), session->localSends() ? QStringLiteral("sink") : QStringLiteral("mic"));
+    const QString nodeName = QStringLiteral("conduit_%1_%2").arg(device()->id(), session->localSends() ? QStringLiteral("sink") : QStringLiteral("mic"));
     const QString description =
-        session->localSends() ? QStringLiteral("KDE Connect: %1").arg(device()->name()) : QStringLiteral("KDE Connect: %1 (mic)").arg(device()->name());
+        session->localSends() ? QStringLiteral("Conduit: %1").arg(device()->name()) : QStringLiteral("Conduit: %1 (mic)").arg(device()->name());
 
     if (!session->startEngine(nodeName, description)) {
         qCWarning(KDECONNECT_PLUGIN_AUDIOSTREAM) << "could not create the audio node for session" << session->id;
@@ -752,7 +752,7 @@ QByteArray AudioStreamPlugin::sessions() const
 
 QString AudioStreamPlugin::dbusPath() const
 {
-    return QLatin1String("/modules/kdeconnect/devices/%1/audiostream").arg(device()->id());
+    return QLatin1String("/modules/conduit/devices/%1/audiostream").arg(device()->id());
 }
 
 #include "audiostreamplugin.moc"

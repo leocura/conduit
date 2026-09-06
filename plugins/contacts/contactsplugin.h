@@ -76,7 +76,7 @@ Q_DECLARE_METATYPE(uIDList_t)
 class ContactsPlugin : public KdeConnectPlugin
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.device.contacts")
+    Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.contacts")
 
 public:
     explicit ContactsPlugin(QObject *parent, const QVariantList &args);

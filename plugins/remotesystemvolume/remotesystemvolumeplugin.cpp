@@ -63,7 +63,7 @@ QByteArray RemoteSystemVolumePlugin::sinks()
 
 QString RemoteSystemVolumePlugin::dbusPath() const
 {
-    return QLatin1String("/modules/kdeconnect/devices/%1/remotesystemvolume").arg(device()->id());
+    return QLatin1String("/modules/conduit/devices/%1/remotesystemvolume").arg(device()->id());
 }
 
 #include "moc_remotesystemvolumeplugin.cpp"

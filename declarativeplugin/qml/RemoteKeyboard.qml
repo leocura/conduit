@@ -10,7 +10,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 
-import org.kde.kdeconnect as KDEConnect
+import io.github.leocura.conduit as KDEConnect
 
 QQC2.TextField {
     id: root

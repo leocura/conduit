@@ -186,7 +186,7 @@ bool ContactsPlugin::sendRequestWithIDs(const QString &packetType, const uIDList
 
 QString ContactsPlugin::dbusPath() const
 {
-    return QLatin1String("/modules/kdeconnect/devices/%1/contacts").arg(device()->id());
+    return QLatin1String("/modules/conduit/devices/%1/contacts").arg(device()->id());
 }
 
 #include "contactsplugin.moc"

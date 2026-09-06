@@ -14,7 +14,7 @@ class QObject;
 class RemoteCommandsPlugin : public KdeConnectPlugin
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.device.remotecommands")
+    Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.remotecommands")
     Q_PROPERTY(QByteArray commands READ commands NOTIFY commandsChanged)
     Q_PROPERTY(QString deviceId READ deviceId CONSTANT)
     Q_PROPERTY(bool canAddCommand READ canAddCommand CONSTANT)

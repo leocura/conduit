@@ -31,7 +31,7 @@ target_link_libraries(kdeconnectsmshelper
 
 qt_add_resources(kdeconnect_custom_icons_SRCS ${CMAKE_SOURCE_DIR}/icons/custom_icons.qrc)
 
-add_executable(kdeconnect-sms
+add_executable(conduit-sms
     main.cpp
     conversationlistmodel.cpp
     conversationmodel.cpp
@@ -42,9 +42,9 @@ add_executable(kdeconnect-sms
     ${kdeconnect_custom_icons_SRCS}
 )
 
-ecm_add_qml_module(kdeconnect-sms URI org.kde.kdeconnect.sms)
+ecm_add_qml_module(conduit-sms URI io.github.leocura.conduit.sms)
 
-ecm_target_qml_sources(kdeconnect-sms SOURCES
+ecm_target_qml_sources(conduit-sms SOURCES
     qml/Main.qml
     qml/ConversationList.qml
     qml/ConversationDisplay.qml
@@ -54,7 +54,7 @@ ecm_target_qml_sources(kdeconnect-sms SOURCES
     qml/SendingArea.qml
 )
 
-target_link_libraries(kdeconnect-sms PRIVATE
+target_link_libraries(conduit-sms PRIVATE
     kdeconnectsmshelper
     kdeconnectdbusinterfaces
     kdeconnectmodels
@@ -72,6 +72,6 @@ target_link_libraries(kdeconnect-sms PRIVATE
     KF6::WindowSystem
 )
 
-set_target_properties(kdeconnect-sms PROPERTIES MACOSX_BUNDLE FALSE)
-install(TARGETS kdeconnect-sms ${KDECONNECT_INSTALL_TARGETS_DEFAULT_ARGS})
-install(PROGRAMS org.kde.kdeconnect.sms.desktop DESTINATION ${KDE_INSTALL_APPDIR})
+set_target_properties(conduit-sms PROPERTIES MACOSX_BUNDLE FALSE)
+install(TARGETS conduit-sms ${KDECONNECT_INSTALL_TARGETS_DEFAULT_ARGS})
+install(PROGRAMS io.github.leocura.conduit.sms.desktop DESTINATION ${KDE_INSTALL_APPDIR})

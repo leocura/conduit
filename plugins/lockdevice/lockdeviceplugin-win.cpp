@@ -90,7 +90,7 @@ void LockDevicePlugin::connected()
 
 QString LockDevicePlugin::dbusPath() const
 {
-    return QLatin1String("/modules/kdeconnect/devices/%1/lockdevice").arg(device()->id());
+    return QLatin1String("/modules/conduit/devices/%1/lockdevice").arg(device()->id());
 }
 
 #include "lockdeviceplugin-win.moc"

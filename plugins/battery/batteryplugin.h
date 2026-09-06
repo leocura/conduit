@@ -13,7 +13,7 @@
 class BatteryPlugin : public KdeConnectPlugin
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.device.battery")
+    Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.battery")
     Q_PROPERTY(int charge READ charge NOTIFY refreshed)
     Q_PROPERTY(bool isCharging READ isCharging NOTIFY refreshed)
     Q_PROPERTY(bool hasBattery READ hasBattery NOTIFY refreshed)

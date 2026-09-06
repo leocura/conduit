@@ -9,20 +9,20 @@
 set -u
 
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-BUILD=${KDECONNECT_BUILD:-$ROOT/build}/bin
-LOG=${KDECONNECT_BUILD:-$ROOT/build}/kdeconnectd.log
+BUILD=${CONDUIT_BUILD:-$ROOT/build}/bin
+LOG=${CONDUIT_BUILD:-$ROOT/build}/conduitd.log
 export QT_PLUGIN_PATH="$BUILD"
 
-if [ ! -x "$BUILD/kdeconnectd" ]; then
-    echo "no kdeconnectd at $BUILD - build it first, or set KDECONNECT_BUILD" >&2
+if [ ! -x "$BUILD/conduitd" ]; then
+    echo "no conduitd at $BUILD - build it first, or set CONDUIT_BUILD" >&2
     exit 1
 fi
 
-cli() { "$BUILD/kdeconnect-cli" "$@"; }
+cli() { "$BUILD/conduit-cli" "$@"; }
 
 # pgrep -f would match this script's own command line, which looks exactly like a
 # running daemon and is a great way to waste ten minutes.
-running() { pgrep -x kdeconnectd >/dev/null; }
+running() { pgrep -x conduitd >/dev/null; }
 
 # -a is "paired and reachable". Plain -l also lists remembered devices that are not
 # here, and this config still holds a dead pairing for the phone's old release app -
@@ -33,28 +33,28 @@ device_id() {
 
 case "${1:-status}" in
 start)
-    if running; then echo "already running (pid $(pgrep -x kdeconnectd))"; exit 0; fi
+    if running; then echo "already running (pid $(pgrep -x conduitd))"; exit 0; fi
     # QT_PLUGIN_PATH is mandatory: without it the daemon starts, loads zero plugins,
     # and says nothing about it. QT_FORCE_STDERR_LOGGING is too, or the log is empty.
     QT_FORCE_STDERR_LOGGING=1 \
-    QT_LOGGING_RULES="kdeconnect.plugin.audiostream.debug=true" \
-        setsid "$BUILD/kdeconnectd" >"$LOG" 2>&1 &
+    QT_LOGGING_RULES="conduit.plugin.audiostream.debug=true" \
+        setsid "$BUILD/conduitd" >"$LOG" 2>&1 &
     sleep 3
-    running && echo "started (pid $(pgrep -x kdeconnectd)), logging to $LOG" \
+    running && echo "started (pid $(pgrep -x conduitd)), logging to $LOG" \
             || { echo "FAILED to start, last lines of $LOG:"; tail -20 "$LOG"; exit 1; }
     ;;
 stop)
     running || { echo "not running"; exit 0; }
-    pkill -x kdeconnectd && sleep 1 && echo "stopped"
+    pkill -x conduitd && sleep 1 && echo "stopped"
     ;;
 restart)
     "$0" stop; "$0" start
     ;;
 status)
-    if running; then echo "daemon: running (pid $(pgrep -x kdeconnectd))"; else echo "daemon: NOT running"; fi
+    if running; then echo "daemon: running (pid $(pgrep -x conduitd))"; else echo "daemon: NOT running"; fi
     echo "devices:"; cli -l 2>&1 | sed 's/^/  /'
     echo "audio sink:"
-    pactl list sinks short 2>/dev/null | grep kdeconnect | sed 's/^/  /' \
+    pactl list sinks short 2>/dev/null | grep conduit | sed 's/^/  /' \
         || echo "  none (no session running)"
     ;;
 log)
@@ -66,17 +66,17 @@ watch)
 start-session)
     id=$(device_id)
     [ -z "$id" ] && { echo "no paired device found"; exit 1; }
-    gdbus call --session --dest org.kde.kdeconnect \
-        --object-path "/modules/kdeconnect/devices/$id/audiostream" \
-        --method org.kde.kdeconnect.device.audiostream.start "${2:-to-peer}"
+    gdbus call --session --dest io.github.leocura.conduit \
+        --object-path "/modules/conduit/devices/$id/audiostream" \
+        --method io.github.leocura.conduit.device.audiostream.start "${2:-to-peer}"
     ;;
 sessions)
     id=$(device_id)
     [ -z "$id" ] && { echo "no paired device found"; exit 1; }
-    gdbus call --session --dest org.kde.kdeconnect \
-        --object-path "/modules/kdeconnect/devices/$id/audiostream" \
+    gdbus call --session --dest io.github.leocura.conduit \
+        --object-path "/modules/conduit/devices/$id/audiostream" \
         --method org.freedesktop.DBus.Properties.Get \
-        org.kde.kdeconnect.device.audiostream sessions 2>/dev/null |
+        io.github.leocura.conduit.device.audiostream sessions 2>/dev/null |
         python3 -c "import sys,re,json;d=sys.stdin.read();b=bytes(int(x,16) for x in re.findall(r'0x([0-9a-f]{2})',d));print(json.dumps(json.loads(b.decode() or '[]'),indent=2))"
     ;;
 phone)

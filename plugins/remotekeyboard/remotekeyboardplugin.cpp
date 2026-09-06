@@ -122,7 +122,7 @@ int RemoteKeyboardPlugin::translateQtKey(int qtKey) const
 
 QString RemoteKeyboardPlugin::dbusPath() const
 {
-    return QLatin1String("/modules/kdeconnect/devices/%1/remotekeyboard").arg(device()->id());
+    return QLatin1String("/modules/conduit/devices/%1/remotekeyboard").arg(device()->id());
 }
 
 #include "moc_remotekeyboardplugin.cpp"

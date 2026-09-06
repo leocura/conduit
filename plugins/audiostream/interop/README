@@ -21,9 +21,9 @@ what the desktop sends:
 
     python3 thirdparty-peer.py --host <desktop ip> --seconds 60 --output /tmp/interop.wav
     # and on the desktop, once it says it is waiting:
-    gdbus call --session --dest org.kde.kdeconnect \
-        --object-path /modules/kdeconnect/devices/<peer id>/audiostream \
-        --method org.kde.kdeconnect.device.audiostream.start to-peer
+    gdbus call --session --dest io.github.leocura.conduit \
+        --object-path /modules/conduit/devices/<peer id>/audiostream \
+        --method io.github.leocura.conduit.device.audiostream.start to-peer
 
 To feed the desktop instead, start "from-peer" and the peer runs ffmpeg's Opus encoder into our
 receiver. --loss drops a percentage of RTP packets in either direction, which is what drives the

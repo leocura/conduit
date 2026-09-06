@@ -102,7 +102,7 @@ void ShareInputDevicesRemotePlugin::receivePacket(const NetworkPacket &np)
 
 QString ShareInputDevicesRemotePlugin::dbusPath() const
 {
-    return QLatin1String("/modules/kdeconnect/devices/%1/shareinputdevicesremote").arg(device()->id());
+    return QLatin1String("/modules/conduit/devices/%1/shareinputdevicesremote").arg(device()->id());
 }
 
 #include "shareinputdevicesremoteplugin.moc"

@@ -10,8 +10,8 @@ import QtQuick.Layouts 1.15
 import QtQuick.Dialogs as Dialogs
 import QtMultimedia
 import org.kde.kirigami 2.20 as Kirigami
-import org.kde.kdeconnect 1.0
-import org.kde.kdeconnect.private.findthisdevice as FindThisDevice
+import io.github.leocura.conduit 1.0
+import io.github.leocura.conduit.private.findthisdevice as FindThisDevice
 
 Kirigami.ScrollablePage {
     id: root

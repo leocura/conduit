@@ -1,4 +1,4 @@
-ecm_add_qml_module(kdeconnectdeclarativeplugin URI "org.kde.kdeconnect" VERSION 1.0)
+ecm_add_qml_module(kdeconnectdeclarativeplugin URI "io.github.leocura.conduit" VERSION 1.0)
 
 target_sources(kdeconnectdeclarativeplugin PRIVATE
     kdeconnectdeclarativeplugin.cpp

@@ -9,7 +9,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kitemmodels as KItemModels
-import org.kde.kdeconnect
+import io.github.leocura.conduit
 
 Kirigami.ScrollablePage {
     id: root

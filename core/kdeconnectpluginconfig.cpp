@@ -39,11 +39,11 @@ KdeConnectPluginConfig::KdeConnectPluginConfig(const QString &deviceId, const QS
     d->m_config = new QSettings(d->m_configDir.absoluteFilePath(QStringLiteral("config")), QSettings::IniFormat);
 
     d->m_signal = QDBusMessage::createSignal(QStringLiteral("/kdeconnect/") + deviceId + QStringLiteral("/") + pluginName,
-                                             QStringLiteral("org.kde.kdeconnect.config"),
+                                             QStringLiteral("io.github.leocura.conduit.config"),
                                              QStringLiteral("configChanged"));
     QDBusConnection::sessionBus().connect(QLatin1String(""),
                                           QStringLiteral("/kdeconnect/") + deviceId + QStringLiteral("/") + pluginName,
-                                          QStringLiteral("org.kde.kdeconnect.config"),
+                                          QStringLiteral("io.github.leocura.conduit.config"),
                                           QStringLiteral("configChanged"),
                                           this,
                                           SLOT(slotConfigChanged()));
@@ -177,11 +177,11 @@ void KdeConnectPluginConfig::loadConfig()
     d->m_config = new QSettings(d->m_configDir.absoluteFilePath(QStringLiteral("config")), QSettings::IniFormat);
 
     d->m_signal = QDBusMessage::createSignal(QStringLiteral("/kdeconnect/") + m_deviceId + QStringLiteral("/") + m_pluginName,
-                                             QStringLiteral("org.kde.kdeconnect.config"),
+                                             QStringLiteral("io.github.leocura.conduit.config"),
                                              QStringLiteral("configChanged"));
     QDBusConnection::sessionBus().connect(QLatin1String(""),
                                           QStringLiteral("/kdeconnect/") + m_deviceId + QStringLiteral("/") + m_pluginName,
-                                          QStringLiteral("org.kde.kdeconnect.config"),
+                                          QStringLiteral("io.github.leocura.conduit.config"),
                                           QStringLiteral("configChanged"),
                                           this,
                                           SLOT(slotConfigChanged()));

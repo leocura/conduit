@@ -186,9 +186,9 @@ int main(int argc, char **argv)
             const QString device = proxyModel.index(currentDeviceIndex, 0).data(DevicesModel::IdModelRole).toString();
             const QString action = open && url.isLocalFile() ? QStringLiteral("openFile") : QStringLiteral("shareUrl");
 
-            QDBusMessage msg = QDBusMessage::createMethodCall(QStringLiteral("org.kde.kdeconnect"),
-                                                              QLatin1String("/modules/kdeconnect/devices/%1/share").arg(device),
-                                                              QStringLiteral("org.kde.kdeconnect.device.share"),
+            QDBusMessage msg = QDBusMessage::createMethodCall(QStringLiteral("io.github.leocura.conduit"),
+                                                              QLatin1String("/modules/conduit/devices/%1/share").arg(device),
+                                                              QStringLiteral("io.github.leocura.conduit.device.share"),
                                                               action);
             msg.setArguments({url.toString()});
             blockOnReply(QDBusConnection::sessionBus().asyncCall(msg));

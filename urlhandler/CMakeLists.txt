@@ -4,9 +4,9 @@ ki18n_wrap_ui(telhandler_SRCS dialog.ui)
 
 qt_add_resources(kdeconnect_custom_icons_SRCS ${CMAKE_SOURCE_DIR}/icons/custom_icons.qrc)
 
-add_executable(kdeconnect-handler kdeconnect-handler.cpp ${telhandler_SRCS} ${kdeconnect_custom_icons_SRCS})
+add_executable(conduit-handler conduit-handler.cpp ${telhandler_SRCS} ${kdeconnect_custom_icons_SRCS})
 
-target_link_libraries(kdeconnect-handler
+target_link_libraries(conduit-handler
     kdeconnectdbusinterfaces
     kdeconnectmodels
     kdeconnectcore
@@ -23,6 +23,6 @@ target_link_libraries(kdeconnect-handler
     KF6::Crash
 )
 
-set_target_properties(kdeconnect-handler PROPERTIES MACOSX_BUNDLE FALSE)
-install(TARGETS kdeconnect-handler ${KDECONNECT_INSTALL_TARGETS_DEFAULT_ARGS})
-install(PROGRAMS org.kde.kdeconnect.handler.desktop DESTINATION ${KDE_INSTALL_APPDIR} )
+set_target_properties(conduit-handler PROPERTIES MACOSX_BUNDLE FALSE)
+install(TARGETS conduit-handler ${KDECONNECT_INSTALL_TARGETS_DEFAULT_ARGS})
+install(PROGRAMS io.github.leocura.conduit.handler.desktop DESTINATION ${KDE_INSTALL_APPDIR} )

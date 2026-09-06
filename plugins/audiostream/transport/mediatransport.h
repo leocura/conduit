@@ -26,8 +26,8 @@ class MediaTransport : public QObject
 
 public:
     /// The media port range, inside the range the shipped ufw rule already opens.
-    static constexpr quint16 firstPort = 1739;
-    static constexpr quint16 lastPort = 1764;
+    static constexpr quint16 firstPort = 8828;
+    static constexpr quint16 lastPort = 8853;
 
     ~MediaTransport() override;
 

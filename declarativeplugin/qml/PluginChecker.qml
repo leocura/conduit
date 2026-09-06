@@ -10,7 +10,7 @@ pragma ComponentBehavior: Bound
 
 import QtQml
 
-import org.kde.kdeconnect as KDEConnect
+import io.github.leocura.conduit as KDEConnect
 
 QtObject {
     id: root

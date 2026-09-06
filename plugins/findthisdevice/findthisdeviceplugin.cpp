@@ -67,7 +67,7 @@ void FindThisDevicePlugin::receivePacket(const NetworkPacket & /*np*/)
 
 QString FindThisDevicePlugin::dbusPath() const
 {
-    return QLatin1String("/modules/kdeconnect/devices/%1/findthisdevice").arg(device()->id());
+    return QLatin1String("/modules/conduit/devices/%1/findthisdevice").arg(device()->id());
 }
 
 #include "findthisdeviceplugin.moc"

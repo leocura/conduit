@@ -37,7 +37,7 @@ struct PeerCapabilities {
 class AudioStreamPlugin : public KdeConnectPlugin
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.device.audiostream")
+    Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.audiostream")
     Q_PROPERTY(QByteArray sessions READ sessions NOTIFY sessionsChanged)
 
 public:

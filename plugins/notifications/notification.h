@@ -21,7 +21,7 @@
 class Notification : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.device.notifications.notification")
+    Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.notifications.notification")
     Q_PROPERTY(QString internalId READ internalId CONSTANT)
     Q_PROPERTY(QString appName READ appName NOTIFY ready)
     Q_PROPERTY(QString ticker READ ticker NOTIFY ready)

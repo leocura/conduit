@@ -159,7 +159,7 @@ QSsl::KeyAlgorithm KdeConnectConfig::privateKeyAlgorithm()
 QDir KdeConnectConfig::baseConfigDir()
 {
     QString configPath = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
-    QString kdeconnectConfigPath = QDir(configPath).absoluteFilePath(QStringLiteral("kdeconnect"));
+    QString kdeconnectConfigPath = QDir(configPath).absoluteFilePath(QStringLiteral("conduit"));
     return QDir(kdeconnectConfigPath);
 }
 

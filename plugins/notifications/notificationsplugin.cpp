@@ -216,7 +216,7 @@ QString NotificationsPlugin::newId()
 
 QString NotificationsPlugin::dbusPath() const
 {
-    return QLatin1String("/modules/kdeconnect/devices/%1/notifications").arg(device()->id());
+    return QLatin1String("/modules/conduit/devices/%1/notifications").arg(device()->id());
 }
 
 #include "moc_notificationsplugin.cpp"

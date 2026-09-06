@@ -10,7 +10,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 import org.kde.config as KConfig
-import org.kde.kdeconnect as KDEConnect
+import io.github.leocura.conduit as KDEConnect
 import org.kde.kquickcontrolsaddons as KQuickControlsAddons
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid

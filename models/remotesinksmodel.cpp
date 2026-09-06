@@ -56,9 +56,9 @@ void RemoteSinksModel::setDeviceId(const QString &deviceId)
 
     m_dbusInterface = new RemoteSystemVolumeDbusInterface(deviceId, this);
 
-    connect(m_dbusInterface, &OrgKdeKdeconnectDeviceRemotesystemvolumeInterface::sinksChanged, this, &RemoteSinksModel::refreshSinkList);
+    connect(m_dbusInterface, &IoGithubLeocuraConduitDeviceRemotesystemvolumeInterface::sinksChanged, this, &RemoteSinksModel::refreshSinkList);
 
-    connect(m_dbusInterface, &OrgKdeKdeconnectDeviceRemotesystemvolumeInterface::volumeChanged, this, [this](const QString &name, int volume) {
+    connect(m_dbusInterface, &IoGithubLeocuraConduitDeviceRemotesystemvolumeInterface::volumeChanged, this, [this](const QString &name, int volume) {
         auto iter = std::find_if(m_sinkList.begin(), m_sinkList.end(), [&name](const Sink &s) {
             return s.name == name;
         });
@@ -69,7 +69,7 @@ void RemoteSinksModel::setDeviceId(const QString &deviceId)
         }
     });
 
-    connect(m_dbusInterface, &OrgKdeKdeconnectDeviceRemotesystemvolumeInterface::mutedChanged, this, [this](const QString &name, bool muted) {
+    connect(m_dbusInterface, &IoGithubLeocuraConduitDeviceRemotesystemvolumeInterface::mutedChanged, this, [this](const QString &name, bool muted) {
         auto iter = std::find_if(m_sinkList.begin(), m_sinkList.end(), [&name](const Sink &s) {
             return s.name == name;
         });

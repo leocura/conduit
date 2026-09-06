@@ -16,7 +16,7 @@ class Mounter;
 class SftpPlugin : public KdeConnectPlugin
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.device.sftp")
+    Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.sftp")
 
 public:
     explicit SftpPlugin(QObject *parent, const QVariantList &args);
@@ -25,7 +25,7 @@ public:
     void receivePacket(const NetworkPacket &np) override;
     QString dbusPath() const override
     {
-        return QLatin1String("/modules/kdeconnect/devices/%1/sftp").arg(deviceId);
+        return QLatin1String("/modules/conduit/devices/%1/sftp").arg(deviceId);
     }
 
     Q_SCRIPTABLE bool startBrowsing();

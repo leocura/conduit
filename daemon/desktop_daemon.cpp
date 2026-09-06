@@ -32,7 +32,7 @@ void DesktopDaemon::askPairingConfirmation(Device *device)
     KNotification *notification = new KNotification(QStringLiteral("pairingRequest"), KNotification::NotificationFlag::Persistent);
     QTimer::singleShot(PairingHandler::pairingTimeoutMsec, notification, &KNotification::close);
     notification->setIconName(QStringLiteral("dialog-information"));
-    notification->setComponentName(QStringLiteral("kdeconnect"));
+    notification->setComponentName(QStringLiteral("conduit"));
     notification->setTitle(QStringLiteral("KDE Connect"));
     notification->setText(i18n("Pairing request from %1\nKey: %2", device->name().toHtmlEscaped(), device->verificationKey()));
     QString deviceId = device->id();
@@ -65,12 +65,12 @@ KJobTrackerInterface *DesktopDaemon::jobTracker()
     return KIO::getJobTracker();
 }
 
-// NOTE: eventId must match a notificatiion event id defined in plugins/kdeconnect.notifyrc
+// NOTE: eventId must match a notificatiion event id defined in plugins/conduit.notifyrc
 Q_SCRIPTABLE void DesktopDaemon::sendSimpleNotification(const QString &eventId, const QString &title, const QString &text, const QString &iconName)
 {
     KNotification *notification = new KNotification(eventId);
     notification->setIconName(iconName);
-    notification->setComponentName(QStringLiteral("kdeconnect"));
+    notification->setComponentName(QStringLiteral("conduit"));
     notification->setTitle(title);
     notification->setText(text);
     notification->sendEvent();

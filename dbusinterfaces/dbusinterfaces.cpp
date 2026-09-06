@@ -8,7 +8,7 @@
 
 QString DaemonDbusInterface::activatedService()
 {
-    static const QString service = QStringLiteral("org.kde.kdeconnect");
+    static const QString service = QStringLiteral("io.github.leocura.conduit");
 
     auto reply = QDBusConnection::sessionBus().interface()->startService(service);
     if (!reply.isValid()) {
@@ -19,25 +19,25 @@ QString DaemonDbusInterface::activatedService()
 }
 
 DaemonDbusInterface::DaemonDbusInterface(QObject *parent)
-    : OrgKdeKdeconnectDaemonInterface(DaemonDbusInterface::activatedService(), QStringLiteral("/modules/kdeconnect"), QDBusConnection::sessionBus(), parent)
+    : IoGithubLeocuraConduitDaemonInterface(DaemonDbusInterface::activatedService(), QStringLiteral("/modules/conduit"), QDBusConnection::sessionBus(), parent)
 {
-    connect(this, &OrgKdeKdeconnectDaemonInterface::customDevicesChanged, this, &DaemonDbusInterface::customDevicesChangedProxy);
+    connect(this, &IoGithubLeocuraConduitDaemonInterface::customDevicesChanged, this, &DaemonDbusInterface::customDevicesChangedProxy);
 }
 
 DeviceDbusInterface::DeviceDbusInterface(const QString &id, QObject *parent)
-    : OrgKdeKdeconnectDeviceInterface(DaemonDbusInterface::activatedService(),
-                                      QStringLiteral("/modules/kdeconnect/devices/") + id,
-                                      QDBusConnection::sessionBus(),
-                                      parent)
+    : IoGithubLeocuraConduitDeviceInterface(DaemonDbusInterface::activatedService(),
+                                            QStringLiteral("/modules/conduit/devices/") + id,
+                                            QDBusConnection::sessionBus(),
+                                            parent)
     , m_id(id)
 {
-    connect(this, &OrgKdeKdeconnectDeviceInterface::pairStateChanged, this, &DeviceDbusInterface::pairStateChangedProxy);
-    connect(this, &OrgKdeKdeconnectDeviceInterface::reachableChanged, this, &DeviceDbusInterface::reachableChangedProxy);
-    connect(this, &OrgKdeKdeconnectDeviceInterface::linksChanged, this, &DeviceDbusInterface::linksChangedProxy);
-    connect(this, &OrgKdeKdeconnectDeviceInterface::nameChanged, this, &DeviceDbusInterface::nameChangedProxy);
-    connect(this, &OrgKdeKdeconnectDeviceInterface::typeChanged, this, &DeviceDbusInterface::typeChangedProxy);
-    connect(this, &OrgKdeKdeconnectDeviceInterface::statusIconNameChanged, this, &DeviceDbusInterface::statusIconNameChangedProxy);
-    connect(this, &OrgKdeKdeconnectDeviceInterface::pluginsChanged, this, &DeviceDbusInterface::pluginsChangedProxy);
+    connect(this, &IoGithubLeocuraConduitDeviceInterface::pairStateChanged, this, &DeviceDbusInterface::pairStateChangedProxy);
+    connect(this, &IoGithubLeocuraConduitDeviceInterface::reachableChanged, this, &DeviceDbusInterface::reachableChangedProxy);
+    connect(this, &IoGithubLeocuraConduitDeviceInterface::linksChanged, this, &DeviceDbusInterface::linksChangedProxy);
+    connect(this, &IoGithubLeocuraConduitDeviceInterface::nameChanged, this, &DeviceDbusInterface::nameChangedProxy);
+    connect(this, &IoGithubLeocuraConduitDeviceInterface::typeChanged, this, &DeviceDbusInterface::typeChangedProxy);
+    connect(this, &IoGithubLeocuraConduitDeviceInterface::statusIconNameChanged, this, &DeviceDbusInterface::statusIconNameChangedProxy);
+    connect(this, &IoGithubLeocuraConduitDeviceInterface::pluginsChanged, this, &DeviceDbusInterface::pluginsChangedProxy);
 }
 
 QString DeviceDbusInterface::id() const
@@ -47,167 +47,167 @@ QString DeviceDbusInterface::id() const
 
 void DeviceDbusInterface::pluginCall(const QString &plugin, const QString &method)
 {
-    QDBusMessage msg = QDBusMessage::createMethodCall(QStringLiteral("org.kde.kdeconnect"),
-                                                      QStringLiteral("/modules/kdeconnect/devices/") + id() + QStringLiteral("/") + plugin,
-                                                      QStringLiteral("org.kde.kdeconnect.device.") + plugin,
+    QDBusMessage msg = QDBusMessage::createMethodCall(QStringLiteral("io.github.leocura.conduit"),
+                                                      QStringLiteral("/modules/conduit/devices/") + id() + QStringLiteral("/") + plugin,
+                                                      QStringLiteral("io.github.leocura.conduit.device.") + plugin,
                                                       method);
     QDBusConnection::sessionBus().asyncCall(msg);
 }
 
 BatteryDbusInterface::BatteryDbusInterface(const QString &id, QObject *parent)
-    : OrgKdeKdeconnectDeviceBatteryInterface(DaemonDbusInterface::activatedService(),
-                                             QLatin1String("/modules/kdeconnect/devices/%1/battery").arg(id),
-                                             QDBusConnection::sessionBus(),
-                                             parent)
+    : IoGithubLeocuraConduitDeviceBatteryInterface(DaemonDbusInterface::activatedService(),
+                                                   QLatin1String("/modules/conduit/devices/%1/battery").arg(id),
+                                                   QDBusConnection::sessionBus(),
+                                                   parent)
 {
-    connect(this, &OrgKdeKdeconnectDeviceBatteryInterface::refreshed, this, &BatteryDbusInterface::refreshedProxy);
+    connect(this, &IoGithubLeocuraConduitDeviceBatteryInterface::refreshed, this, &BatteryDbusInterface::refreshedProxy);
 }
 
 ConnectivityReportDbusInterface::ConnectivityReportDbusInterface(const QString &id, QObject *parent)
-    : OrgKdeKdeconnectDeviceConnectivity_reportInterface(DaemonDbusInterface::activatedService(),
-                                                         QLatin1String("/modules/kdeconnect/devices/%1/connectivity_report").arg(id),
-                                                         QDBusConnection::sessionBus(),
-                                                         parent)
+    : IoGithubLeocuraConduitDeviceConnectivity_reportInterface(DaemonDbusInterface::activatedService(),
+                                                               QLatin1String("/modules/conduit/devices/%1/connectivity_report").arg(id),
+                                                               QDBusConnection::sessionBus(),
+                                                               parent)
 {
-    connect(this, &OrgKdeKdeconnectDeviceConnectivity_reportInterface::refreshed, this, &ConnectivityReportDbusInterface::refreshedProxy);
+    connect(this, &IoGithubLeocuraConduitDeviceConnectivity_reportInterface::refreshed, this, &ConnectivityReportDbusInterface::refreshedProxy);
 }
 
 DeviceNotificationsDbusInterface::DeviceNotificationsDbusInterface(const QString &id, QObject *parent)
-    : OrgKdeKdeconnectDeviceNotificationsInterface(DaemonDbusInterface::activatedService(),
-                                                   QLatin1String("/modules/kdeconnect/devices/%1/notifications").arg(id),
-                                                   QDBusConnection::sessionBus(),
-                                                   parent)
+    : IoGithubLeocuraConduitDeviceNotificationsInterface(DaemonDbusInterface::activatedService(),
+                                                         QLatin1String("/modules/conduit/devices/%1/notifications").arg(id),
+                                                         QDBusConnection::sessionBus(),
+                                                         parent)
 {
 }
 
 NotificationDbusInterface::NotificationDbusInterface(const QString &deviceId, const QString &notificationId, QObject *parent)
-    : OrgKdeKdeconnectDeviceNotificationsNotificationInterface(DaemonDbusInterface::activatedService(),
-                                                               QLatin1String("/modules/kdeconnect/devices/%1/notifications/").arg(deviceId) + notificationId,
-                                                               QDBusConnection::sessionBus(),
-                                                               parent)
+    : IoGithubLeocuraConduitDeviceNotificationsNotificationInterface(DaemonDbusInterface::activatedService(),
+                                                                     QLatin1String("/modules/conduit/devices/%1/notifications/").arg(deviceId) + notificationId,
+                                                                     QDBusConnection::sessionBus(),
+                                                                     parent)
     , id(notificationId)
 {
 }
 
 DeviceConversationsDbusInterface::DeviceConversationsDbusInterface(const QString &deviceId, QObject *parent)
-    : OrgKdeKdeconnectDeviceConversationsInterface(DaemonDbusInterface::activatedService(),
-                                                   QStringLiteral("/modules/kdeconnect/devices/") + deviceId,
-                                                   QDBusConnection::sessionBus(),
-                                                   parent)
+    : IoGithubLeocuraConduitDeviceConversationsInterface(DaemonDbusInterface::activatedService(),
+                                                         QStringLiteral("/modules/conduit/devices/") + deviceId,
+                                                         QDBusConnection::sessionBus(),
+                                                         parent)
 {
 }
 
 SftpDbusInterface::SftpDbusInterface(const QString &id, QObject *parent)
-    : OrgKdeKdeconnectDeviceSftpInterface(DaemonDbusInterface::activatedService(),
-                                          QLatin1String("/modules/kdeconnect/devices/%1/sftp").arg(id),
-                                          QDBusConnection::sessionBus(),
-                                          parent)
+    : IoGithubLeocuraConduitDeviceSftpInterface(DaemonDbusInterface::activatedService(),
+                                                QLatin1String("/modules/conduit/devices/%1/sftp").arg(id),
+                                                QDBusConnection::sessionBus(),
+                                                parent)
 {
 }
 
 MprisDbusInterface::MprisDbusInterface(const QString &id, QObject *parent)
-    : OrgKdeKdeconnectDeviceMprisremoteInterface(DaemonDbusInterface::activatedService(),
-                                                 QLatin1String("/modules/kdeconnect/devices/%1/mprisremote").arg(id),
-                                                 QDBusConnection::sessionBus(),
-                                                 parent)
+    : IoGithubLeocuraConduitDeviceMprisremoteInterface(DaemonDbusInterface::activatedService(),
+                                                       QLatin1String("/modules/conduit/devices/%1/mprisremote").arg(id),
+                                                       QDBusConnection::sessionBus(),
+                                                       parent)
 {
-    connect(this, &OrgKdeKdeconnectDeviceMprisremoteInterface::propertiesChanged, this, &MprisDbusInterface::propertiesChangedProxy);
+    connect(this, &IoGithubLeocuraConduitDeviceMprisremoteInterface::propertiesChanged, this, &MprisDbusInterface::propertiesChangedProxy);
 }
 
 RemoteControlDbusInterface::RemoteControlDbusInterface(const QString &id, QObject *parent)
-    : OrgKdeKdeconnectDeviceRemotecontrolInterface(DaemonDbusInterface::activatedService(),
-                                                   QLatin1String("/modules/kdeconnect/devices/%1/remotecontrol").arg(id),
-                                                   QDBusConnection::sessionBus(),
-                                                   parent)
+    : IoGithubLeocuraConduitDeviceRemotecontrolInterface(DaemonDbusInterface::activatedService(),
+                                                         QLatin1String("/modules/conduit/devices/%1/remotecontrol").arg(id),
+                                                         QDBusConnection::sessionBus(),
+                                                         parent)
 {
 }
 
 LockDeviceDbusInterface::LockDeviceDbusInterface(const QString &id, QObject *parent)
-    : OrgKdeKdeconnectDeviceLockdeviceInterface(DaemonDbusInterface::activatedService(),
-                                                QLatin1String("/modules/kdeconnect/devices/%1/lockdevice").arg(id),
-                                                QDBusConnection::sessionBus(),
-                                                parent)
+    : IoGithubLeocuraConduitDeviceLockdeviceInterface(DaemonDbusInterface::activatedService(),
+                                                      QLatin1String("/modules/conduit/devices/%1/lockdevice").arg(id),
+                                                      QDBusConnection::sessionBus(),
+                                                      parent)
 {
-    connect(this, &OrgKdeKdeconnectDeviceLockdeviceInterface::lockedChanged, this, &LockDeviceDbusInterface::lockedChangedProxy);
+    connect(this, &IoGithubLeocuraConduitDeviceLockdeviceInterface::lockedChanged, this, &LockDeviceDbusInterface::lockedChangedProxy);
     Q_ASSERT(isValid());
 }
 
 FindMyPhoneDeviceDbusInterface::FindMyPhoneDeviceDbusInterface(const QString &deviceId, QObject *parent)
-    : OrgKdeKdeconnectDeviceFindmyphoneInterface(DaemonDbusInterface::activatedService(),
-                                                 QLatin1String("/modules/kdeconnect/devices/%1/findmyphone").arg(deviceId),
-                                                 QDBusConnection::sessionBus(),
-                                                 parent)
+    : IoGithubLeocuraConduitDeviceFindmyphoneInterface(DaemonDbusInterface::activatedService(),
+                                                       QLatin1String("/modules/conduit/devices/%1/findmyphone").arg(deviceId),
+                                                       QDBusConnection::sessionBus(),
+                                                       parent)
 {
 }
 
 RemoteCommandsDbusInterface::RemoteCommandsDbusInterface(const QString &deviceId, QObject *parent)
-    : OrgKdeKdeconnectDeviceRemotecommandsInterface(DaemonDbusInterface::activatedService(),
-                                                    QLatin1String("/modules/kdeconnect/devices/%1/remotecommands").arg(deviceId),
-                                                    QDBusConnection::sessionBus(),
-                                                    parent)
+    : IoGithubLeocuraConduitDeviceRemotecommandsInterface(DaemonDbusInterface::activatedService(),
+                                                          QLatin1String("/modules/conduit/devices/%1/remotecommands").arg(deviceId),
+                                                          QDBusConnection::sessionBus(),
+                                                          parent)
 {
 }
 
 RemoteKeyboardDbusInterface::RemoteKeyboardDbusInterface(const QString &deviceId, QObject *parent)
-    : OrgKdeKdeconnectDeviceRemotekeyboardInterface(DaemonDbusInterface::activatedService(),
-                                                    QLatin1String("/modules/kdeconnect/devices/%1/remotekeyboard").arg(deviceId),
-                                                    QDBusConnection::sessionBus(),
-                                                    parent)
+    : IoGithubLeocuraConduitDeviceRemotekeyboardInterface(DaemonDbusInterface::activatedService(),
+                                                          QLatin1String("/modules/conduit/devices/%1/remotekeyboard").arg(deviceId),
+                                                          QDBusConnection::sessionBus(),
+                                                          parent)
 {
-    connect(this, &OrgKdeKdeconnectDeviceRemotekeyboardInterface::remoteStateChanged, this, &RemoteKeyboardDbusInterface::remoteStateChangedProxy);
+    connect(this, &IoGithubLeocuraConduitDeviceRemotekeyboardInterface::remoteStateChanged, this, &RemoteKeyboardDbusInterface::remoteStateChangedProxy);
 }
 
 SmsDbusInterface::SmsDbusInterface(const QString &deviceId, QObject *parent)
-    : OrgKdeKdeconnectDeviceSmsInterface(DaemonDbusInterface::activatedService(),
-                                         QLatin1String("/modules/kdeconnect/devices/%1/sms").arg(deviceId),
-                                         QDBusConnection::sessionBus(),
-                                         parent)
+    : IoGithubLeocuraConduitDeviceSmsInterface(DaemonDbusInterface::activatedService(),
+                                               QLatin1String("/modules/conduit/devices/%1/sms").arg(deviceId),
+                                               QDBusConnection::sessionBus(),
+                                               parent)
 {
 }
 
 ShareDbusInterface::ShareDbusInterface(const QString &deviceId, QObject *parent)
-    : OrgKdeKdeconnectDeviceShareInterface(DaemonDbusInterface::activatedService(),
-                                           QLatin1String("/modules/kdeconnect/devices/%1/share").arg(deviceId),
-                                           QDBusConnection::sessionBus(),
-                                           parent)
+    : IoGithubLeocuraConduitDeviceShareInterface(DaemonDbusInterface::activatedService(),
+                                                 QLatin1String("/modules/conduit/devices/%1/share").arg(deviceId),
+                                                 QDBusConnection::sessionBus(),
+                                                 parent)
 {
 }
 
 RemoteSystemVolumeDbusInterface::RemoteSystemVolumeDbusInterface(const QString &deviceId, QObject *parent)
-    : OrgKdeKdeconnectDeviceRemotesystemvolumeInterface(DaemonDbusInterface::activatedService(),
-                                                        QLatin1String("/modules/kdeconnect/devices/%1/remotesystemvolume").arg(deviceId),
-                                                        QDBusConnection::sessionBus(),
-                                                        parent)
+    : IoGithubLeocuraConduitDeviceRemotesystemvolumeInterface(DaemonDbusInterface::activatedService(),
+                                                              QLatin1String("/modules/conduit/devices/%1/remotesystemvolume").arg(deviceId),
+                                                              QDBusConnection::sessionBus(),
+                                                              parent)
 {
-    connect(this, &OrgKdeKdeconnectDeviceRemotesystemvolumeInterface::sinksChanged, this, &RemoteSystemVolumeDbusInterface::sinksChangedProxy);
+    connect(this, &IoGithubLeocuraConduitDeviceRemotesystemvolumeInterface::sinksChanged, this, &RemoteSystemVolumeDbusInterface::sinksChangedProxy);
 }
 
 AudioStreamDbusInterface::AudioStreamDbusInterface(const QString &deviceId, QObject *parent)
-    : OrgKdeKdeconnectDeviceAudiostreamInterface(DaemonDbusInterface::activatedService(),
-                                                 QLatin1String("/modules/kdeconnect/devices/%1/audiostream").arg(deviceId),
-                                                 QDBusConnection::sessionBus(),
-                                                 parent)
+    : IoGithubLeocuraConduitDeviceAudiostreamInterface(DaemonDbusInterface::activatedService(),
+                                                       QLatin1String("/modules/conduit/devices/%1/audiostream").arg(deviceId),
+                                                       QDBusConnection::sessionBus(),
+                                                       parent)
     , m_deviceId(deviceId)
 {
-    connect(this, &OrgKdeKdeconnectDeviceAudiostreamInterface::sessionsChanged, this, &AudioStreamDbusInterface::sessionsChangedProxy);
+    connect(this, &IoGithubLeocuraConduitDeviceAudiostreamInterface::sessionsChanged, this, &AudioStreamDbusInterface::sessionsChangedProxy);
 }
 
 VirtualmonitorDbusInterface::VirtualmonitorDbusInterface(const QString &deviceId, QObject *parent)
-    : OrgKdeKdeconnectDeviceVirtualmonitorInterface(DaemonDbusInterface::activatedService(),
-                                                    QLatin1String("/modules/kdeconnect/devices/%1/virtualmonitor").arg(deviceId),
-                                                    QDBusConnection::sessionBus(),
-                                                    parent)
+    : IoGithubLeocuraConduitDeviceVirtualmonitorInterface(DaemonDbusInterface::activatedService(),
+                                                          QLatin1String("/modules/conduit/devices/%1/virtualmonitor").arg(deviceId),
+                                                          QDBusConnection::sessionBus(),
+                                                          parent)
 {
-    connect(this, &OrgKdeKdeconnectDeviceVirtualmonitorInterface::activeChanged, this, &VirtualmonitorDbusInterface::activeChanged);
+    connect(this, &IoGithubLeocuraConduitDeviceVirtualmonitorInterface::activeChanged, this, &VirtualmonitorDbusInterface::activeChanged);
 }
 
 ClipboardDbusInterface::ClipboardDbusInterface(const QString &deviceId, QObject *parent)
-    : OrgKdeKdeconnectDeviceClipboardInterface(DaemonDbusInterface::activatedService(),
-                                               QLatin1String("/modules/kdeconnect/devices/%1/clipboard").arg(deviceId),
-                                               QDBusConnection::sessionBus(),
-                                               parent)
+    : IoGithubLeocuraConduitDeviceClipboardInterface(DaemonDbusInterface::activatedService(),
+                                                     QLatin1String("/modules/conduit/devices/%1/clipboard").arg(deviceId),
+                                                     QDBusConnection::sessionBus(),
+                                                     parent)
 {
-    connect(this, &OrgKdeKdeconnectDeviceClipboardInterface::autoShareDisabledChanged, this, &ClipboardDbusInterface::autoShareDisabledChangedProxy);
+    connect(this, &IoGithubLeocuraConduitDeviceClipboardInterface::autoShareDisabledChanged, this, &ClipboardDbusInterface::autoShareDisabledChangedProxy);
 }
 
 #include "moc_dbusinterfaces.cpp"

@@ -17,7 +17,7 @@
 class SharePlugin : public KdeConnectPlugin
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.device.share")
+    Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.share")
 
 public:
     explicit SharePlugin(QObject *parent, const QVariantList &args);

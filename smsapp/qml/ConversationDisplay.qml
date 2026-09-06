@@ -9,7 +9,7 @@
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
-import org.kde.kdeconnect.sms
+import io.github.leocura.conduit.sms
 
 Kirigami.ScrollablePage
 {

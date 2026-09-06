@@ -10,7 +10,7 @@ import QtQuick.Layouts 1.15
 import QtQuick.Dialogs
 import QtCore
 import org.kde.kirigami 2.20 as Kirigami
-import org.kde.kdeconnect 1.0
+import io.github.leocura.conduit 1.0
 
 Kirigami.ScrollablePage {
     id: root

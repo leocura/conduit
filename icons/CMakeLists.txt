@@ -1,10 +1,10 @@
 
 set(APP_ICONS
-    ${CMAKE_CURRENT_SOURCE_DIR}/app/sc-apps-kdeconnect.svg
-    ${CMAKE_CURRENT_SOURCE_DIR}/app/sc-apps-kdeconnectindicator.svg)
+    ${CMAKE_CURRENT_SOURCE_DIR}/app/sc-apps-conduit.svg
+    ${CMAKE_CURRENT_SOURCE_DIR}/app/sc-apps-conduitindicator.svg)
 
 list(APPEND APP_ICONS
-    ${CMAKE_CURRENT_SOURCE_DIR}/app/sc-apps-kdeconnectindicatordark.svg)
+    ${CMAKE_CURRENT_SOURCE_DIR}/app/sc-apps-conduitindicatordark.svg)
 
 if(APPLE)
     # Craft adds share/icons into blacklist, which will not be copied into the bundle

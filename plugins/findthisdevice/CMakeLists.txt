@@ -1,7 +1,7 @@
 # Target kdeconnect_findthisdevice_qmlhelper
 
 ecm_add_qml_module(kdeconnect_findthisdevice_qmlhelper
-    URI "org.kde.kdeconnect.private.findthisdevice"
+    URI "io.github.leocura.conduit.private.findthisdevice"
     GENERATE_PLUGIN_SOURCE
 )
 

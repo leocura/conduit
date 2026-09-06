@@ -32,7 +32,7 @@
 class TelephonyPlugin : public KdeConnectPlugin
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.device.telephony")
+    Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.telephony")
 
 public:
     using KdeConnectPlugin::KdeConnectPlugin;

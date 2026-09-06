@@ -33,7 +33,7 @@ bool MprisRemotePlayerMediaPlayer2::HasTrackList() const
 QString MprisRemotePlayerMediaPlayer2::DesktopEntry() const
 {
     // Allows controlling mpris from the KDE Connect application's taskbar entry.
-    return QStringLiteral("org.kde.kdeconnect.app");
+    return QStringLiteral("io.github.leocura.conduit.app");
 }
 
 QString MprisRemotePlayerMediaPlayer2::Identity() const

@@ -34,7 +34,7 @@
 class ConnectivityReportPlugin : public KdeConnectPlugin
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.device.connectivity_report")
+    Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.connectivity_report")
     Q_PROPERTY(QString cellularNetworkType READ cellularNetworkType NOTIFY refreshed)
     Q_PROPERTY(int cellularNetworkStrength READ cellularNetworkStrength NOTIFY refreshed)
     Q_PROPERTY(QString iconName READ iconName NOTIFY refreshed)

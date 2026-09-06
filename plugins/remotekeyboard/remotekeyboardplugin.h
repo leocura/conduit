@@ -19,7 +19,7 @@ struct FakeKey;
 class RemoteKeyboardPlugin : public KdeConnectPlugin
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.device.remotekeyboard")
+    Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.remotekeyboard")
     Q_PROPERTY(bool remoteState READ remoteState NOTIFY remoteStateChanged)
 
 private:
