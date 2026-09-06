@@ -65,10 +65,10 @@ import kotlin.text.Charsets;
  */
 public class LanLinkProvider extends BaseLinkProvider {
 
-    final static int UDP_PORT = 1716;
-    final static int MIN_PORT = 1716;
-    final static int MAX_PORT = 1764;
-    final static int PAYLOAD_TRANSFER_MIN_PORT = 1739;
+    final static int UDP_PORT = 8805;
+    final static int MIN_PORT = 8805;
+    final static int MAX_PORT = 8853;
+    final static int PAYLOAD_TRANSFER_MIN_PORT = 8828;
 
     final static int MAX_IDENTITY_PACKET_SIZE = 1024 * 512;
     final static int MAX_UDP_PACKET_SIZE = 1024 * 512;

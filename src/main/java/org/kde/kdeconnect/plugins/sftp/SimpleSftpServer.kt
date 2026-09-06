@@ -262,7 +262,7 @@ internal class SimpleSftpServer {
 
         val SUPPORTS_NATIVEFS = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
 
-        private val PORT_RANGE = 1739..1764
+        private val PORT_RANGE = 8828..8853
         const val USER: String = "kdeconnect"
 
         init {

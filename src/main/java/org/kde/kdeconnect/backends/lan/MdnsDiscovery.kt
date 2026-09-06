@@ -210,6 +210,6 @@ class MdnsDiscovery {
     companion object {
         const val LOG_TAG: String = "MdnsDiscovery"
 
-        const val SERVICE_TYPE: String = "_kdeconnect._udp"
+        const val SERVICE_TYPE: String = "_conduit._udp"
     }
 }

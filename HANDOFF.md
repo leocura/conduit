@@ -51,8 +51,21 @@ That is the first thing to run when it has stopped: daemon up or not, devices se
 Then `restart`, `start-session`, `log`, `watch`, `sessions`, `phone`. It exists because every
 obvious way of checking on the daemon misleads - see "Testing against the desktop" in `CLAUDE.md`.
 
-The phone build is `./gradlew installDebug`, and the app is `org.kde.kdeconnect_tp.debug`, named
-"POCO debug" so it is distinguishable from the dead pairing the desktop still remembers.
+The phone build is `./gradlew installDebug`, and the app is `io.github.leocura.conduit.debug`,
+labelled "Debug Conduit" and carrying the device name "POCO debug".
+
+## The rebrand landed after this was written
+
+The desktop became **Conduit** in its `9eace9576`, and this tree followed: `_conduit._udp`,
+ports 8805-8853, media 8828-8853, `applicationId` `io.github.leocura.conduit`. `CLAUDE.md` has the
+table and the reasoning. Three things follow from it that will otherwise waste an hour:
+
+- **Everything has to be re-paired.** Both ends have new identities - the desktop's config moved to
+  `~/.config/conduit`, the phone's app id changed - so no pairing predates the rename.
+- **`ufw` has to be opened on the new range**, `8805:8853` both protocols, or the desktop never
+  hears the phone at all. Needs sudo and cannot be done by an agent.
+- The old app is still installed under `org.kde.kdeconnect_tp.debug` and is now a different,
+  unrelated program. Uninstall it rather than wondering which one is talking.
 
 ## Repositories
 

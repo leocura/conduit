@@ -8,10 +8,12 @@ test" for what it needs and what it costs.
 
 ## What this repo is
 
-A **personal fork** of [kdeconnect-android](https://invent.kde.org/network/kdeconnect-android),
-adding an **`audiostream`** client so a KDE Connect desktop can play audio on this phone. It is the
-other half of the feature built in `/home/leocura/speed` (branch `speed/audio-stream`), which is
-complete through its Phase 6 and is the peer this client talks to.
+The **Android client of Conduit**, built as a personal fork of
+[kdeconnect-android](https://invent.kde.org/network/kdeconnect-android) and carrying an
+**`audiostream`** client so the desktop can play audio on this phone. It is the other half of the
+feature built in `/home/leocura/speed` (branch `speed/audio-stream`), which is complete through its
+Phase 6 and is the peer this client talks to. That desktop stopped being a kdeconnect-kde fork in
+its `9eace9576` and became **Conduit**, its own app; this tree followed.
 
 Desktop -> phone is the primary direction and the whole point. Phone -> desktop is second and is
 not in scope until the receive path holds for hours.
@@ -20,6 +22,51 @@ not in scope until the receive path holds for hours.
 - `origin` -> **not set**. The clone's remote was renamed to `upstream` on purpose, so that a
   reflexive `git push` fails instead of succeeding at the worst possible target. Add an `origin`
   only when the user has agreed to a private repository.
+
+### Conduit cannot see stock KDE Connect, and four constants here are why
+
+The desktop's rename moved discovery and the port range, so a stock `kdeconnect-android` build and
+a Conduit desktop never meet - and there is no error on either side saying so, they simply do not
+find each other. These carry the new identity:
+
+| What | Now | Was | Where |
+|---|---|---|---|
+| mDNS service type | `_conduit._udp` | `_kdeconnect._udp` | `MdnsDiscovery.SERVICE_TYPE` |
+| UDP identity + TCP link | `8805` | `1716` | `LanLinkProvider.UDP_PORT`, `MIN_PORT` |
+| Top of the TCP range | `8853` | `1764` | `LanLinkProvider.MAX_PORT` |
+| Payload transfer and sftp | `8828-8853` | `1739-1764` | `LanLinkProvider.PAYLOAD_TRANSFER_MIN_PORT`, `SimpleSftpServer.PORT_RANGE` |
+
+`audiostream` media ports are **8828-8853** as well, per PROTOCOL.md. Nothing here binds one yet -
+this client only answers offers and dials out - so that range first matters at milestone 6.
+
+The app itself is Conduit too: `applicationId` `io.github.leocura.conduit`, label "Conduit" ("Debug
+Conduit" for the debug build), and the name is **no longer translated** - the localized
+`kde_connect` strings were deleted so every locale reads Conduit, which is what the desktop did to
+its 56 localized `Name=` lines. The About screen's bug link points at
+`github.com/leocura/speed/issues`; its source-code and donate links are gone, because this tree is
+published nowhere and the donation would have gone to KDE for something they did not ship.
+
+Deliberately **not** renamed, each of which reads as an oversight without this note:
+
+- **Wire packet types keep the `kdeconnect.` prefix** - `kdeconnect.audiostream`,
+  `kdeconnect.battery`, all of them - and `protocolVersion` stays 8. Both trees speak that dialect,
+  renaming it means changing every inherited plugin on both sides at once, and no user can see it.
+  Conduit is a different network identity, not a new protocol.
+- **Packages, class names, `po/` and the Gradle `namespace`** (`org.kde.kdeconnect_tp`, which `R`
+  and `BuildConfig` are generated into) stay upstream's, for the reason the desktop kept its C++
+  symbols: `upstream` is a live remote and renaming them makes every future merge unresolvable.
+- **The certificate subject keeps `O=KDE, OU=KDE Connect`** in `SslHelper`, because the desktop
+  kept its own and the fingerprint is taken over the whole certificate.
+- Internal storage keys - the run-command widget's prefs file, the MPRIS session tag - keep their
+  old names. Nothing outside the app reads them.
+
+The rule, borrowed from the desktop: **rename what the world sees, keep what upstream and the peer
+share.**
+
+Two consequences. This installs **beside** the old build as a different app, with a new data
+directory, a new certificate and a new device id. And the desktop's config moved to
+`~/.config/conduit`, so every pairing made before the rename is dead on both sides - the phone
+approves Conduit once, from scratch.
 
 ### Do not submit anything from this fork upstream
 
@@ -69,7 +116,8 @@ The tree pins its own toolchain:
 | `compileSdk` / `targetSdk` | 37 |
 | `minSdk` | **23** |
 | Java source/target, `jvmTarget` | 11 |
-| `applicationId` | `org.kde.kdeconnect_tp`, debug builds get `.debug` |
+| `applicationId` | `io.github.leocura.conduit`, debug builds get `.debug` |
+| Gradle `namespace` | `org.kde.kdeconnect_tp`, deliberately still upstream's |
 
 **JDK 17** at `/usr/bin/java` is the only part of the toolchain that comes from the system. There is
 still no NDK, no system `gradle` and no Android Studio, and there is **no passwordless sudo**, so
@@ -126,7 +174,7 @@ All three commands pass, run in this order on 2026-09-05:
 `assembleDebug` took **5m22s** cold, which is mostly the wrapper fetching Gradle 9.5.1 and
 populating a 2 GB `~/.gradle`; an incremental rebuild after adding one plugin file is ~10s.
 `testDebugUnitTest` is 26s and runs **109 tests, 0 failures**. The APK lands at
-`build/outputs/apk/debug/kdeconnect-android-debug.apk`, 26 MB. There were **no missing SDK
+`build/outputs/apk/debug/conduit-android-debug.apk`, 26 MB. There were **no missing SDK
 components once the four packages above were in place** - AGP asked for nothing further, and the
 "SDK location not found" failure never appeared because the SDK went in first.
 
@@ -202,24 +250,23 @@ environment variables that break the daemon silently if you forget them.
 
 That is the first thing to run when it "stopped working": daemon up or not, devices seen, audio sink
 present. Then `start`, `stop`, `restart`, `log [n]`, `watch`, `start-session [to-peer|from-peer]`,
-`sessions`, `phone [n]`. The log lives at `/home/leocura/speed/build/kdeconnectd.log`.
+`sessions`, `phone [n]`. The log lives at `/home/leocura/speed/build/conduitd.log`.
 
 Two traps it exists to avoid, both of which have cost time:
 
-- **`pgrep -f kdeconnectd` matches the checking command's own command line**, so a shell one-liner
+- **`pgrep -f conduitd` matches the checking command's own command line**, so a shell one-liner
   that looks for the daemon that way always reports it running, including when it is dead. Use
-  `pgrep -x kdeconnectd`.
-- **`kdeconnect-cli -l` lists remembered devices, not reachable ones**, and this config still holds
-  the dead pairing for the phone's old release app under a nearly identical name. Taking the first
-  id from it addresses the corpse and D-Bus answers `No such object path`. Use `-a`.
+  `pgrep -x conduitd`.
+- **`conduit-cli -l` lists remembered devices, not reachable ones**, so an id taken from it may
+  address a corpse, and D-Bus then answers `No such object path`. Use `-a`.
 
-`error: The name is not activatable` from `kdeconnect-cli` means the daemon is not running at all.
+`error: The name is not activatable` from `conduit-cli` means the daemon is not running at all.
 It reads like a permissions or D-Bus registration problem and is not one.
 
 The daemon is the peer. What the script runs, if you need it by hand:
 
 ```bash
-QT_PLUGIN_PATH=/home/leocura/speed/build/bin /home/leocura/speed/build/bin/kdeconnectd
+QT_PLUGIN_PATH=/home/leocura/speed/build/bin /home/leocura/speed/build/bin/conduitd
 ```
 
 **`QT_PLUGIN_PATH` is mandatory, not an optimisation.** Without it the daemon starts fine, loads
@@ -229,61 +276,71 @@ time.
 Watch what the plugin is doing:
 
 ```bash
-QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES="kdeconnect.plugin.audiostream.debug=true" QT_PLUGIN_PATH=/home/leocura/speed/build/bin /home/leocura/speed/build/bin/kdeconnectd
+QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES="conduit.plugin.audiostream.debug=true" QT_PLUGIN_PATH=/home/leocura/speed/build/bin /home/leocura/speed/build/bin/conduitd
 ```
 
 `QT_FORCE_STDERR_LOGGING=1` is not optional either: without it Qt routes `qCDebug` to the journal
 and the daemon's log looks empty.
 
-**There is no system KDE Connect on this machine** - the package is not installed, and the daemon
-above is the only one. `~/.config/kdeconnect` is package-independent and survived the uninstall, so
-the desktop identity is stable and one **dead pairing** is still in `trusted_devices`:
-`3431ed6fcc3647e49663fd91fe68ab13`, "POCO X6 5G", the phone's old release app. Its Android-side key
-is gone, so it can never reconnect. It is left in place deliberately; the debug app was renamed
-instead, see below.
+**There is no system KDE Connect on this machine** - the package is not installed. Conduit's config
+is `~/.config/conduit`, created by the rename, so the desktop has a **new device id and
+certificate** and nothing in its `trusted_devices` predates it. The old `~/.config/kdeconnect` and
+its dead "POCO X6 5G" pairing are read by nothing now. Note the desktop can also be **installed**
+(`/home/leocura/speed/install.sh`), so a daemon may already be running that is not the one you
+started - check `pgrep -x conduitd`, and pass `--replace` to take the name from it.
 
-**Pairing has to be accepted from the CLI, not a dialog.** With only `kdeconnectd` running there is
+**Pairing has to be accepted from the CLI, not a dialog.** With only `conduitd` running there is
 no Plasma applet to click, and the request expires silently. Request from the phone, then:
 
 ```bash
-QT_PLUGIN_PATH=/home/leocura/speed/build/bin /home/leocura/speed/build/bin/kdeconnect-cli --pair -d <device id>
+QT_PLUGIN_PATH=/home/leocura/speed/build/bin /home/leocura/speed/build/bin/conduit-cli --pair -d <device id>
 ```
 
 `--pair` accepts an incoming request as well as making one. The debug app pairs as a **new device
 id** with a new certificate; it does not inherit the release app's.
 
-**The debug app is named "POCO debug"** (KDE Connect settings -> device name), so it is
+**The debug app is named "POCO debug"** (Conduit settings -> device name), so it is
 distinguishable from the dead "POCO X6 5G" entry in the desktop's list. Renaming does not take
 effect on the desktop until the phone re-announces - the desktop caches the name from the identity
-packet. `adb shell am force-stop org.kde.kdeconnect_tp.debug` and relaunch, then
-`kdeconnect-cli -l --refresh`. Editing the name and wondering why the desktop disagrees is a minute
+packet. `adb shell am force-stop io.github.leocura.conduit.debug` and relaunch, then
+`conduit-cli -l --refresh`. Editing the name and wondering why the desktop disagrees is a minute
 wasted every time.
 
-### The firewall blocks the media socket, and PROTOCOL.md's premise about it is wrong here
+### The firewall does not know about Conduit's ports at all
 
 `ufw` is **active** on this machine and `/etc/ufw/user.rules` (world-readable, so you can check
-without sudo) allows **UDP 1714:1764 and no TCP in that range at all**. There is no kdeconnect
-profile in `/etc/ufw/applications.d/`.
+without sudo) allows **1714:1764, both protocols, and nothing in 8805:8853**. Those rules were for
+KDE Connect and are now dead weight: the port move left the whole of Conduit outside the firewall.
+There is no Conduit profile in `/etc/ufw/applications.d/` either.
 
-Everything works right up to the media socket because **the desktop always dials out to the phone**:
-the phone broadcasts identity over UDP, the desktop opens the TCP control connection outbound, and
-conntrack carries the replies. Inbound TCP is never needed until the answerer has to reach out to
-the offerer's media port, which is the first connection that goes phone -> desktop. It fails as a
-**connect timeout, not a refusal** - the desktop is demonstrably listening on `192.168.15.6:1739`
-for the whole offer window, so a timeout means a DROP and not a missing listener. The plugin turns
-that into `no-transport`, which is correct and tells you nothing about the cause.
-
-PROTOCOL.md says the media range was chosen inside 1714:1764 because "the KDE Connect ufw rule
-already opens [it], both protocols. Nothing new has to be opened in a firewall for audio to work."
-**That is not true on this machine.** Do not spend time looking for a bug in the client when the
-symptom is `no-transport` with a timeout behind it. Fix it once, with sudo, by hand:
+This has to be fixed once, with sudo, by hand - there is no passwordless sudo here, so an agent
+cannot do it and must ask:
 
 ```bash
-sudo ufw allow 1714:1764/tcp
+sudo ufw allow 8805:8853/udp
 ```
 
-The same missing rule silently breaks desktop -> phone file transfers, for the same reason: the
-receiver connects to the sender.
+```bash
+sudo ufw allow 8805:8853/tcp
+```
+
+The UDP rule is the new one and it matters more than the old TCP rule did. The phone's identity
+broadcast lands on the desktop's UDP 8805, and without it the desktop only ever learns of the phone
+if it happens to hear the mDNS announcement - which is inbound UDP 5353 and is not allowed either.
+
+The TCP rule is the one already paid for once, under the old range. **The desktop always dials out
+to the phone** for the control link, and conntrack carries the replies, so inbound TCP is not needed
+until the answerer reaches back to the offerer's media port - the first connection that goes
+phone -> desktop. Without the rule it fails as a **connect timeout, not a refusal**: the desktop is
+demonstrably listening for the whole offer window, so a timeout means a DROP and not a missing
+listener. The plugin turns that into `no-transport`, which is correct and says nothing about the
+cause. The same missing rule silently breaks desktop -> phone file transfers, because the receiver
+connects to the sender.
+
+PROTOCOL.md says the media range sits inside a range "the Conduit ufw rule already opens" so that
+"nothing new has to be opened in a firewall for audio to work". **There is no such rule on this
+machine**, for either range. Do not go looking for a bug in the client when the symptom is
+`no-transport` with a timeout behind it.
 
 ### The desktop sink and KDE's output device list
 
@@ -311,7 +368,7 @@ theory without measuring first.
 You can always route to it explicitly regardless of the applet:
 
 ```bash
-pactl move-sink-input <stream id> kdeconnect_<device id>_sink
+pactl move-sink-input <stream id> conduit_<device id>_sink
 ```
 
 **The device still only exists while a session is running**, which is the remaining reason it does
@@ -324,10 +381,10 @@ Watch the phone side with `adb logcat -d | grep AudioStreamPlugin`. Quote or esc
 you use `logcat -s`: in fish and zsh, `-s AudioStreamPlugin:*` is a glob and fails before adb sees
 it.
 
-Start a session from the desktop side over D-Bus, or from its device page in the KDE Connect app:
+Start a session from the desktop side over D-Bus, or from its device page in the Conduit app:
 
 ```bash
-gdbus call --session --dest org.kde.kdeconnect --object-path /modules/kdeconnect/devices/<device id>/audiostream --method org.kde.kdeconnect.device.audiostream.start to-peer
+gdbus call --session --dest io.github.leocura.conduit --object-path /modules/conduit/devices/<device id>/audiostream --method io.github.leocura.conduit.device.audiostream.start to-peer
 ```
 
 `gdbus` has no default bus; without `--session` it fails with "No connection endpoint specified",
@@ -512,7 +569,7 @@ to make an earlier step look done.**
    `plugins/audiostream/AudioStreamPlugin.kt`. Verified against the desktop: capabilities read back
    correctly, a `to-peer` offer is answered, the session sits at `"state":"negotiated"` with
    `"peerPort":0` and `"mediaReady":false` past the 10 s offer timeout, the PipeWire sink
-   `kdeconnect_<device id>_sink` is created and stays SUSPENDED, and `bye` is handled both ways.
+   `conduit_<device id>_sink` is created and stays SUSPENDED, and `bye` is handled both ways.
    Exactly two `capabilities` packets cross per connection, which is the echo-once rule holding.
 2. **Done.** Media socket, no decoding, in `MediaReceiver.kt` and `RtpPacket.kt`. Measured against
    the desktop with a 440 Hz tone routed into the sink: **5984 packets over ~73 s, 0 lost, 0 late**,

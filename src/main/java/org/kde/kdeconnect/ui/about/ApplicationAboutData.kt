@@ -14,8 +14,10 @@ import org.kde.kdeconnect_tp.R
 * Add authors and credits here
  */
 fun getApplicationAboutData(context: Context): AboutData {
+    // No source code link because this fork is published nowhere, and no donate link because the
+    // money would go to KDE for something they did not ship.
     val aboutData = AboutData(context.getString(R.string.kde_connect), R.drawable.icon, BuildConfig.VERSION_NAME,
-                              context.getString(R.string.report_bug_url), context.getString(R.string.website_url), context.getString(R.string.source_code_url), context.getString(R.string.donate_url),
+                              context.getString(R.string.report_bug_url), context.getString(R.string.website_url), null, null,
                               R.string.everyone_else)
 
     aboutData.authors += AboutPerson("Albert Vaca Cintora", R.string.maintainer_and_developer, "albertvaka+kde@gmail.com")

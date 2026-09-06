@@ -211,7 +211,7 @@ class NotificationsPlugin : Plugin(), NotificationReceiver.NotificationListener 
             }
         }
 
-        if ("org.kde.kdeconnect_tp" == packageName || "org.kde.kdeconnect_tp.debug" == packageName) {
+        if ("io.github.leocura.conduit" == packageName || "io.github.leocura.conduit.debug" == packageName) {
             // Don't send our own notifications
             return
         }

@@ -38,7 +38,9 @@ android {
     namespace = "org.kde.kdeconnect_tp"
     compileSdk = 37
     defaultConfig {
-        applicationId = "org.kde.kdeconnect_tp"
+        // The app id is Conduit's; the namespace above stays upstream's, because it is what
+        // R and BuildConfig are generated into and renaming it touches every source file.
+        applicationId = "io.github.leocura.conduit"
         minSdk = 23
         targetSdk = 37
         versionCode = 13513
