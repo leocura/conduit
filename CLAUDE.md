@@ -18,6 +18,10 @@ One repository, both halves, both histories preserved under their prefixes. **Sy
 KDE upstream is given up** - that was the price of ending the drift between two trees, paid
 knowingly. `origin` is `github.com/leocura/conduit`, private.
 
+Both histories predate the prefixes, so `git log -- desktop/<path>` stops at the merge. `git blame`
+reaches through unaided; for the log, use `git log --full-history -- <path-without-prefix>`. Bare
+clones of the two originals are at `~/conduit-backup/`.
+
 **Never push to any KDE remote, never open a merge request on invent.kde.org, never post to KDE
 trackers or lists.** `desktop/AGENTS.md` and `desktop/CONTRIBUTING.md` are upstream's files, kept as
 they are; they prohibit AI-engineered contributions to KDE. They bind contributions upstream, not
