@@ -19,7 +19,7 @@ short: the rest needs a device, not a document.
 
 The desktop half stopped being a KDE Connect remix and became its own app, **Conduit**. This is not
 cosmetic - it moved discovery and the port range, so a stock `kdeconnect-android` build and a Conduit
-desktop are mutually invisible. Until the fork carries the four changes below, nothing pairs, no
+desktop are mutually invisible. Until the fork carries the changes below, nothing pairs, no
 packet is exchanged, and there is no error message anywhere saying why: the two ends simply never
 find each other.
 
@@ -29,6 +29,7 @@ find each other.
 | UDP identity broadcast + TCP | `8805` | `1716` | the LAN link provider's port constants |
 | TCP port range | `8805-8853` | `1716-1764` | same |
 | audiostream media ports | `8828-8853` | `1739-1764` | the media transport's port search |
+| payload transfer ports | `8828-8853` | `1739-1764` | `LanLinkProvider.PAYLOAD_TRANSFER_MIN_PORT`, `SimpleSftpServer.PORT_RANGE` |
 
 Everything else on the wire is **unchanged on purpose**, and the reasons matter because they
 constrain what you may rename later:

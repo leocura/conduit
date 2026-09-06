@@ -57,7 +57,7 @@ Plugin that loads, advertises capabilities, and negotiates a session that carrie
   `stop(sessionId)`, `sessionsChanged`.
 
 **Exit:** `ctest` passes including `pluginloadtest`. Two daemons on the same machine negotiate a
-session and log the agreed parameters. `kdeconnect-cli` shows the plugin loaded.
+session and log the agreed parameters. `conduit-cli` shows the plugin loaded.
 
 **Shipped**, with the details that were open when the phase was written:
 
@@ -87,8 +87,8 @@ first, before anything else.
 Samples move in and out of PipeWire. Nothing is encoded or transmitted.
 
 - `PipeWireEngine` creates, on session start:
-  - a **virtual sink** node `KDE Connect: <device name>` whose monitor we capture (desktop -> peer)
-  - a **virtual source** node `KDE Connect: <device name> (mic)` that we feed (peer -> desktop)
+  - a **virtual sink** node `Conduit: <device name>` whose monitor we capture (desktop -> peer)
+  - a **virtual source** node `Conduit: <device name> (mic)` that we feed (peer -> desktop)
 - Nodes appear and disappear with the session; they are never left behind on crash (register a
   cleanup on `Daemon` shutdown and on link loss).
 - `RingBuffer<float>` SPSC, preallocated at session start from `frameMs`, wait-free on both ends.
@@ -117,6 +117,12 @@ three phases later.
 - The node sets `node.dont-fallback`, `node.ignore-default` and a low `priority.session`. Without
   them the session manager makes a brand new sink the default and the user's audio silently goes to
   the phone. Verified that the default sink does not move.
+- It does **not** set `node.virtual`, which reads like it belongs with those three and does not.
+  Measured against null sinks carrying one property each: with either of the first two the node
+  still appears in Plasma's output list, and `node.virtual` is the one that hides it there. Being
+  invisible and not being the default were always separate things and only the second was wanted -
+  a device the user cannot select is not a device, and the phone then has to be selected with
+  `pactl`, which is not a feature anyone finds.
 - `PulseEngine` is **deferred**, with the user's agreement. `libpulse-simple` was rejected outright:
   it plays to and records from devices that already exist and cannot create a virtual one. A real
   fallback needs async `libpulse` and `pa_context_load_module("module-null-sink")`, and no machine
@@ -214,7 +220,9 @@ wedging. Confirm a deliberately wrong certificate is refused.
   and RTP L16 is big-endian, so the name in PROTOCOL.md promised the opposite of what RFC 3551 says.
   It is renamed `l16` there and marked reserved rather than left as a trap for a second implementer.
 - Gaps are concealed with Opus PLC, up to 5 frames; past that the buffer is rebuilt instead. A
-  receiver that gets no RTP for 5 seconds tears the session down, as PROTOCOL.md requires.
+  receiver that gets no RTP for 5 seconds tears the session down. PROTOCOL.md has since made that
+  rule `dtls-udp` only - on `tls-tcp` a quiet sender is not a dead one - and the code still applies
+  it to both transports.
 - The send pump runs on the daemon's main thread at the negotiated frame duration, on a
   `Qt::PreciseTimer`. Encoding 100 frames a second there is cheap but it is still the event loop;
   if Phase 4's measurements show scheduling jitter from it, that is the first thing to move.
@@ -426,7 +434,7 @@ fork, and [ANDROID_GUIDELINES.md](ANDROID_GUIDELINES.md) is what that fork needs
 restating PROTOCOL.md.
 
 `plugins/audiostream/interop/thirdparty-peer.py` is that second implementation, written from
-PROTOCOL.md and sharing no code with the plugin. It pairs as an ordinary KDE Connect device, speaks
+PROTOCOL.md and sharing no code with the plugin. It pairs as an ordinary Conduit device, speaks
 the control plane, and hands the media to `ffmpeg` in both directions. Both work: ffmpeg plays what
 the desktop sends, and the desktop plays what ffmpeg's `libopus` produces, with nothing lost or
 concealed either way. Numbers in [MEASUREMENTS.md](MEASUREMENTS.md).

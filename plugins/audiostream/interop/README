@@ -1,7 +1,7 @@
 A second implementation of docs/audiostream/PROTOCOL.md, written from the document rather than from
 the C++, to find out what the document forgot to say.
 
-thirdparty-peer.py is a KDE Connect device: it announces itself, takes the TLS client role the
+thirdparty-peer.py is a Conduit device: it announces itself, takes the TLS client role the
 desktop expects, pairs, and then speaks the audiostream control plane. It never decodes a frame
 itself. What it receives goes to ffmpeg as plain RTP over a local UDP port and an SDP it writes;
 what it sends comes from ffmpeg the same way. So the thing under test is the wire format, and the
@@ -17,7 +17,7 @@ that port is taken, so pass a free --tcp-port; the desktop reads the port out of
 Pair it once. It needs someone to accept on the desktop, exactly as a phone would:
 
     python3 thirdparty-peer.py --host <desktop ip> --output /tmp/interop.wav
-    # then, on the desktop: kdeconnect-cli --pair -d <the id it printed>, or accept the notification
+    # then, on the desktop: conduit-cli --pair -d <the id it printed>, or accept the notification
 
 After that the desktop's certificate is pinned in --state-dir and the peer runs unattended. To hear
 what the desktop sends:

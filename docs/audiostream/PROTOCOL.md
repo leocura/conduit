@@ -1,6 +1,6 @@
 # audiostream wire protocol v1
 
-Bidirectional low-latency audio between a KDE Connect desktop and a paired device.
+Bidirectional low-latency audio between a Conduit desktop and a paired device.
 
 This document is the contract. The desktop plugin in `plugins/audiostream/` is the reference
 implementation; the Android/iOS clients are consumers of this spec, not of our C++ types. Anything
@@ -18,14 +18,14 @@ transport, into a dedicated app. We do better on three axes and deliberately wor
    direction is a *virtual source*, so phone audio appears as a normal microphone to every desktop
    app with no per-app support.
 3. **Authenticated by the existing pairing.** The media socket is DTLS, mutually authenticated
-   against the certificates already pinned by KDE Connect pairing. No new trust decision is ever
+   against the certificates already pinned by Conduit pairing. No new trust decision is ever
    presented to the user, and there is no unauthenticated port.
 
 ## Two planes
 
 | Plane | Transport | Carries |
 |---|---|---|
-| Control | Existing KDE Connect TLS control socket, JSON `NetworkPacket` | capability advertisement, session offer/answer, mid-session updates, statistics, teardown |
+| Control | Existing Conduit TLS control socket, JSON `NetworkPacket` | capability advertisement, session offer/answer, mid-session updates, statistics, teardown |
 | Media | Dedicated DTLS-over-UDP socket (fallback: TLS-over-TCP) | RTP-framed Opus |
 
 The control plane is reliable and already encrypted, so it carries everything that must not be
@@ -53,8 +53,8 @@ Sent unsolicited from `connected()`, by both sides. Presence of this packet *is*
 handshake; a peer that never sends it does not support audiostream.
 
 **A peer that receives `capabilities` answers with its own, once per connection.** The unsolicited
-one can go out before the other side has registered a plugin for the packet type, and KDE Connect
-drops a packet nobody claims silently - no error, no retry, and the feature is then simply absent on
+one can go out before the other side has registered a plugin for the packet type, and the inherited
+`Device` dispatch drops a packet nobody claims silently - no error, no retry, and the feature is then simply absent on
 one side of an otherwise healthy link. Answering heals that whichever side lost it, and the "once"
 is what stops the two ends echoing each other forever. This was not a theoretical race: it happened
 on one run in a few of two daemons starting together.
@@ -77,7 +77,7 @@ uncompressed fallback and nothing implements it; a peer must not offer it. It wa
 `pcm_s16le` here until it became clear that RTP L16 (RFC 3551, payload types 10 and 11) is
 **big**-endian, so the old name promised the wrong byte order to anyone who implemented from it.
 
-`protocol` is this document's version and is independent of the KDE Connect protocol version
+`protocol` is this document's version and is independent of the device protocol version
 (currently 8), which we do not touch. A peer advertising a higher `protocol` must still be
 negotiable at the lower of the two.
 
@@ -100,7 +100,7 @@ Sent on `kdeconnect.audiostream.request` by whichever side initiates. Either sid
   "channels": 2,
   "frameMs": 10,
   "transport": "dtls-udp",
-  "port": 1740,
+  "port": 8828,
   "certFingerprint": "sha256:3A:7B:...",
   "latencyProfile": "low",
   "fec": true,
@@ -117,7 +117,7 @@ Sent on `kdeconnect.audiostream.request` by whichever side initiates. Either sid
   2.5 ms an integer field cannot express. Anything else is refused `unsupported-codec`. It is a
   closed set rather than a range because the value sizes buffers on the receiving side before
   anything has had a chance to reject it.
-- `certFingerprint` is the SHA-256 of the offerer's KDE Connect certificate. It is redundant with
+- `certFingerprint` is the SHA-256 of the offerer's device certificate. It is redundant with
   what the receiver already has pinned from pairing, and that is the point: the receiver **must**
   compare it and abort on mismatch. It costs nothing and closes a whole class of confusion attack.
 - `latencyProfile` is advisory; it sets the jitter buffer target, not the wire format.
@@ -140,7 +140,7 @@ Simultaneous offers in opposite directions are two independent sessions, not a c
   "channels": 2,
   "frameMs": 10,
   "transport": "dtls-udp",
-  "port": 1741,
+  "port": 8829,
   "certFingerprint": "sha256:9E:04:...",
   "reason": ""
 }
@@ -295,7 +295,7 @@ Over TCP the same RTP packets are length-prefixed with a 16-bit big-endian lengt
 
 ### Security
 
-DTLS 1.2 or better, via Qt's `QDtls`. Both sides present their existing KDE Connect certificate and
+DTLS 1.2 or better, via Qt's `QDtls`. Both sides present their existing device certificate and
 **must** verify the peer's against the fingerprint pinned at pairing time. A peer certificate that
 does not match the paired device's is a hard failure - not a prompt, not a warning. Verification is
 done twice over: the pinned certificate is the only accepted CA, and the certificate the handshake
@@ -385,6 +385,6 @@ Discarding or duplicating whole frames as a drift strategy is not acceptable - i
 - Video, or any A/V sync. This is an audio link.
 - Multi-device fan-out (one desktop to several speakers). The protocol does not forbid it; the
   implementation does not attempt it.
-- Internet/relay operation. LAN only, same as the rest of KDE Connect.
+- Internet/relay operation. LAN only, same as the rest of Conduit.
 - Replacing `systemvolume` or `mpriscontrol`. This plugin moves samples; those plugins keep owning
   volume and transport control.

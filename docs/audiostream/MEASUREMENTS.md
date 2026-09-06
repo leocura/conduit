@@ -9,7 +9,7 @@ These are the regression baseline.
 ## The machine
 
 One host, `Linux 7.0.10 cachyos-rt-bore`, PipeWire 1.6.6, `pipewire-pulse`, no PulseAudio daemon.
-Two build-tree `kdeconnectd` instances on separate D-Bus session buses and separate config
+Two build-tree `conduitd` instances on separate D-Bus session buses and separate config
 directories, paired with each other, talking over the LAN interface (192.168.15.6) rather than
 loopback. Opus 160 kbps, 48 kHz stereo, `dtls-udp`, unless a row says otherwise.
 
@@ -159,7 +159,7 @@ Same link, `start`/`stop` over D-Bus with 0.4 s per cycle.
 | | |
 |---|---|
 | Sessions offered and negotiated | **101**, none refused |
-| PipeWire nodes named `kdeconnect_*` after the cycles | **0** |
+| PipeWire nodes named `conduit_*` after the cycles | **0** |
 | Nodes while one session runs | 2, the sender's sink and the receiver's source |
 | Nodes after `SIGKILL` of both daemons mid-session | **0** |
 
@@ -182,7 +182,7 @@ the sound server going away, and that is the row above.
 ## Interoperability
 
 `plugins/audiostream/interop/thirdparty-peer.py`, a second implementation written from PROTOCOL.md,
-against one build-tree daemon over the same veth link. The peer pairs as an ordinary KDE Connect
+against one build-tree daemon over the same veth link. The peer pairs as an ordinary Conduit
 device and hands the media to `ffmpeg`, which does the RTP depayloading and the Opus coding with no
 help from our code. Transport `tls-tcp`, `low` profile, 40 s per direction.
 

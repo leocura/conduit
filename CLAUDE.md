@@ -245,6 +245,11 @@ to see what the engine is doing.
   phone without them asking. The engine sets `node.dont-fallback`, `node.ignore-default` and a low
   `priority.session` to stop that. Check `pactl get-default-sink` before and after any change to
   the node properties.
+- **`node.virtual` is not one of them and must not be added.** It reads like it belongs with the
+  three above and does something else entirely: it removes the node from Plasma's output list, so
+  the phone cannot be selected as an output at all and audio has to be moved onto it with `pactl`.
+  Measured with null sinks carrying one property each - a node with `dont-fallback` or
+  `ignore-default` is still listed, one with `node.virtual` is not.
 - Those three properties stop the *automatic* choice only, and an explicit one outranks them.
   Selecting our sink once in the sound settings writes
   `default.configured.audio.sink=conduit_<device>_sink` into
