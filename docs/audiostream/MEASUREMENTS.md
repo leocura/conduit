@@ -208,7 +208,7 @@ day on it in Kotlin.
 
 ## Against the Android client
 
-The phone half, from `~/Development/audiostream-android/kdeconnect-android` on branch `audiostream`.
+The phone half, from `~/conduit/android` on branch `audiostream`.
 A POCO X6 5G on Android 13 over ordinary Wi-Fi, `tls-tcp`, `low` profile, desktop sending. These are
 the client's numbers, read off the desktop's `stats` and the phone's log; the detail behind them is
 in that tree's `CLAUDE.md`, and none of it is reproducible from this repository alone.

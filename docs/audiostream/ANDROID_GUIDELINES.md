@@ -4,7 +4,7 @@ Guidance for building the phone half of `audiostream` in a `kdeconnect-android` 
 side is done through Phase 6; this is Phase 7's client, and it is **not built in this repo**.
 
 **That client now exists and plays audio.** It is at
-`~/Development/audiostream-android/kdeconnect-android`, branch `audiostream`, and its receive path -
+`~/conduit/android`, branch `audiostream`, and its receive path -
 control plane, media socket, Opus decode, jitter buffer, concealment, FEC and drift - is written and
 accepted by ear. That tree's `CLAUDE.md` is authoritative about the client and carries the traps
 worth an afternoon each; this document stays what it was, the desktop-side view a client author
@@ -19,7 +19,7 @@ decisions are transferable rather than PipeWire-specific.
 **Two kinds of statement, and they are not equally reliable.** Everything about the wire and about
 desktop behaviour was read out of `plugins/audiostream/` and is authoritative. Statements about the
 Android tree were checked against a clone at `23b3b845` and are recorded with the fork's own
-`CLAUDE.md`, at `~/Development/audiostream-android/kdeconnect-android/CLAUDE.md`, which is the
+`CLAUDE.md`, at `~/conduit/android/CLAUDE.md`, which is the
 detailed version. What remains genuinely unsettled is in "Open questions" at the end, and it is now
 short: the rest needs a device, not a document.
 
@@ -264,29 +264,16 @@ cost time once already:
 
 ## Build order
 
-Each step ends somewhere you can tell whether it works, which is the same reason `PLAN.md` is
-shaped the way it is.
+**The milestones and their status are in [PLAN.md](PLAN.md) under "Phone milestones", and only
+there.** This section used to carry its own copy, which is the thing that drifts: two lists, one of
+them stale, and nothing to say which. What belongs here is the advice.
 
-1. **Control plane only. Done.** Advertise capabilities, answer offers, `bye`. Offer `port: 0` and
-   accept it. You have negotiated a session with the desktop and the desktop's UI shows it. No audio
-   code.
-2. **Media socket, no decoding. Done.** `tls-tcp`, RFC 4571 deframing, RTP unpack, count packets and
-   report `stats`. The desktop's rate control is now closing a loop through your client. Log the
-   sequence numbers and confirm they are contiguous before trusting anything downstream.
-3. **Decode and play. Done.** libopus plus `AudioTrack`, fixed buffer, no adaptation. Allowed to
-   sound rough. This is the first point at which you hear the desktop.
-4. **Jitter buffer, PLC, FEC, drift. Done**, on a quiet link and by ear. The deliberate screen-off
-   soak has still not been run, and it is the only way the Wi-Fi power save and Doze behaviour show
-   up properly - soak it on silence rather than a tone, since DTX is off and nothing worth measuring
-   depends on amplitude.
-5. **Recover automatically, before the send path.** A phone on Wi-Fi drops; the stream has to come
-   back without anyone starting a session by hand. This is the step the client is on, and half of it
-   is desktop work - see "The phone" in [PLAN.md](PLAN.md).
-6. **Send path.** `AudioPlaybackCapture` or the mic, with the consent and foreground-service-type
-   consequences that brings.
-
-Steps 1 and 2 can be checked against `interop/thirdparty-peer.py` on a laptop before a phone is
-involved at all, which is faster than a Gradle cycle per iteration.
+Each step ends somewhere you can tell whether it works, which is the same reason the desktop's
+phases are shaped that way. Steps 1 and 2 can be checked against `interop/thirdparty-peer.py` on a
+laptop before a phone is involved at all, which is faster than a Gradle cycle per iteration. Soak
+step 4 on silence rather than on a tone: DTX is off, so Opus sends the same 100 packets/s either way
+and buffer depth, drift, underruns and concealment are all independent of amplitude - a tone only
+makes the soak unbearable for whoever is near the phone.
 
 `minSdk` came out at 26 rather than the fork's 23, declared through `Plugin.minSdk` as this document
 suggested, because `PERFORMANCE_MODE_LOW_LATENCY` is API 26 and latency is the point. No version

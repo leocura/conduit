@@ -1,6 +1,10 @@
 # audiostream implementation plan
 
-Wire format is fixed in [PROTOCOL.md](PROTOCOL.md). This is the build order.
+Wire format is fixed in [PROTOCOL.md](PROTOCOL.md). This is the build order, **for both halves of
+the feature**: the desktop phases below and the phone milestones after them. The client lives in
+another repository and this file is still where its scope is decided, because a scope split across
+two trees is a scope that drifts - which it did, until this file claimed the phone did not exist
+while it was playing audio.
 
 Phases are ordered so that **every phase ends at something you can run and hear or measure**. No
 phase is "write the classes for the next phase". Each has explicit exit criteria; a phase is done
@@ -433,7 +437,7 @@ is far cheaper to learn that here than in Kotlin.
 **Done means the spec is proven by a second implementation, which is all this phase can mean here.**
 The Android client is not this repo's work - it lives in a `kdeconnect-android` fork, and
 [ANDROID_GUIDELINES.md](ANDROID_GUIDELINES.md) is what that fork needs to know without restating
-PROTOCOL.md - but it is now written and it plays audio. See "The phone" below.
+PROTOCOL.md - but it is now written and it plays audio. See "Phone milestones" below.
 
 `plugins/audiostream/interop/thirdparty-peer.py` is that second implementation, written from
 PROTOCOL.md and sharing no code with the plugin. It pairs as an ordinary Conduit device, speaks
@@ -464,13 +468,27 @@ boundaries explicit.
 
 ---
 
-## The phone
+## Phone milestones
 
-The client exists, it is not in this repository, and it plays audio. It lives at
-`~/Development/audiostream-android/kdeconnect-android` on the `audiostream` branch, forked from
-`kdeconnect-android` with **no `origin`** - nothing has been pushed anywhere and nothing should be,
-its `upstream` being KDE's. Its own `CLAUDE.md` is authoritative for anything about that tree; what
-follows is only what the desktop half has to know.
+The client is not in this repository - it is at `~/conduit/android` on the `audiostream` branch,
+forked from `kdeconnect-android` with **no `origin`**, its `upstream` being KDE's - but **its scope
+and status live here**, in one list with the desktop's, because that is the pair that drifted. That
+tree's `CLAUDE.md` owns everything else about it: the build, the device, and the implementation
+traps that belong next to the code. It carries the same list as notes on how each step went; if the
+two ever disagree about *what is done*, this file is the one to believe.
+
+| # | Milestone | State |
+|---|---|---|
+| 1 | Control plane only, `port: 0`, no audio code | **Done.** Capabilities read back, offer answered, session negotiated, `bye` both ways |
+| 2 | Media socket, no decoding: `tls-tcp`, RFC 4571, RTP unpack, `stats` | **Done.** 5984 packets over 73 s, 0 lost, 0 late, a steady 100/s |
+| 3 | Decode and play: libopus plus `AudioTrack`, fixed buffer | **Done.** First audible desktop audio, on the low-latency fast path |
+| 4 | Jitter buffer, PLC, FEC, drift | **Done** on a quiet link and by ear. The deliberate screen-off soak has never been run |
+| 5 | **Recover automatically after a link drop** | **Next**, and half of it is desktop work - see below |
+| 6 | Send path: `AudioPlaybackCapture` or the mic | Not started |
+
+Milestone 5 is deliberately ahead of the send path: the target is a phone on Wi-Fi, so a link that
+drops is normal operation rather than a fault, and a stream that does not come back by itself is not
+a feature anyone can use.
 
 **What works today:** the phone pairs, negotiates, receives RTP over `tls-tcp`, decodes Opus through
 a vendored libopus, and plays through `AudioTrack` on the low-latency fast path with a jitter
@@ -478,7 +496,7 @@ buffer, concealment, FEC and drift correction. Judged by ear and accepted. The n
 the first drift figure this project has that comes from two genuinely different clocks, are in
 [MEASUREMENTS.md](MEASUREMENTS.md).
 
-**Two things the client is waiting on from this side.** Neither is phone work and neither is done:
+**Two things milestone 5 needs from this side.** Neither is phone work and neither is done:
 
 - **The desktop has to re-offer a session it still wants.** A phone on Wi-Fi drops; that is normal
   operation, not a fault. Today a dropped control link unloads the plugin, the phone's `onDestroy`
@@ -522,5 +540,5 @@ spec. There is audio on a phone today, which there was not when this plan was wr
 `low` budget has still only been measured desktop to desktop, the stream does not come back by
 itself after the Wi-Fi drops that a phone does constantly, and the phone cannot be chosen as an
 output before a session is already running. Read a fully ticked plan as "this repo finished the
-phases it set itself", not as "the feature shipped" - the two desktop-side items under "The phone"
+phases it set itself", not as "the feature shipped" - the two desktop-side items under "Phone milestones"
 are v1 work by this definition, and neither has a phase.
