@@ -3,7 +3,7 @@
 # SPDX-FileCopyrightText: 2026 leocura <leonardodearaujoaugusto@gmail.com>
 #
 # SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-"""A second implementation of docs/audiostream/PROTOCOL.md, written from the document.
+"""A second implementation of the repository root's docs/PROTOCOL.md, written from the document.
 
 It exists to find out what the spec forgot to say. It shares no code with the plugin and does not
 decode a single Opus frame itself: the media it receives goes to ffmpeg as plain RTP, and the media

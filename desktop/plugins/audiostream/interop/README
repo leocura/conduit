@@ -1,4 +1,4 @@
-A second implementation of docs/audiostream/PROTOCOL.md, written from the document rather than from
+A second implementation of the repository root's docs/PROTOCOL.md, written from the document rather than from
 the C++, to find out what the document forgot to say.
 
 thirdparty-peer.py is a Conduit device: it announces itself, takes the TLS client role the
@@ -40,5 +40,5 @@ OpenSSL's stack rather than Qt's. It cannot check the RTP, because s_client does
 datagram boundaries on the way to stdout - which is why the RTP conformance is proven on the TCP
 path, where RFC 4571 makes the boundaries explicit.
 
-Findings from running this are recorded in docs/audiostream/PROTOCOL.md, not here. A note here that
+Findings from running this are recorded in the repository root's docs/PROTOCOL.md, not here. A note here that
 contradicts the spec would be exactly the kind of drift this peer exists to catch.

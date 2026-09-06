@@ -1,11 +1,11 @@
 Low-latency bidirectional audio between this desktop and the paired device.
 
-The wire format is specified in docs/audiostream/PROTOCOL.md; the build order is in
-docs/audiostream/PLAN.md. Both packet types are listed in both capability arrays because either
+The wire format is specified in the repository root's docs/PROTOCOL.md, and the status of both
+halves in docs/ROADMAP.md. Both packet types are listed in both capability arrays because either
 side may offer a session, so both sides send and receive both types.
 
-A session creates one PipeWire node: a virtual sink named "KDE Connect: <device>" when we send, a
-virtual source named "KDE Connect: <device> (mic)" when we receive. The node lives exactly as long
+A session creates one PipeWire node: a virtual sink named "Conduit: <device>" when we send, a
+virtual source named "Conduit: <device> (mic)" when we receive. The node lives exactly as long
 as the session.
 
 codec/ holds the Opus wrapper, the RFC 3550 / RFC 4571 packing, the jitter buffer, the drift
