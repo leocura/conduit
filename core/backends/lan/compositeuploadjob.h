@@ -66,8 +66,8 @@ private:
     quint64 m_prevElapsedTime;
     bool m_updatePacketPending;
 
-    const static quint16 MIN_PORT = 1739;
-    const static quint16 MAX_PORT = 1764;
+    const static quint16 MIN_PORT = 8828;
+    const static quint16 MAX_PORT = 8853;
 
 private Q_SLOTS:
     void newConnection();

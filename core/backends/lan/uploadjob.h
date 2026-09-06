@@ -34,8 +34,8 @@ private:
     qint64 bytesUploading;
     qint64 bytesUploaded;
 
-    const static quint16 MIN_PORT = 1739;
-    const static quint16 MAX_PORT = 1764;
+    const static quint16 MIN_PORT = 8828;
+    const static quint16 MAX_PORT = 8853;
 
 private Q_SLOTS:
     void uploadNextPacket();

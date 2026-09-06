@@ -194,8 +194,8 @@ wedging. Confirm a deliberately wrong certificate is refused.
   offerer the DTLS client, which reads more naturally for UDP but needs the opposite rule for TCP,
   where the offer's `port` is by definition a listening one. One rule that holds everywhere beats
   two that each look right in isolation.
-- The **ufw rule needed no change**. This phase asked to extend it; `data/kdeconnect.ufw` already
-  opens `1714:1764` on *both* protocols, so media ports are taken from 1739-1764 and there is
+- The **ufw rule needed no change**. This phase asked to extend it; `data/conduit.ufw` already
+  opens `8805:8853` on *both* protocols, so media ports are taken from 8828-8853 and there is
   nothing to install. Adding a second rule would have been the duplicate mechanism that item was
   warning against.
 - **No DTLS cookie exchange.** We know the peer's address from the device link before the first

@@ -11,6 +11,9 @@ It only ever answers offers. Which end sends the audio is the offerer's `directi
 "to-peer" or "from-peer" on the desktop exercises both media directions without a second code path
 here.
 
+It listens on Conduit's own port, 8805, and announces there too. On the same machine as the daemon
+that port is taken, so pass a free --tcp-port; the desktop reads the port out of the announcement.
+
 Pair it once. It needs someone to accept on the desktop, exactly as a phone would:
 
     python3 thirdparty-peer.py --host <desktop ip> --output /tmp/interop.wav

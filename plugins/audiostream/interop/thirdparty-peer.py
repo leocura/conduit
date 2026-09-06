@@ -39,7 +39,7 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
-KDECONNECT_PORT = 1716
+CONDUIT_PORT = 8805
 PROTOCOL_VERSION = 8
 AUDIOSTREAM_PROTOCOL = 1
 PACKET_AUDIOSTREAM = "kdeconnect.audiostream"
@@ -173,7 +173,7 @@ def announce(device_id, name, tcp_port, broadcast):
     }
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
-    sock.sendto(json.dumps(packet).encode() + b"\n", (broadcast, KDECONNECT_PORT))
+    sock.sendto(json.dumps(packet).encode() + b"\n", (broadcast, CONDUIT_PORT))
     sock.close()
 
 
@@ -572,7 +572,7 @@ def main():
     parser.add_argument("--name", default="interop peer")
     parser.add_argument("--host", required=True, help="address of the desktop, for the media socket")
     parser.add_argument("--broadcast", default="255.255.255.255")
-    parser.add_argument("--tcp-port", type=int, default=1716)
+    parser.add_argument("--tcp-port", type=int, default=CONDUIT_PORT)
     parser.add_argument("--rtp-port", type=int, default=5004, help="local UDP port shared with ffmpeg")
     parser.add_argument("--sdp-path", default="/tmp/audiostream-interop.sdp")
     parser.add_argument("--output", help="what ffmpeg writes the received audio to")

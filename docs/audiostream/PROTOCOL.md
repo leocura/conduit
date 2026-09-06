@@ -261,6 +261,11 @@ Media ports are taken from **8828-8853**, the top of the range the Conduit ufw r
 is the reason the range was not chosen freely. The first free port in it is taken; an implementation
 that finds none refuses the offer with `no-transport`.
 
+The core payload channel (`UploadJob`, `CompositeUploadJob`) searches the same 8828-8853 on TCP, as
+it did upstream where payload and media shared 1739-1764. That is not an oversight: both ends search
+for a free port, so a file transfer running during a session simply pushes the other's bind one port
+along, and one documented range beats two that a firewall rule has to track separately.
+
 The range is Conduit's own, not KDE Connect's 1714-1764: discovery is `_conduit._udp` on port 8805,
 so a Conduit peer is invisible to stock KDE Connect and cannot collide with it on a shared machine.
 The **packet type names keep the `kdeconnect.` prefix** - they are the dialect the Android client
