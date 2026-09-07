@@ -36,6 +36,19 @@ JOBS=${CONDUIT_JOBS:-$(jobs_for_memory)}
 
 say() { printf '\n== %s\n' "$*"; }
 
+# cmake's own "no CMAKE_CXX_COMPILER" error is several screens below a missing-tool
+# problem; say it once, up front, in the terms this script's own env vars use.
+check_deps() {
+    local missing=()
+    for tool in cmake ninja; do
+        command -v "$tool" >/dev/null || missing+=("$tool")
+    done
+    if [ "${#missing[@]}" -ne 0 ]; then
+        printf 'missing required tool(s): %s\n' "${missing[*]}" >&2
+        exit 1
+    fi
+}
+
 daemon_running() { pgrep -x conduitd >/dev/null; }
 
 stop_daemon() {
@@ -106,14 +119,20 @@ reload_dbus() {
 }
 
 do_install() {
+    check_deps
+
     say "configuring (prefix $PREFIX)"
     # KDE_INSTALL_USE_QT_SYS_PATHS=OFF: ECM turns it on when the prefix matches Qt's
     #   own and then caches it, which sends plugins to /usr and fails on permissions.
     # KDE_INSTALL_AUTOSTARTDIR: the default lands in $PREFIX/etc/xdg/autostart, which
     #   no session reads, so the daemon would never start at login.
+    # Default build type is Release, not the Debug used for development in CLAUDE.md's
+    # own build command: this script is how a build ends up running day to day, and an
+    # unoptimized daemon on the realtime audio path is not what "installed" should mean.
+    # BUILD_TESTING is off for the same reason - a package has no use for test binaries.
     cmake -B "$BUILD" -S "$ROOT" -G Ninja \
-        -DCMAKE_BUILD_TYPE="${CONDUIT_BUILD_TYPE:-Debug}" \
-        -DBUILD_TESTING=ON \
+        -DCMAKE_BUILD_TYPE="${CONDUIT_BUILD_TYPE:-Release}" \
+        -DBUILD_TESTING="${CONDUIT_BUILD_TESTING:-OFF}" \
         -DCMAKE_INSTALL_PREFIX="$PREFIX" \
         -DKDE_INSTALL_USE_QT_SYS_PATHS=OFF \
         -DKDE_INSTALL_AUTOSTARTDIR="$AUTOSTART" >/dev/null
@@ -224,10 +243,11 @@ usage: install.sh [command]
   status                      what is installed and whether it is working
 
 environment:
-  CONDUIT_PREFIX      install prefix (default ~/.local)
-  CONDUIT_BUILD       build directory (default ./build)
-  CONDUIT_JOBS        parallel jobs (default: bounded by RAM, ~1 per 3 GB)
-  CONDUIT_BUILD_TYPE  cmake build type (default Debug)
+  CONDUIT_PREFIX        install prefix (default ~/.local)
+  CONDUIT_BUILD         build directory (default ./build)
+  CONDUIT_JOBS          parallel jobs (default: bounded by RAM, ~1 per 3 GB)
+  CONDUIT_BUILD_TYPE    cmake build type (default Release; use Debug for development)
+  CONDUIT_BUILD_TESTING build test binaries too (default OFF)
 USAGE
     ;;
 esac

@@ -11,6 +11,16 @@ import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes.CHECKCAST
 import org.objectweb.asm.Opcodes.INVOKESTATIC
+import java.util.Properties
+
+// Generated locally with keytool, never committed: see keystore.properties (gitignored).
+// Its absence must not break a debug build for someone who clones the repo without it.
+val keystorePropertiesFile = file("keystore.properties")
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.exists()) {
+        load(keystorePropertiesFile.inputStream())
+    }
+}
 
 buildscript {
     dependencies {
@@ -101,6 +111,14 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        if (keystorePropertiesFile.exists()) {
+            create("release") {
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
     }
     buildTypes {
         getByName("debug") {
@@ -111,8 +129,14 @@ android {
             versionNameSuffix = "-debug"
         }
         getByName("release") {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // Confirmed crash-loop on a Galaxy A22 (SM-A225M/DSN) with these on, gone with them off -
+            // R8 is stripping something no debug build ever exercises (installDebug never minifies).
+            // See CLAUDE.md's Android section: the specific class isn't isolated yet.
+            isMinifyEnabled = false
+            isShrinkResources = false
+            if (keystorePropertiesFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     lint {

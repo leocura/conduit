@@ -181,6 +181,12 @@ PipeWire, no PulseAudio daemon (`pactl` talks to pipewire-pulse). `pw-play`, `pw
   about the APK, signing or the debug id.
 - `OPUS_DRED` and `OPUS_OSCE` are forced off - tens of megabytes of neural weights, and the
   concealment this needs is classic PLC and inband FEC. `ANDROID_STL=none`; nothing here is C++.
+- **`assembleRelease` had never been installed on a device before packaging work started** - every
+  prior install was `installDebug`, which never minifies. The first real release install crash-
+  looped immediately on a Galaxy A22 (SM-A225M/DSN); `isMinifyEnabled false` fixed it, R8 shrinking
+  something reflection needs. `proguard-rules.pro`'s two existing `-keep` rules (sshd/mina,
+  android-smsmms) are the same failure mode found the hard way twice already. The specific class
+  this time is not isolated - minification is off in the `release` buildType until it is.
 - Tests are JVM-side (JUnit, MockK, Robolectric, JSONassert). No ktlint/spotless/detekt - match the
   file you are editing.
 
