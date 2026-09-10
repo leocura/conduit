@@ -34,6 +34,7 @@ private:
     QSharedPointer<MultiplexChannel> mSocket;
 
     void closeConnection();
+    void abort();
 
 private Q_SLOTS:
     void writeSome();

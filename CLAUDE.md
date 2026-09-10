@@ -67,6 +67,7 @@ QT_PLUGIN_PATH=$PWD/desktop/build/bin ./desktop/build/bin/conduitd
 | `The name is not activatable` | the daemon is not running. Not a D-Bus registration problem |
 | Stale binaries | a renamed CMake target does not delete what the old name built. Delete old `build/bin/*` by hand |
 | `appstreamtest` | validates `build/install_manifest.txt`, not the source tree. Fix `data/*.metainfo.xml`, reinstall, then re-run |
+| `TestDaemon` under `QTEST_GUILESS_MAIN` | brings up every plugin on a loopback link, and `VirtualMonitorPlugin::connected()` dereferences a `QScreen` a guiless test does not have. Segfaults before the first test line, in a backtrace naming neither. If you only need a `Device`, construct `TestDevice` directly |
 
 ### Installing (the UI needs it)
 

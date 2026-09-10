@@ -38,6 +38,8 @@ import java.time.ZoneId
 import java.util.Date
 import java.util.Formatter
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocket
@@ -127,6 +129,9 @@ object SslHelper {
                 putString("certificate", Base64.encodeToString(certificateBytes, 0))
             }
 
+            // Every cached context was built around the certificate we just replaced.
+            invalidateSslContexts()
+
             setLocale(initialLocale, context)
         }
     }
@@ -139,8 +144,42 @@ object SslHelper {
         resources.updateConfiguration(config, resources.displayMetrics)
     }
 
-    private fun getSslContextForDevice(context: Context, deviceId: String, isDeviceTrusted: Boolean): SSLContext {
-        // TODO: This method is called for each payload that is sent. Cache the result.
+    /**
+     * Trust state is part of the key, not a detail of it. A trusted context pins the peer's
+     * certificate; an untrusted one uses [trustAllCerts]. Keyed on device id alone, a device that
+     * has since been paired would be handed the context that trusts anything, and the pinning
+     * PROTOCOL.md relies on would be gone with nothing to show for it.
+     *
+     * The generation covers our own certificate: regenerating it makes every context stale, and
+     * there is no per-device event to hang that invalidation on.
+     */
+    private data class SslContextKey(val deviceId: String, val isDeviceTrusted: Boolean, val generation: Int)
+
+    private val sslContexts = ConcurrentHashMap<SslContextKey, SSLContext>()
+    private val certificateGeneration = AtomicInteger(0)
+
+    /**
+     * Called when a device is paired or unpaired, and when our own certificate is replaced. An
+     * in-memory cache gets process restart for free, so nothing else has to be reached.
+     */
+    fun invalidateSslContexts(deviceId: String? = null) {
+        if (deviceId == null) {
+            certificateGeneration.incrementAndGet()
+            sslContexts.clear()
+        } else {
+            sslContexts.keys.removeAll { it.deviceId == deviceId }
+        }
+    }
+
+    // internal, not private, so the cache can be tested without opening a socket.
+    internal fun getSslContextForDevice(context: Context, deviceId: String, isDeviceTrusted: Boolean): SSLContext {
+        val key = SslContextKey(deviceId, isDeviceTrusted, certificateGeneration.get())
+        // computeIfAbsent is atomic per key, so concurrent senders share one construction instead of
+        // each building a keystore and the last one winning.
+        return sslContexts.computeIfAbsent(key) { buildSslContextForDevice(context, deviceId, isDeviceTrusted) }
+    }
+
+    private fun buildSslContextForDevice(context: Context, deviceId: String, isDeviceTrusted: Boolean): SSLContext {
         val privateKey = getPrivateKey(context)
 
         // Setup keystore

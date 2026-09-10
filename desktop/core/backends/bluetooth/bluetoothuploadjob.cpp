@@ -32,11 +32,27 @@ void BluetoothUploadJob::start()
 {
     if (!mData->open(QIODevice::ReadOnly)) {
         qCWarning(KDECONNECT_CORE) << "error when opening the input to upload";
-        return; // TODO: Handle error, clean up...
+        abort();
+        return;
     }
     connect(mSocket.data(), &MultiplexChannel::bytesWritten, this, &BluetoothUploadJob::writeSome);
     connect(mSocket.data(), &MultiplexChannel::aboutToClose, this, &BluetoothUploadJob::closeConnection);
     writeSome();
+}
+
+/**
+ * transferInfo() has already gone out in the packet, so the peer is waiting on this channel.
+ * Returning without closing it leaves that wait with nothing to end it, and leaves this job alive
+ * for the life of the process holding the channel open.
+ */
+void BluetoothUploadJob::abort()
+{
+    mData->close();
+    if (mSocket) {
+        // Nothing is connected to aboutToClose() on this path, so the teardown has to be done here.
+        mSocket->close();
+    }
+    deleteLater();
 }
 
 void BluetoothUploadJob::writeSome()
@@ -51,6 +67,13 @@ void BluetoothUploadJob::writeSome()
             errorOccurred = true;
             break;
         }
+    }
+
+    // A channel that stopped being writable with bytes still to send is the quiet version of the
+    // same failure: the loop above simply stops running and nothing would ever close anything.
+    if (!errorOccurred && !mData->atEnd() && !mSocket->isWritable()) {
+        qCWarning(KDECONNECT_CORE) << "bluetooth upload channel is no longer writable with" << mData->bytesAvailable() << "bytes left";
+        errorOccurred = true;
     }
 
     if (mData->atEnd() || errorOccurred) {

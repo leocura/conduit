@@ -40,12 +40,12 @@ void UploadJob::start()
     }
 
     if (!m_input->open(QIODevice::ReadOnly)) {
-        qCWarning(KDECONNECT_CORE) << "error when opening the input to upload";
-        return; // TODO: Handle error, clean up...
+        failLater(InputOpenFailed, i18n("Could not read the file to send"));
+        return;
     }
 
     if (!m_socket) {
-        qCWarning(KDECONNECT_CORE) << "you must call setSocket() before calling start()";
+        failLater(NoSocket, i18n("No connection to send the file over"));
         return;
     }
 
@@ -59,6 +59,38 @@ void UploadJob::start()
     uploadNextPacket();
 }
 
+/**
+ * Releases what the job owns and completes it on the next turn of the event loop. Callers connect to
+ * result() after start() returns, so a synchronous emitResult() from start() is a completion nobody
+ * hears - the same "job never finishes" the caller sees, one layer up.
+ */
+void UploadJob::failLater(int code, const QString &text)
+{
+    qCWarning(KDECONNECT_CORE) << "upload failed:" << text;
+
+    setError(code);
+    setErrorText(text);
+
+    if (m_input) {
+        m_input->close();
+    }
+    if (m_socket) {
+        disconnect(m_socket, &QSslSocket::encryptedBytesWritten, this, &UploadJob::encryptedBytesWritten);
+        m_socket->disconnectFromHost();
+    }
+
+    QMetaObject::invokeMethod(this, "emitDeferredResult", Qt::QueuedConnection);
+}
+
+void UploadJob::emitDeferredResult()
+{
+    if (m_finished) {
+        return;
+    }
+    m_finished = true;
+    emitResult();
+}
+
 void UploadJob::uploadNextPacket()
 {
     qint64 bytesAvailable = m_input->bytesAvailable();
@@ -66,9 +98,17 @@ void UploadJob::uploadNextPacket()
     if (bytesAvailable > 0) {
         qint64 bytesToSend = qMin(m_input->bytesAvailable(), (qint64)4096);
         bytesUploading = m_socket->write(m_input->read(bytesToSend));
+
+        if (bytesUploading < 0) {
+            // A write that failed mid-transfer used to close the input and reach aboutToClose(),
+            // which reported success. The bytes never left, so this is an error like any other.
+            disconnect(m_input.data(), &QIODevice::aboutToClose, this, &UploadJob::aboutToClose);
+            failLater(WriteFailed, i18n("Failed to send the file"));
+            return;
+        }
     }
 
-    if (bytesAvailable <= 0 || bytesUploading < 0) {
+    if (bytesAvailable <= 0) {
         m_input->close();
         disconnect(m_socket, &QSslSocket::encryptedBytesWritten, this, &UploadJob::encryptedBytesWritten);
     }
@@ -86,13 +126,17 @@ void UploadJob::encryptedBytesWritten(qint64 /*bytes*/)
 
 void UploadJob::aboutToClose()
 {
+    if (m_finished) {
+        return;
+    }
+    m_finished = true;
     m_socket->disconnectFromHost();
     emitResult();
 }
 
 void UploadJob::finishWithoutTransfer()
 {
-    emitResult();
+    emitDeferredResult();
 }
 
 bool UploadJob::stop()

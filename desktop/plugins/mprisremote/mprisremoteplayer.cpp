@@ -37,6 +37,7 @@ MprisRemotePlayer::MprisRemotePlayer(QString id, MprisRemotePlugin *plugin)
     , m_dbusConnection(QDBusConnection::connectToBus(QDBusConnection::SessionBus, m_dbusConnectionName))
 {
     connect(AlbumArtCache::instance(), &AlbumArtCache::albumArtFetched, this, &MprisRemotePlayer::albumArtFetched);
+    connect(AlbumArtCache::instance(), &AlbumArtCache::albumArtFailed, this, &MprisRemotePlayer::albumArtFailed);
     // Expose this player on the newly created connection. This allows multiple mpris services in the same Qt process
     new MprisRemotePlayerMediaPlayer2(this, plugin);
     new MprisRemotePlayerMediaPlayer2Player(this, plugin);
@@ -64,6 +65,7 @@ void MprisRemotePlayer::parseNetworkPacket(const NetworkPacket &np)
     int newLength = np.get<int>(QStringLiteral("length"), m_length);
     if (newAlbumArtUrl != m_albumArtUrl) {
         // album art changed
+        AlbumArtCache::forgetFailure(m_albumArtUrl);
         m_albumArtUrl = newAlbumArtUrl;
         auto url = AlbumArtCache::getAlbumArt(newAlbumArtUrl, (MprisRemotePlugin *)(parent()), identity());
         // if empty, will be populated once album art has been fetched
@@ -238,6 +240,16 @@ void MprisRemotePlayer::albumArtFetched(const QString &player, const QString &re
         return;
     }
     setLocalAlbumArtUrl(localPath);
+}
+
+void MprisRemotePlayer::albumArtFailed(const QString &player, const QString &remoteUrl)
+{
+    if (identity() != player || albumArtUrl() != remoteUrl) {
+        // doesn't concern us
+        return;
+    }
+    // Terminal: drop the placeholder rather than leaving the view waiting on a transfer that ended.
+    setLocalAlbumArtUrl(nullptr);
 }
 
 #include "moc_mprisremoteplayer.cpp"

@@ -6,6 +6,7 @@ import android.content.SharedPreferences
 import android.util.Base64
 import android.util.Log
 import androidx.core.content.edit
+import org.kde.kdeconnect.helpers.security.SslHelper
 import org.kde.kdeconnect.helpers.security.SslHelper.parseCertificate
 import java.security.cert.Certificate
 
@@ -20,6 +21,9 @@ object TrustedDevices {
     fun addTrustedDevice(context: Context, deviceId: String) {
         val preferences = context.getSharedPreferences("trusted_devices", MODE_PRIVATE)
         preferences.edit { putBoolean(deviceId, true) }
+        // Trust state is baked into a cached SSL context, so it has to go the moment trust changes
+        // or the next connection reuses the one that trusts anything.
+        SslHelper.invalidateSslContexts(deviceId)
     }
 
     fun removeTrustedDevice(context: Context, deviceId: String) {
@@ -27,7 +31,7 @@ object TrustedDevices {
         preferences.edit { remove(deviceId) }
         val deviceSettings = context.getSharedPreferences(deviceId, MODE_PRIVATE)
         deviceSettings.edit { clear() }
-
+        SslHelper.invalidateSslContexts(deviceId)
     }
 
     fun getAllTrustedDevices(context: Context): List<String> {
@@ -42,6 +46,7 @@ object TrustedDevices {
                 Log.d("KdeConnect", "Removing devices: $it")
                 preferences.edit { remove(it) }
             }
+        SslHelper.invalidateSslContexts()
     }
 
     /**

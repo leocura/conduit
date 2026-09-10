@@ -53,13 +53,17 @@ class MediaReceiver(
     @Volatile
     private var packetsLate = 0L
 
+    // Never reported on the wire - PROTOCOL.md's report has no field for it. It is here so a
+    // duplicate is subtracted from receptions exactly once and can still be logged.
+    @Volatile
+    private var packetsDuplicate = 0L
+
     @Volatile
     private var jitter = 0.0
 
-    private var baseSequence = -1
-    private var maxSequence = 0
-    private var cycles = 0L
+    private val sequence = RtpSequenceTracker()
     private var ssrc = -1L
+    private var haveTransit = false
     private var lastRtpTimestamp = 0L
     private var lastArrivalRtpUnits = 0L
 
@@ -172,39 +176,43 @@ class MediaReceiver(
         // reporting the whole sequence space as lost.
         if (ssrc != packet.ssrc) {
             ssrc = packet.ssrc
-            baseSequence = -1
+            sequence.reset()
+            haveTransit = false
         }
 
         val arrival = (System.nanoTime() - startedAt) * RTP_CLOCK_HZ / 1_000_000_000L
-        if (baseSequence < 0) {
-            baseSequence = packet.sequence
-            maxSequence = packet.sequence
-            cycles = 0
-        } else {
-            if (packet.sequence < maxSequence - REORDER_WINDOW) {
-                cycles += 1 shl 16
-                maxSequence = packet.sequence
-            } else if (packet.sequence > maxSequence) {
-                maxSequence = packet.sequence
-            } else if (packet.sequence < maxSequence) {
-                packetsLate++
-            }
+        val result = sequence.update(packet.sequence)
 
+        // Publish before the early returns: a discarded packet still moved the accounting, and a
+        // report that omits it is a report the sender rate-controls against.
+        packetsReceived = sequence.packetsReceived
+        packetsLate = sequence.packetsLate
+        packetsDuplicate = sequence.packetsDuplicate
+        expectedPackets = sequence.expectedPackets()
+
+        if (result == RtpSequenceTracker.Result.INVALID || result == RtpSequenceTracker.Result.DUPLICATE) {
+            return
+        }
+
+        if (haveTransit) {
             // RFC 3550 interarrival jitter, in RTP units, smoothed by 1/16 as the RFC specifies
             val transit = arrival - packet.timestamp
             val lastTransit = lastArrivalRtpUnits - lastRtpTimestamp
             val d = kotlin.math.abs(transit - lastTransit)
             jitter += (d - jitter) / 16.0
         }
+        haveTransit = true
 
         lastRtpTimestamp = packet.timestamp
         lastArrivalRtpUnits = arrival
-        expectedPackets = cycles + maxSequence - baseSequence + 1
-        packetsReceived++
+
+        if (result == RtpSequenceTracker.Result.PROBATION) {
+            return
+        }
 
         // Extended past 16 bits, so the jitter buffer can order packets across a wrap without
         // repeating the cycle bookkeeping that already happens here.
-        onPayload(cycles + packet.sequence, frame, packet.payloadOffset, packet.payloadSize)
+        onPayload(sequence.lastExtendedSequence, frame, packet.payloadOffset, packet.payloadSize)
     }
 
     companion object {
@@ -218,8 +226,5 @@ class MediaReceiver(
 
         /** The length prefix is 16 bit, so nothing larger can be framed in the first place. */
         private const val MAX_FRAME_SIZE = 0xffff
-
-        /** Below this, a sequence number that went backwards is reordering rather than a wrap. */
-        private const val REORDER_WINDOW = 1000
     }
 }

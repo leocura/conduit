@@ -20,12 +20,25 @@ class KDECONNECTCORE_EXPORT UploadJob : public KJob
 {
     Q_OBJECT
 public:
+    /**
+     * Terminal errors a caller can tell apart. KJob::UserDefinedError is where a job's own codes
+     * start; anything below it belongs to KJob.
+     */
+    enum UploadError {
+        InputOpenFailed = KJob::UserDefinedError + 1,
+        NoSocket,
+        WriteFailed,
+    };
+
     explicit UploadJob(const NetworkPacket &networkPacket);
 
     void setSocket(QSslSocket *socket);
     void start() override;
     bool stop();
     const NetworkPacket getNetworkPacket();
+
+private:
+    void failLater(int code, const QString &text);
 
 private:
     const NetworkPacket m_networkPacket;
@@ -37,7 +50,10 @@ private:
     const static quint16 MIN_PORT = 8828;
     const static quint16 MAX_PORT = 8853;
 
+    bool m_finished = false;
+
 private Q_SLOTS:
+    void emitDeferredResult();
     void uploadNextPacket();
     void encryptedBytesWritten(qint64 bytes);
     void aboutToClose();

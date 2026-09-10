@@ -52,6 +52,7 @@ Q_SIGNALS:
 
 private:
     void albumArtFetched(const QString &player, const QString &remoteUrl, const QSharedPointer<LocalFile> &localPath);
+    void albumArtFailed(const QString &player, const QString &remoteUrl);
 
 private:
     QString id;
