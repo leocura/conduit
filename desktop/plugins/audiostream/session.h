@@ -66,6 +66,20 @@ public:
     bool startEngine(const QString &nodeName, const QString &description);
     void stopEngine();
 
+    /**
+     * Hands the running audio node over so it can outlive this session.
+     *
+     * The node is what applications are attached to. Destroying it on a teardown the intent expects
+     * to recover from takes the user's output device away, PipeWire rescues every stream onto some
+     * other sink, and when the stream comes back nothing moves them home - so the audio returns to
+     * a device nobody is listening to. See the plugin's engine parking.
+     */
+    std::unique_ptr<AudioEngine> releaseEngine();
+
+    /// Takes a node a previous session left running. False when the format does not match, in which
+    /// case the caller must start a fresh one.
+    bool adoptEngine(std::unique_ptr<AudioEngine> existing, int engineSampleRate, int engineChannels, int engineFrameMs);
+
     /// Socket and codec. The offerer listens, the answerer reaches out to @p peerPort.
     bool startMedia(const QHostAddress &peer, const QSslCertificate &peerCertificate, const QString &peerId);
 
@@ -130,6 +144,8 @@ public:
 
 private:
     void prime();
+    /// Sizes the scratch buffers and restarts the jitter/drift machinery for the current format.
+    void prepareBuffers();
     /// Decoded frames the ring is primed with, and what the drift compensator holds it at.
     std::uint32_t primeFrames() const;
 

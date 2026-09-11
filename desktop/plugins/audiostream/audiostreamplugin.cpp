@@ -99,6 +99,42 @@ QString normalizeFingerprint(const QString &fingerprint)
 AudioStreamPlugin::~AudioStreamPlugin()
 {
     qDeleteAll(m_sessions);
+    m_parkedEngines.clear();
+}
+
+void AudioStreamPlugin::parkEngine(Session *session)
+{
+    if (!session->engine) {
+        return;
+    }
+    const QString direction = Session::directionToString(session->direction);
+    discardParkedEngine(direction);
+    m_parkedEngines.push_back(ParkedEngine{direction, session->releaseEngine(), session->sampleRate, session->channels, session->frameMs});
+    qCDebug(KDECONNECT_PLUGIN_AUDIOSTREAM) << "parked the audio node for" << direction << "so applications stay attached to it";
+}
+
+bool AudioStreamPlugin::adoptParkedEngine(Session *session)
+{
+    const QString direction = Session::directionToString(session->direction);
+    for (auto it = m_parkedEngines.begin(); it != m_parkedEngines.end(); ++it) {
+        if (it->direction != direction) {
+            continue;
+        }
+        const bool adopted = session->adoptEngine(std::move(it->engine), it->sampleRate, it->channels, it->frameMs);
+        m_parkedEngines.erase(it);
+        if (adopted) {
+            qCDebug(KDECONNECT_PLUGIN_AUDIOSTREAM) << "resumed into the parked audio node for" << direction;
+        }
+        return adopted;
+    }
+    return false;
+}
+
+void AudioStreamPlugin::discardParkedEngine(const QString &direction)
+{
+    std::erase_if(m_parkedEngines, [&direction](const ParkedEngine &parked) {
+        return parked.direction == direction;
+    });
 }
 
 AudioStreamPlugin::AudioStreamPlugin(QObject *parent, const QVariantList &args)
@@ -722,20 +758,32 @@ void AudioStreamPlugin::closeSession(const QString &sessionId, const QString &re
     const QString direction = m_sessions.contains(sessionId) ? Session::directionToString(m_sessions.value(sessionId)->direction) : QString();
 
     Session *session = m_sessions.take(sessionId);
-    // An offer that was refused never became a stream, so it is not something to tell the user about
-    if (session && session->state == Session::State::Negotiated) {
+
+    // Whether this teardown is expected to be recovered from decides two things at once: whether the
+    // user is told the stream stopped, and whether their output device survives.
+    const bool wanted = !direction.isEmpty() && m_intents.isActive(direction);
+    const bool recoverable = wanted && action == IntentAction::Judge && !SessionIntents::reasonIsTerminal(reason);
+
+    if (session && recoverable) {
+        parkEngine(session);
+    }
+
+    // An offer that was refused never became a stream, so it is not something to tell the user
+    // about - and neither is an interruption we are about to recover from.
+    if (session && session->state == Session::State::Negotiated && !recoverable) {
         notifySession(session, false, reason);
     }
     delete session;
     updatePump();
 
-    if (!direction.isEmpty() && m_intents.isActive(direction)) {
+    if (wanted) {
         switch (action) {
         case IntentAction::Keep:
             break;
         case IntentAction::Clear:
             m_intents.clear(direction);
             saveIntent(direction);
+            discardParkedEngine(direction);
             break;
         case IntentAction::Judge:
             if (m_intents.noteFailure(direction, reason) == SessionIntents::Recovery::RetryAfter) {
@@ -745,9 +793,14 @@ void AudioStreamPlugin::closeSession(const QString &sessionId, const QString &re
             } else {
                 qCWarning(KDECONNECT_PLUGIN_AUDIOSTREAM) << "giving up on" << direction << "after" << reason;
                 saveIntent(direction);
+                // Nothing is coming back to adopt it, and holding an output device open that
+                // nothing will ever carry away is worse than taking it away.
+                discardParkedEngine(direction);
             }
             break;
         }
+    } else if (!direction.isEmpty()) {
+        discardParkedEngine(direction);
     }
 
     Q_EMIT sessionsChanged();
@@ -765,6 +818,12 @@ bool AudioStreamPlugin::hasSessionSending(bool localSends) const
 
 bool AudioStreamPlugin::startEngine(Session *session)
 {
+    // Before creating anything: an application that was playing into the old node is still attached
+    // to it, and a new node would be a different device they are not pointed at.
+    if (adoptParkedEngine(session)) {
+        return true;
+    }
+
     const QString nodeName = QStringLiteral("conduit_%1_%2").arg(device()->id(), session->localSends() ? QStringLiteral("sink") : QStringLiteral("mic"));
     const QString description =
         session->localSends() ? QStringLiteral("Conduit: %1").arg(device()->name()) : QStringLiteral("Conduit: %1 (mic)").arg(device()->name());

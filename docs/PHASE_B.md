@@ -87,6 +87,31 @@ resume, but the track has a thread and sized buffers, the re-offer may negotiate
 parameters, and the process may be dozed in between. Real complexity for the smallest part of the
 continuity win. The notification and the radio are the parts that matter.
 
+### D1b. The audio node is parked, not destroyed
+
+**The node is what applications are attached to.** Destroying it on a teardown the intent expects to
+recover from takes the user's output device away; PipeWire rescues every stream onto some other sink,
+and when the stream comes back nothing moves them home. The audio returns to a device nobody is
+listening to.
+
+This was found the only way it could be. Recovery was working - new session, packets flowing - while
+the person testing it said "it was working and now its not", because their game had been moved to an
+output that was not connected to anything. The stream recovering and the user hearing it are
+different things.
+
+So a recoverable teardown parks `Session::engine` per direction and the resuming session adopts it.
+The format travels with it, because a running node cannot be reshaped: a re-offer that negotiated
+anything different starts a fresh one. The park is discarded when the intent is cleared or gives up -
+an output device nothing will ever carry away is worse than no device.
+
+Two consequences worth stating. The stale audio applications played into the node while nothing was
+draining it is dropped on adopt. And a teardown that will be recovered from no longer posts a
+"stopped playing" notification, because it has not stopped.
+
+**The park dies with the plugin**, so a control link that stays down long enough to unload the plugin
+does take the node with it. That is the right answer - the device really is gone - and it means the
+parking covers blips, which is what the link actually does.
+
 ### D2. The seam is intent, attach, detach, reason - and nothing else
 
 Scoped to what `audiostream` needs, with audio kept out of its vocabulary and its types. The test for
@@ -200,14 +225,27 @@ The send path (Phase C), any `mediaPlayback` service type, and the transfer mana
 
 ## Exit criteria
 
-- [x] A session survives a control-link drop and resumes without a hand-written D-Bus call - built
-      and unit-tested on both ends, **not yet seen happen on hardware**.
+- [x] A session survives a control-link drop and resumes without a hand-written D-Bus call -
+      **verified on hardware**, see below.
 - [x] Temporary network loss produces either recovery or one clear user-visible failure - the budget
       is bounded, and exhausting it posts a notification saying so.
 - [x] Every teardown path records a reason and the reason reaches the user interface.
 - [x] Session lifetime is expressed in a layer whose vocabulary does not mention audio.
 
-**The whole of this rests on one unrun test.** The next thing to do is not more code: it is
-`CONDUIT_DEVICE=<id> ./desktop/audiostream-dev.sh start-session`, then Wi-Fi off on the phone for
-about ten seconds, then on - and watching whether the notification holds, the stream returns, and
-`sessions` shows one session rather than two.
+## Verified on hardware
+
+POCO X6 5G (SDK 33), Wi-Fi switched off with `adb shell svc wifi disable` for 8 seconds with a tone
+playing, desktop daemon from the build tree, one other phone paired and idle.
+
+- The phone opened the resume window **1ms before** the teardown it was reacting to, held the Wi-Fi
+  lock through the gap, and kept the notification up. `link is back ... inside the resume window`,
+  then a new session 6 seconds later.
+- The desktop's PipeWire node kept the same id across the whole drop, and World of Warcraft plus
+  four Firefox streams stayed attached to it. The default sink never moved.
+- Door to door, about 15 seconds from Wi-Fi returning to audio playing again.
+
+**The first run of this test failed**, and it is why the trigger moved. The window had been hung on
+the plugin being destroyed; the control link went on reporting the device reachable for over a minute
+after the media socket died, so `detach` never ran, the Wi-Fi lock was released into the gap and the
+notification disappeared. The unit tests had passed because they called `detach` directly - they
+encoded the same wrong model as the code.

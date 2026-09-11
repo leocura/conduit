@@ -316,9 +316,10 @@ class AudioStreamPlugin : Plugin() {
         val reason = np.getString("reason")
         session.receiver?.stop()
         session.playback?.close()
+        // Before the two calls below, which release the Wi-Fi lock and take down the notification.
+        AudioStreamSessionHost.noteSessionEnded(context, device.deviceId, device.name, reason)
         stopTickerIfIdle()
         publishSessions()
-        AudioStreamSessionHost.noteSessionEnded(context, device.deviceId, device.name, reason)
         Log.i(LOG_TAG, "peer ended session $sessionId reason $reason")
     }
 
@@ -340,9 +341,10 @@ class AudioStreamPlugin : Plugin() {
         }
         session.receiver?.stop()
         session.playback?.close()
+        // Before the two calls below, which release the Wi-Fi lock and take down the notification.
+        AudioStreamSessionHost.noteSessionEnded(context, device.deviceId, device.name, reason)
         stopTickerIfIdle()
         publishSessions()
-        AudioStreamSessionHost.noteSessionEnded(context, device.deviceId, device.name, reason)
         Log.i(LOG_TAG, "closed session $sessionId: $reason")
     }
 

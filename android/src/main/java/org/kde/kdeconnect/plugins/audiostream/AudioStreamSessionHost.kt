@@ -75,27 +75,24 @@ internal object AudioStreamSessionHost {
         val holder = holders[deviceId] ?: return
         holder.peerName = peerName
 
-        if (!hadLiveSessions || !linkLost) {
+        // A deliberate unload ends everything, including a window a media failure opened moments
+        // ago: unpairing while the stream was already stuttering still means unpair.
+        if (!linkLost) {
             forget(context, deviceId, hideNotification = true)
             return
         }
 
-        holder.resuming = true
-        AudioStreamNotification.showResuming(context, deviceId, peerName)
-        Log.i(LOG_TAG, "link lost for $deviceId with audio playing, holding ${ResumePolicy.GRACE_MS}ms")
-
-        // The radio stays awake on purpose. Letting it park here is what makes the re-offer arrive
-        // late, into a buffer that then has to grow to absorb the delay that caused.
-        holder.grace?.cancel()
-        holder.grace = scope.launch {
-            delay(ResumePolicy.GRACE_MS)
-            Log.i(LOG_TAG, "resume window for $deviceId expired")
-            // Left on screen deliberately, and dismissible: the stream stopping is the thing the
-            // user needs told, and taking the notification away silently is how they end up
-            // discovering it by noticing the silence.
-            AudioStreamNotification.showEnded(context, deviceId, peerName, TIMED_OUT_REASON)
-            forget(context, deviceId, hideNotification = false)
+        // By the time a link drop is noticed the media socket has usually already failed and opened
+        // the window. This is the backstop for the cases where it has not: a session with no media
+        // socket, or a link that went before anything was carried over it.
+        if (holder.resuming) {
+            return
         }
+        if (!hadLiveSessions) {
+            forget(context, deviceId, hideNotification = true)
+            return
+        }
+        openResumeWindow(context, deviceId, peerName)
     }
 
     /** The plugin has a session playing. */
@@ -120,22 +117,61 @@ internal object AudioStreamSessionHost {
     }
 
     /**
-     * A session ended while the link was still up, so the reason is trustworthy and final rather
-     * than inferred from a socket dying.
+     * A session ended. **This is where the resume window opens**, not [detach].
+     *
+     * The first version hung the window on the plugin being destroyed, assuming a dropped link
+     * destroys the plugin. Measured against a real phone with its Wi-Fi switched off, the control
+     * link went on reporting the device reachable for over a minute while the media socket had
+     * already died and the desktop was re-offering. `detach` never ran, so the window never opened,
+     * the Wi-Fi lock was released into the gap it exists to cover and the notification disappeared -
+     * the exact failure this class was written to prevent.
+     *
+     * The media socket dies first and it dies every time. That is the signal.
+     *
+     * **Must be called before the plugin releases anything**, or the ordering defeats it: the lock
+     * and the notification are given up by the paths that run on the way to here.
      */
     fun noteSessionEnded(context: Context, deviceId: String, peerName: String, reason: String) {
-        val holder = holders[deviceId] ?: return
+        val holder = holders.getOrPut(deviceId) { Holder(peerName) }
         holder.peerName = peerName
-        if (!ResumePolicy.isTerminal(reason)) {
-            // The desktop still wants this and will offer again within its retry budget.
+
+        if (ResumePolicy.isTerminal(reason)) {
+            holder.grace?.cancel()
+            holder.grace = null
+            holder.resuming = false
+            if (reason != USER_STOPPED_REASON) {
+                // Nobody needs telling about the one they asked for.
+                AudioStreamNotification.showEnded(context, deviceId, peerName, reason)
+            }
             return
         }
+
+        openResumeWindow(context, deviceId, peerName)
+    }
+
+    /**
+     * Holds the notification and the radio for a stream the other end is expected to bring back.
+     * Idempotent: a media socket failing and the link dropping a minute later are one interruption,
+     * not two, and the second must not restart the clock.
+     */
+    private fun openResumeWindow(context: Context, deviceId: String, peerName: String) {
+        val holder = holders.getOrPut(deviceId) { Holder(peerName) }
+        if (holder.resuming) {
+            return
+        }
+        holder.resuming = true
+        AudioStreamNotification.showResuming(context, deviceId, peerName)
+        Log.i(LOG_TAG, "holding $deviceId for ${ResumePolicy.GRACE_MS}ms, waiting for the stream to come back")
+
         holder.grace?.cancel()
-        holder.grace = null
-        holder.resuming = false
-        if (reason != USER_STOPPED_REASON) {
-            // Nobody needs telling about the one they asked for.
-            AudioStreamNotification.showEnded(context, deviceId, peerName, reason)
+        holder.grace = scope.launch {
+            delay(ResumePolicy.GRACE_MS)
+            Log.i(LOG_TAG, "resume window for $deviceId expired")
+            // Left on screen deliberately, and dismissible: the stream stopping is the thing the
+            // user needs told, and taking the notification away silently is how they end up
+            // discovering it by noticing the silence.
+            AudioStreamNotification.showEnded(context, deviceId, peerName, TIMED_OUT_REASON)
+            forget(context, deviceId, hideNotification = false)
         }
     }
 

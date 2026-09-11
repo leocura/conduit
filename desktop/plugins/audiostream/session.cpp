@@ -86,6 +86,12 @@ bool Session::startEngine(const QString &nodeName, const QString &description)
         return false;
     }
 
+    prepareBuffers();
+    return true;
+}
+
+void Session::prepareBuffers()
+{
     const std::size_t frames = std::size_t(sampleRate * frameMs / 1000);
     m_pcm.assign(frames * std::size_t(channels), 0.0f);
     m_resampled.assign((frames + resampleSlack) * std::size_t(channels), 0.0f);
@@ -97,6 +103,38 @@ bool Session::startEngine(const QString &nodeName, const QString &description)
         prime();
         engine->resetStats();
     }
+}
+
+std::unique_ptr<AudioEngine> Session::releaseEngine()
+{
+    return std::move(engine);
+}
+
+bool Session::adoptEngine(std::unique_ptr<AudioEngine> existing, int engineSampleRate, int engineChannels, int engineFrameMs)
+{
+    if (!existing || !existing->isRunning() || existing->failed()) {
+        return false;
+    }
+    // The buffers below are sized from the format, and the node cannot be reshaped while it runs.
+    if (engineSampleRate != sampleRate || engineChannels != channels || engineFrameMs != frameMs) {
+        return false;
+    }
+
+    engine = std::move(existing);
+
+    // Whatever applications played into the node while nothing was carrying it away is stale by
+    // definition. Draining is safe here: this thread is the ring's only consumer.
+    if (RingBuffer *ring = engine->buffer()) {
+        const std::uint32_t chunk = std::uint32_t(m_pcm.size() / std::size_t(channels ? channels : 1));
+        while (ring->readable() > 0 && chunk > 0) {
+            if (ring->read(m_pcm.data(), chunk) == 0) {
+                break;
+            }
+        }
+    }
+
+    prepareBuffers();
+    engine->resetStats();
     return true;
 }
 

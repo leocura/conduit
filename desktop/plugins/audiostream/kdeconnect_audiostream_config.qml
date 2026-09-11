@@ -44,6 +44,15 @@ Kirigami.ScrollablePage {
             KeyNavigation.down: direction
         }
 
+        QQC2.Label {
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 22
+            wrapMode: Text.Wrap
+            opacity: 0.7
+            font: Kirigami.Theme.smallFont
+            text: i18nd("kdeconnect-plugins",
+                        "This sets how much audio is held back to absorb an uneven network. Lower is more responsive; higher survives a worse connection. It is a starting point, not a cap - the buffer grows on its own when the link needs it.")
+        }
+
         QQC2.ComboBox {
             id: direction
             Kirigami.FormData.label: i18nd("kdeconnect-plugins", "Start:")

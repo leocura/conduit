@@ -82,6 +82,25 @@ private:
         Clear,
     };
 
+    /**
+     * An audio node kept alive between a recoverable teardown and the session that resumes it.
+     *
+     * At most two, one per direction. The format travels with it because a node cannot be reshaped
+     * while it runs, so a re-offer that negotiated anything different has to start a fresh one.
+     */
+    struct ParkedEngine {
+        QString direction;
+        std::unique_ptr<AudioEngine> engine;
+        int sampleRate = 0;
+        int channels = 0;
+        int frameMs = 0;
+    };
+
+    void parkEngine(Session *session);
+    /// Hands a parked node to @p session if one fits. False means start a new one.
+    bool adoptParkedEngine(Session *session);
+    void discardParkedEngine(const QString &direction);
+
     void loadIntents();
     void saveIntent(const QString &direction);
     /// Offers for every direction wanted but not currently running. Safe to call repeatedly.
@@ -111,6 +130,7 @@ private:
     PeerCapabilities m_peer;
     /// Outlives this plugin through the plugin config; see sessionintent.h for why it has to.
     SessionIntents m_intents;
+    std::vector<ParkedEngine> m_parkedEngines;
     /// One answer per connection to the peer's `capabilities`, so the exchange cannot ping-pong.
     bool m_echoedCapabilities = false;
 

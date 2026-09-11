@@ -46,7 +46,60 @@ class AudioStreamSessionHostTest {
         unmockkAll()
     }
 
-    /** A dropped link with audio playing is the case the whole thing exists for. */
+    /**
+     * The case the whole thing exists for, and the one the first version got wrong.
+     *
+     * A phone with its Wi-Fi switched off loses the media socket at once, while the control link
+     * goes on believing the device is reachable for another minute. This is the signal, and it
+     * arrives long before the plugin is torn down.
+     */
+    @Test
+    fun aMediaFailureOpensTheResumeWindowWithoutWaitingForTheLink() {
+        AudioStreamSessionHost.attach(deviceId, peerName)
+
+        AudioStreamSessionHost.noteSessionEnded(context, deviceId, peerName, "transport-failed")
+
+        assertTrue(AudioStreamSessionHost.isResuming(deviceId))
+        verify(exactly = 1) { AudioStreamNotification.showResuming(context, deviceId, peerName) }
+        verify(exactly = 0) { AudioStreamNotification.hide(any(), any()) }
+    }
+
+    /**
+     * The ordering regression, stated as the invariant that defeats it.
+     *
+     * `isResuming` has to be true the moment the teardown is reported, because the plugin's very
+     * next moves are `stopTickerIfIdle()` - which releases the Wi-Fi lock unless it is - and
+     * `publishSessions()` - which takes the notification down unless it is. On a real device both
+     * ran first and the radio parked into the gap it was meant to cover.
+     */
+    @Test
+    fun theWindowIsOpenBeforeThePluginGivesAnythingUp() {
+        AudioStreamSessionHost.attach(deviceId, peerName)
+
+        AudioStreamSessionHost.noteSessionEnded(context, deviceId, peerName, "transport-failed")
+        assertTrue(AudioStreamSessionHost.isResuming(deviceId))
+
+        // Exactly what the plugin does next, in order.
+        AudioStreamSessionHost.releaseWifiLockIfNotResuming(deviceId)
+        AudioStreamSessionHost.showIdle(context, deviceId)
+
+        assertTrue(AudioStreamSessionHost.isResuming(deviceId))
+        verify(exactly = 0) { AudioStreamNotification.hide(any(), any()) }
+    }
+
+    /** One interruption, not two: the link noticing later must not restart the clock. */
+    @Test
+    fun aLaterLinkDropDoesNotReopenAnOpenWindow() {
+        AudioStreamSessionHost.attach(deviceId, peerName)
+        AudioStreamSessionHost.noteSessionEnded(context, deviceId, peerName, "transport-failed")
+
+        AudioStreamSessionHost.detach(context, deviceId, peerName, hadLiveSessions = true, linkLost = true)
+
+        assertTrue(AudioStreamSessionHost.isResuming(deviceId))
+        verify(exactly = 1) { AudioStreamNotification.showResuming(context, deviceId, peerName) }
+    }
+
+    /** The backstop: a link that went before anything was carried over it. */
     @Test
     fun aDroppedLinkWithAudioHoldsTheNotificationUp() {
         AudioStreamSessionHost.attach(deviceId, peerName)
@@ -136,14 +189,27 @@ class AudioStreamSessionHostTest {
         verify(exactly = 0) { AudioStreamNotification.showEnded(any(), any(), any(), any()) }
     }
 
-    /** The desktop still wants this and is inside its retry budget, so nothing is announced yet. */
+    /** The desktop is inside its retry budget, so the user is told to wait, not that it failed. */
     @Test
-    fun aRecoverableReasonOverALiveLinkSaysNothing() {
+    fun aRecoverableReasonDoesNotAnnounceAFailure() {
         AudioStreamSessionHost.attach(deviceId, peerName)
 
         AudioStreamSessionHost.noteSessionEnded(context, deviceId, peerName, "transport-failed")
 
         verify(exactly = 0) { AudioStreamNotification.showEnded(any(), any(), any(), any()) }
+        verify(exactly = 1) { AudioStreamNotification.showResuming(any(), any(), any()) }
+    }
+
+    /** A terminal reason closes a window an earlier media failure had opened. */
+    @Test
+    fun aTerminalReasonClosesAnOpenWindow() {
+        AudioStreamSessionHost.attach(deviceId, peerName)
+        AudioStreamSessionHost.noteSessionEnded(context, deviceId, peerName, "transport-failed")
+        assertTrue(AudioStreamSessionHost.isResuming(deviceId))
+
+        AudioStreamSessionHost.noteSessionEnded(context, deviceId, peerName, "user-stopped")
+
+        assertFalse(AudioStreamSessionHost.isResuming(deviceId))
     }
 
     /** Two phones-worth of session can never be the same session. */
