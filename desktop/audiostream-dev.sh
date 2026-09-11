@@ -27,8 +27,38 @@ running() { pgrep -x conduitd >/dev/null; }
 # -a is "paired and reachable". Plain -l also lists remembered devices that are not
 # here, and this config still holds a dead pairing for the phone's old release app -
 # same name, different id - which is the one you reach for by accident.
+device_list() {
+    cli -a 2>/dev/null | grep -E '[0-9a-f]{32}'
+}
+
+# This used to end in `head -1`, which with two phones paired silently picked one of
+# them - so `sessions` and `status` reported the wrong device and every observation
+# made through this script was suspect without saying so. Ambiguity is a hard error
+# now; CONDUIT_DEVICE resolves it.
 device_id() {
-    cli -a 2>/dev/null | grep -oE '[0-9a-f]{32}' | head -1
+    if [ -n "${CONDUIT_DEVICE:-}" ]; then
+        printf '%s\n' "$CONDUIT_DEVICE"
+        return 0
+    fi
+
+    local ids count
+    ids=$(device_list | grep -oE '[0-9a-f]{32}')
+    count=$(printf '%s' "$ids" | grep -c . || true)
+
+    if [ "$count" -eq 0 ]; then
+        echo "no paired and reachable device - pair one, or check the daemon is running" >&2
+        return 1
+    fi
+    if [ "$count" -gt 1 ]; then
+        {
+            echo "$count reachable devices, so there is no obvious one to mean:"
+            device_list | sed 's/^/  /'
+            echo "choose with: CONDUIT_DEVICE=<id> $0 ${1:-<command>}"
+        } >&2
+        return 1
+    fi
+
+    printf '%s\n' "$ids"
 }
 
 case "${1:-status}" in
@@ -53,6 +83,8 @@ restart)
 status)
     if running; then echo "daemon: running (pid $(pgrep -x conduitd))"; else echo "daemon: NOT running"; fi
     echo "devices:"; cli -l 2>&1 | sed 's/^/  /'
+    echo "addressed by this script:"
+    if id=$(device_id status 2>/dev/null); then echo "  $id"; else echo "  ambiguous or none - run '$0 devices'"; fi
     echo "audio sink:"
     pactl list sinks short 2>/dev/null | grep conduit | sed 's/^/  /' \
         || echo "  none (no session running)"
@@ -64,20 +96,24 @@ watch)
     tail -f "$LOG" | grep --line-buffered -i audiostream
     ;;
 start-session)
-    id=$(device_id)
-    [ -z "$id" ] && { echo "no paired device found"; exit 1; }
+    id=$(device_id "$1") || exit 1
     gdbus call --session --dest io.github.leocura.conduit \
         --object-path "/modules/conduit/devices/$id/audiostream" \
         --method io.github.leocura.conduit.device.audiostream.start "${2:-to-peer}"
     ;;
 sessions)
-    id=$(device_id)
-    [ -z "$id" ] && { echo "no paired device found"; exit 1; }
+    id=$(device_id "$1") || exit 1
     gdbus call --session --dest io.github.leocura.conduit \
         --object-path "/modules/conduit/devices/$id/audiostream" \
         --method org.freedesktop.DBus.Properties.Get \
         io.github.leocura.conduit.device.audiostream sessions 2>/dev/null |
         python3 -c "import sys,re,json;d=sys.stdin.read();b=bytes(int(x,16) for x in re.findall(r'0x([0-9a-f]{2})',d));print(json.dumps(json.loads(b.decode() or '[]'),indent=2))"
+    ;;
+devices)
+    echo "paired and reachable:"
+    device_list | sed 's/^/  /' || echo "  none"
+    echo
+    echo "this script addresses one device; set CONDUIT_DEVICE=<id> when more than one is listed."
     ;;
 phone)
     adb=$(command -v adb || echo "$HOME/Android/Sdk/platform-tools/adb")
@@ -89,6 +125,7 @@ phone)
 usage: audiostream-dev.sh <command>
 
   status          is the daemon up, what devices, is the audio sink there
+  devices         paired and reachable devices, and how to pick one
   start           start the daemon (safe if already running)
   stop            stop it
   restart         stop then start
@@ -98,6 +135,10 @@ usage: audiostream-dev.sh <command>
                   begin streaming to the phone
   sessions        what sessions exist, as readable JSON
   phone [n]       last n plugin lines from the phone, needs USB and adb
+
+environment:
+  CONDUIT_DEVICE  device id to address, required when two are reachable
+  CONDUIT_BUILD   build directory, defaults to ./build
 USAGE
     ;;
 esac

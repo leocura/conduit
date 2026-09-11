@@ -159,6 +159,17 @@ packet, which degrades to concealment on its own when no FEC data is present.
 Reasons: `user-stopped`, `device-disconnected`, `transport-failed`, `no-audio-device`, `error`. The
 media socket closes immediately after.
 
+**Some reasons revoke the offerer's standing wish for the stream and some do not**, which is what
+decides whether it re-offers when the link comes back. Terminal: `user-stopped`, `no-audio-device`,
+and the refusals `denied` and `unsupported-codec` - the peer is saying do not come back. Everything
+else, `device-disconnected` included, is the link being a link and the wish survives it. Send a
+terminal reason only when you mean it; an implementation that answers `denied` for a transient
+condition will not be asked again.
+
+`device-disconnected` is recoverable on purpose. It travels over the link that is going away, so on a
+real drop it does not arrive at all - both ends learn from their own link loss. It is honest only on
+deliberate teardown: unpair, plugin disabled, app killed.
+
 **The RTP silence timeout is transport-specific.**
 
 | Transport | Rule |

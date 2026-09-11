@@ -19,6 +19,7 @@
 #include <core/kdeconnectplugin.h>
 
 #include "session.h"
+#include "sessionintent.h"
 
 #define PACKET_TYPE_AUDIOSTREAM QStringLiteral("kdeconnect.audiostream")
 #define PACKET_TYPE_AUDIOSTREAM_REQUEST QStringLiteral("kdeconnect.audiostream.request")
@@ -71,11 +72,27 @@ private:
     void handleStats(const NetworkPacket &np);
     void handleBye(const NetworkPacket &np);
 
+    /// What closeSession() should do to the standing intent for the session's direction.
+    enum class IntentAction {
+        /// Decide from the reason: terminal clears it, anything else spends one attempt.
+        Judge,
+        /// An immediate re-offer is already under way; the budget is not the right tool for it.
+        Keep,
+        /// The user asked for this. No reason is terminal enough to need reading.
+        Clear,
+    };
+
+    void loadIntents();
+    void saveIntent(const QString &direction);
+    /// Offers for every direction wanted but not currently running. Safe to call repeatedly.
+    void honourIntents();
+    void scheduleRetry(const QString &direction, int delayMs);
+
     /// @p forcedTransport pins the transport for the tls-tcp re-offer; empty picks the first common one.
     QString startSession(const QString &direction, const QString &forcedTransport, bool retriedTcp);
 
     void refuseOffer(const QString &sessionId, const QString &reason);
-    void closeSession(const QString &sessionId, const QString &reason, bool tellPeer);
+    void closeSession(const QString &sessionId, const QString &reason, bool tellPeer, IntentAction action = IntentAction::Judge);
     bool hasSessionSending(bool localSends) const;
 
     /// Settings owned by kdeconnect_audiostream_config.qml.
@@ -91,8 +108,8 @@ private:
 
     QHash<QString, Session *> m_sessions;
     PeerCapabilities m_peer;
-    /// Auto-start waits for the peer's capabilities, which arrive after connected().
-    bool m_autoStartPending = false;
+    /// Outlives this plugin through the plugin config; see sessionintent.h for why it has to.
+    SessionIntents m_intents;
     /// One answer per connection to the peer's `capabilities`, so the exchange cannot ping-pong.
     bool m_echoedCapabilities = false;
 

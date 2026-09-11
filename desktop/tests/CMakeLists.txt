@@ -23,6 +23,7 @@ ecm_add_test(sendfiletest.cpp LINK_LIBRARIES ${kdeconnect_libraries})
 target_sources(sendfiletest PRIVATE testdevice.cpp)
 ecm_add_test(uploadjobtest.cpp LINK_LIBRARIES ${kdeconnect_libraries})
 ecm_add_test(albumartrequeststest.cpp LINK_LIBRARIES ${kdeconnect_libraries})
+ecm_add_test(sessionintenttest.cpp LINK_LIBRARIES ${kdeconnect_libraries})
 
 # Compiles the mprisremote sources straight into the test: the plugin is a MODULE, so there is
 # nothing to link against, and the cache is where the dedup has to be observed.

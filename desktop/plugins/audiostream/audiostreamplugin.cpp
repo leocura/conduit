@@ -65,6 +65,25 @@ QString formatFingerprint(const QSslCertificate &certificate)
     return QStringLiteral("sha256:") + bytes.join(QLatin1Char(':'));
 }
 
+/**
+ * One value per daemon process, shared by every device's plugin.
+ *
+ * It is what tells the two cases apart that are otherwise identical from inside a plugin being
+ * constructed: a control link that dropped and came back, where a recorded intent is still live, and
+ * a daemon that restarted, where honouring one would start somebody's audio unasked.
+ */
+/// Plugin config is plain INI, so one key per direction keeps it readable by hand.
+QString intentKey(const QString &direction)
+{
+    return QStringLiteral("intent.") + direction;
+}
+
+QString daemonEpoch()
+{
+    static const QString epoch = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    return epoch;
+}
+
 /// Lenient on the way in, strict on the way out: separators and case are not part of the identity.
 QString normalizeFingerprint(const QString &fingerprint)
 {
@@ -95,9 +114,70 @@ AudioStreamPlugin::AudioStreamPlugin(QObject *parent, const QVariantList &args)
 
 void AudioStreamPlugin::connected()
 {
-    m_autoStartPending = config()->getBool(QStringLiteral("autoStart"), false);
+    loadIntents();
+
+    // autoStart is a setting, not an intent: it means "always", so it is reasserted on every connect
+    // rather than being remembered. A user intent that survived a drop is left exactly as it was.
+    if (config()->getBool(QStringLiteral("autoStart"), false)) {
+        const QString direction = config()->getString(QStringLiteral("defaultDirection"), QStringLiteral("to-peer"));
+        if (!m_intents.isActive(direction)) {
+            m_intents.set(direction, SessionIntents::Origin::AutoStart, daemonEpoch());
+            saveIntent(direction);
+        }
+    }
+
     m_echoedCapabilities = false;
     sendCapabilities();
+}
+
+void AudioStreamPlugin::loadIntents()
+{
+    const QStringList directions{QStringLiteral("to-peer"), QStringLiteral("from-peer")};
+    for (const QString &direction : directions) {
+        m_intents.restore(direction, config()->getString(intentKey(direction), QString()), daemonEpoch());
+    }
+}
+
+void AudioStreamPlugin::saveIntent(const QString &direction)
+{
+    config()->set(intentKey(direction), m_intents.serialized(direction));
+}
+
+void AudioStreamPlugin::honourIntents()
+{
+    if (!m_peer.valid) {
+        return;
+    }
+    const QStringList directions = m_intents.activeDirections();
+    for (const QString &direction : directions) {
+        bool ok = false;
+        const Session::Direction wanted = Session::directionFromString(direction, &ok);
+        if (!ok) {
+            continue;
+        }
+        bool running = false;
+        for (const Session *session : std::as_const(m_sessions)) {
+            if (session->direction == wanted) {
+                running = true;
+                break;
+            }
+        }
+        if (!running) {
+            startSession(direction, QString(), false);
+        }
+    }
+}
+
+void AudioStreamPlugin::scheduleRetry(const QString &direction, int delayMs)
+{
+    qCDebug(KDECONNECT_PLUGIN_AUDIOSTREAM) << "retrying" << direction << "in" << delayMs << "ms";
+    // `this` as context is not decoration: the plugin dies with the control link, and a retry that
+    // outlived it would offer over a device that is gone.
+    QTimer::singleShot(delayMs, this, [this, direction] {
+        if (m_intents.isActive(direction)) {
+            honourIntents();
+        }
+    });
 }
 
 QString AudioStreamPlugin::configuredProfile() const
@@ -181,11 +261,11 @@ void AudioStreamPlugin::handleCapabilities(const NetworkPacket &np)
         sendCapabilities();
     }
 
-    // Auto-start could not run from connected(): start() refuses until the peer has said what it can do
-    if (m_autoStartPending && m_peer.valid) {
-        m_autoStartPending = false;
-        startSession(config()->getString(QStringLiteral("defaultDirection"), QStringLiteral("to-peer")), QString(), false);
-    }
+    // This is the whole recovery path. The link coming back rebuilds the plugin, connected() reloads
+    // the intent, and the peer's capabilities are the first moment an offer can legally be made. No
+    // timer watches for the link: the link already has its own reconnect, and a second one layered
+    // over it would only double-count.
+    honourIntents();
 }
 
 void AudioStreamPlugin::handleOffer(const NetworkPacket &np)
@@ -306,7 +386,7 @@ void AudioStreamPlugin::handleAnswer(const NetworkPacket &np)
 
         const bool retry = reason == QLatin1String("no-transport") && session->transport == QLatin1String("dtls-udp") && !session->retriedTcp;
         const QString direction = Session::directionToString(session->direction);
-        closeSession(sessionId, QString(), false);
+        closeSession(sessionId, reason, false, retry ? IntentAction::Keep : IntentAction::Judge);
         if (retry) {
             startSession(direction, QStringLiteral("tls-tcp"), true);
         }
@@ -338,6 +418,12 @@ void AudioStreamPlugin::handleAnswer(const NetworkPacket &np)
     }
     updatePump();
     notifySession(session, true);
+
+    // It got all the way to a stream, so whatever went wrong before does not count against the next
+    // failure. Without this a link that flaps four times over an evening gives up on the fifth.
+    m_intents.noteStreaming(Session::directionToString(session->direction));
+    saveIntent(Session::directionToString(session->direction));
+
     Q_EMIT sessionsChanged();
 
     qCDebug(KDECONNECT_PLUGIN_AUDIOSTREAM) << "negotiated session" << sessionId << QJsonDocument(session->toJson()).toJson(QJsonDocument::Compact);
@@ -399,12 +485,27 @@ void AudioStreamPlugin::handleBye(const NetworkPacket &np)
         return;
     }
 
-    qCDebug(KDECONNECT_PLUGIN_AUDIOSTREAM) << "peer ended session" << sessionId << "reason" << np.get<QString>(QStringLiteral("reason"));
-    closeSession(sessionId, QString(), false);
+    const QString reason = np.get<QString>(QStringLiteral("reason"));
+    qCDebug(KDECONNECT_PLUGIN_AUDIOSTREAM) << "peer ended session" << sessionId << "reason" << reason;
+    // The reason is not echoed back - the peer already knows - but it is what decides whether the
+    // wish survives, so it must reach closeSession() rather than being logged and dropped.
+    closeSession(sessionId, reason, false);
 }
 
 QString AudioStreamPlugin::start(const QString &direction)
 {
+    bool ok = false;
+    Session::directionFromString(direction, &ok);
+    if (!ok) {
+        qCWarning(KDECONNECT_PLUGIN_AUDIOSTREAM) << "start: direction must be to-peer or from-peer, got" << direction;
+        return QString();
+    }
+
+    // Recorded before the offer goes out, and on purpose. If this attempt fails there has to be
+    // something left that says the user still wants it, or the failure is also the end of the wish.
+    m_intents.set(direction, SessionIntents::Origin::User, daemonEpoch());
+    saveIntent(direction);
+
     return startSession(direction, QString(), false);
 }
 
@@ -509,7 +610,9 @@ void AudioStreamPlugin::stop(const QString &sessionId)
         qCWarning(KDECONNECT_PLUGIN_AUDIOSTREAM) << "stop: no session" << sessionId;
         return;
     }
-    closeSession(sessionId, QStringLiteral("user-stopped"), true);
+    // Stop means stop. Without this the intent outlives the session and the next reconnect starts
+    // the stream again, which is the bug autoStart-as-a-trigger had all along.
+    closeSession(sessionId, QStringLiteral("user-stopped"), true, IntentAction::Clear);
 }
 
 void AudioStreamPlugin::setVolume(const QString &sessionId, double volume)
@@ -581,7 +684,7 @@ void AudioStreamPlugin::refuseOffer(const QString &sessionId, const QString &rea
     sendPacket(np);
 }
 
-void AudioStreamPlugin::closeSession(const QString &sessionId, const QString &reason, bool tellPeer)
+void AudioStreamPlugin::closeSession(const QString &sessionId, const QString &reason, bool tellPeer, IntentAction action)
 {
     if (tellPeer) {
         NetworkPacket np(PACKET_TYPE_AUDIOSTREAM_REQUEST);
@@ -591,6 +694,9 @@ void AudioStreamPlugin::closeSession(const QString &sessionId, const QString &re
         sendPacket(np);
     }
 
+    // Read before the session is destroyed: the direction is the key the intent is filed under.
+    const QString direction = m_sessions.contains(sessionId) ? Session::directionToString(m_sessions.value(sessionId)->direction) : QString();
+
     Session *session = m_sessions.take(sessionId);
     // An offer that was refused never became a stream, so it is not something to tell the user about
     if (session && session->state == Session::State::Negotiated) {
@@ -598,6 +704,28 @@ void AudioStreamPlugin::closeSession(const QString &sessionId, const QString &re
     }
     delete session;
     updatePump();
+
+    if (!direction.isEmpty() && m_intents.isActive(direction)) {
+        switch (action) {
+        case IntentAction::Keep:
+            break;
+        case IntentAction::Clear:
+            m_intents.clear(direction);
+            saveIntent(direction);
+            break;
+        case IntentAction::Judge:
+            if (m_intents.noteFailure(direction, reason) == SessionIntents::Recovery::RetryAfter) {
+                const int delay = m_intents.backoffMs(direction);
+                saveIntent(direction);
+                scheduleRetry(direction, delay);
+            } else {
+                qCWarning(KDECONNECT_PLUGIN_AUDIOSTREAM) << "giving up on" << direction << "after" << reason;
+                saveIntent(direction);
+            }
+            break;
+        }
+    }
+
     Q_EMIT sessionsChanged();
 }
 
