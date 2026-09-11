@@ -4,8 +4,9 @@ Phase B breaks the coupling that ends every long run: **session lifetime is tied
 which is tied to control-link liveness, on both ends.** A dropped Wi-Fi link therefore destroys a
 session the user still wants, and nothing restarts it.
 
-The decisions below are settled. The desktop half is built; the Android half is not. Read
-[CLAUDE.md](../CLAUDE.md) and [ROADMAP.md](ROADMAP.md) first.
+The decisions below are settled and both halves are built. What has **not** happened is a real link
+drop on real hardware; see the exit criteria. Read [CLAUDE.md](../CLAUDE.md) and
+[ROADMAP.md](ROADMAP.md) first.
 
 ## The coupling, precisely
 
@@ -26,9 +27,9 @@ teardown: unpair, plugin disabled, app killed. Both ends learn about a genuine d
 link loss, never from the wire. This is why the reason vocabulary matters less than it looks.
 
 **The phone cannot keep a session alive across a drop, and should not try.** The media socket rides
-the same Wi-Fi as the control link. What has to survive on Android is not the session but the
-intent, the notification, the Wi-Fi lock and ideally the `AudioTrack`, so resumption is not an
-audible re-open.
+the same Wi-Fi as the control link, so both are gone together. What has to survive on Android is not
+the session but what the user can see and what the radio is doing: the notification and the Wi-Fi
+lock. See D1 for why the `AudioTrack` is not on that list.
 
 ## What already exists, so it is not rebuilt
 
@@ -63,13 +64,28 @@ directory. A new subsystem to hold two booleans is not worth its own lifetime bu
 **Rejected: holding intent only in memory on the plugin.** It does not survive what it exists to
 survive. This is the bug, not a fix for it.
 
-**On Android the holder is a device-keyed process singleton** that the plugin attaches to on load and
-detaches from in `onDestroy`, inverting today's ownership: the plugin becomes a transport adapter and
-the holder owns intent, notification, Wi-Fi lock and `AudioTrack`. **Rejected: scoping it to
-`BackgroundService`.** That service exists for discovery and the foreground notification; its restarts
-are uncorrelated with session intent, so "the session survived" would be defined by something
-unrelated to sessions. `BackgroundService` keeps exactly one job here - evicting a holder on unpair,
-via the `addDeviceListChangedCallback` it already has.
+**On Android the holder is a device-keyed process singleton**
+([`AudioStreamSessionHost`](../android/src/main/java/org/kde/kdeconnect/plugins/audiostream/AudioStreamSessionHost.kt))
+that the plugin attaches to on load and detaches from in `onDestroy`, inverting the old ownership:
+the plugin is a transport adapter and the holder owns the notification and the Wi-Fi lock.
+**Rejected: scoping it to `BackgroundService`.** That service exists for discovery and the foreground
+notification; its restarts are uncorrelated with session intent, so "the session survived" would be
+defined by something unrelated to sessions.
+
+**The holder is the only writer of the notification.** The plugin reports what it has and the holder
+decides what is shown, because the two disagree exactly when it matters: a plugin being destroyed
+publishes "nothing playing" at the same moment the holder is deliberately keeping the notification
+up. Two writers on one notification id is a race whose visible form is a notification that flickers
+or never leaves.
+
+**`onDestroy` is not told why it ran**, which matters because a link drop should hold the screen open
+and an unpair should not. The discriminator is `device.isReachable`: a device still reachable was not
+dropped, it was disabled, unpaired, or the app is going away.
+
+**Rejected: carrying the `AudioTrack` across the gap.** It would remove the audible re-open on
+resume, but the track has a thread and sized buffers, the re-offer may negotiate different
+parameters, and the process may be dozed in between. Real complexity for the smallest part of the
+continuity win. The notification and the radio are the parts that matter.
 
 ### D2. The seam is intent, attach, detach, reason - and nothing else
 
@@ -114,6 +130,12 @@ epoch of the daemon process that recorded it and is dropped on restore if it doe
 budget is left: the peer has said not to come back, and spending four more offers arguing with it is
 not recovery.
 
+**The set is decided twice** - `sessionintent.h` on the desktop and `ResumePolicy.kt` on the phone -
+and the two agreeing is a convention, not something the build enforces. Each half's test states the
+set literally and names the other file. That is a speed bump, not a guarantee: if the two ever
+disagree the symptom appears on neither end alone, only in the pair, as a phone clearing its screen
+while the desktop is still re-offering.
+
 Everything else is the link being a link and keeps the intent: `transport-failed`, `error`, `busy`,
 `no-transport`, and a locally inferred drop.
 
@@ -134,24 +156,32 @@ legible. `Session::State` on the desktop remains the narrower wire-facing enum
 
 ## Built
 
-- [`sessionintent.h`](../desktop/plugins/audiostream/sessionintent.h) and its wiring into
-  `AudioStreamPlugin`: intent recorded on `start`, cleared on `stop`, reloaded in `connected()`,
-  realised in `handleCapabilities()`, judged in `closeSession()`.
-- `desktop/tests/sessionintenttest.cpp`.
-- `audiostream-dev.sh` addresses one device explicitly. It used to end its lookup in `head -1`, so
-  with two phones paired it silently picked one and every observation made through it was suspect
-  without saying so. Ambiguity is a hard error now; `CONDUIT_DEVICE` resolves it.
+**Recovery, on the desktop.** [`sessionintent.h`](../desktop/plugins/audiostream/sessionintent.h) and
+its wiring into `AudioStreamPlugin`: intent recorded on `start`, cleared on `stop`, reloaded in
+`connected()`, realised in `handleCapabilities()`, judged in `closeSession()`. The desktop half alone
+is what makes the `to-peer` direction recover, because the phone already accepts a fresh offer.
 
-**The desktop half alone is enough for the `to-peer` direction to recover**, because the phone
-already accepts a fresh offer and builds a new session. That is milestone 5's behaviour, and it is
-unit-tested but **not yet verified against a real link drop on hardware.**
+**Continuity, on the phone.** `AudioStreamSessionHost` and `ResumePolicy`. A dropped link with audio
+playing holds the notification and the Wi-Fi lock for 45 seconds - sized to outlast the desktop's
+eighteen second retry budget plus the control link's own reconnect - and a resume inside that window
+closes it silently, because a user who saw nothing go wrong should not be told anything went right.
+
+**Reasons reach the user, on both ends.** The phone posts a dismissible notification saying what
+happened in plain language; the desktop appends the same to its `KNotification`. Neither says
+anything when the user pressed Stop themselves.
+
+**`audiostream-dev.sh` addresses one device explicitly.** It used to end its lookup in `head -1`, so
+with two phones paired it silently picked one and every observation made through it was suspect
+without saying so. Ambiguity is a hard error now; `CONDUIT_DEVICE` resolves it.
 
 ## Not built
 
-- The Android holder from D1. Its value is continuity, not recovery: the notification not vanishing
-  and back, and no audible `AudioTrack` re-open. Recovery works without it.
+- **A real link drop has never been run.** Everything above is unit-tested and nothing above has been
+  seen working on hardware. This is the gap that matters.
+- Carrying the `AudioTrack` across the gap, so a resume is inaudible rather than merely silent about
+  itself. Rejected above with reasons; revisit if the re-open turns out to be what people notice.
 - The D5 states as an explicit machine with telemetry. The vocabulary is fixed; nothing emits it yet.
-- Anything that makes the phone able to offer.
+- Anything that makes the phone able to offer. That is Phase C.
 
 ## Constraints that bound the work
 
@@ -170,10 +200,14 @@ The send path (Phase C), any `mediaPlayback` service type, and the transfer mana
 
 ## Exit criteria
 
-- [x] A session survives a control-link drop and resumes without a hand-written D-Bus call - built,
-      unit-tested, **not yet seen happen on hardware**.
+- [x] A session survives a control-link drop and resumes without a hand-written D-Bus call - built
+      and unit-tested on both ends, **not yet seen happen on hardware**.
 - [x] Temporary network loss produces either recovery or one clear user-visible failure - the budget
-      is bounded and terminal failure clears the intent with a logged reason.
-- [ ] Every teardown path records a reason **and the reason reaches the user interface**. The reasons
-      exist and are logged; no UI shows them.
+      is bounded, and exhausting it posts a notification saying so.
+- [x] Every teardown path records a reason and the reason reaches the user interface.
 - [x] Session lifetime is expressed in a layer whose vocabulary does not mention audio.
+
+**The whole of this rests on one unrun test.** The next thing to do is not more code: it is
+`CONDUIT_DEVICE=<id> ./desktop/audiostream-dev.sh start-session`, then Wi-Fi off on the phone for
+about ten seconds, then on - and watching whether the notification holds, the stream returns, and
+`sessions` shows one session rather than two.

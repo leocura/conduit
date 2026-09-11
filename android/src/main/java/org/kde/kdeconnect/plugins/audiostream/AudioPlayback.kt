@@ -62,6 +62,29 @@ class AudioPlayback(
     val droppedLate: Long
         get() = buffer.droppedLate
 
+    /** Volume the user asked for, kept across a mute so unmuting restores it. */
+    @Volatile
+    var volume: Float = 1f
+        private set
+
+    @Volatile
+    var muted: Boolean = false
+        private set
+
+    fun setVolume(gain: Float) {
+        volume = gain.coerceIn(0f, 1f)
+        applyGain()
+    }
+
+    fun setMuted(mute: Boolean) {
+        muted = mute
+        applyGain()
+    }
+
+    private fun applyGain() {
+        output.setVolume(if (muted) 0f else volume)
+    }
+
     fun offer(sequence: Long, data: ByteArray, offset: Int, size: Int) {
         buffer.insert(sequence, data, offset, size)
     }

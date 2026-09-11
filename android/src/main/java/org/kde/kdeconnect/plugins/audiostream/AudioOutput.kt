@@ -105,6 +105,20 @@ class AudioOutput(sampleRate: Int, private val channelCount: Int, frameMs: Int) 
     val underruns: Int
         get() = track.underrunCount
 
+    /**
+     * Attenuation applied by the track itself, 0.0 to 1.0.
+     *
+     * Muting here rather than by skipping writes keeps the blocking write pacing the playback loop:
+     * stop feeding the track and the jitter buffer grows until it resyncs, so a mute would cost the
+     * latency it took a resync to win back. The samples still flow, they just arrive silent.
+     */
+    fun setVolume(gain: Float) {
+        val clamped = gain.coerceIn(0f, 1f)
+        if (track.setVolume(clamped) != AudioTrack.SUCCESS) {
+            Log.w(LOG_TAG, "AudioTrack refused volume $clamped")
+        }
+    }
+
     override fun close() {
         runCatching { track.pause() }
         runCatching { track.flush() }

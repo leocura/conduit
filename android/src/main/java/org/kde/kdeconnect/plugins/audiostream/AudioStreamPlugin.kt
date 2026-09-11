@@ -5,8 +5,9 @@
 */
 package org.kde.kdeconnect.plugins.audiostream
 
+import android.app.Activity
 import android.content.Context
-import android.net.wifi.WifiManager
+import android.content.Intent
 import android.os.Build
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
@@ -14,6 +15,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -45,14 +49,23 @@ class AudioStreamPlugin : Plugin() {
         val transport: String,
         val receiver: MediaReceiver?,
         val playback: AudioPlayback?,
+        val startedAtMs: Long = System.currentTimeMillis(),
+        val latencyProfile: String = "low",
     )
 
     private val sessions: ConcurrentHashMap<String, Session> = ConcurrentHashMap()
 
+    private val _sessionStates = MutableStateFlow<List<SessionState>>(emptyList())
+
+    /**
+     * What the UI and the notification watch. Republished on every negotiation and every stats tick,
+     * so a screen bound to it needs no polling of its own and no reach into the audio path.
+     */
+    val sessionStates: StateFlow<List<SessionState>> = _sessionStates.asStateFlow()
+
     private val pluginJob = SupervisorJob()
     private val pluginScope = CoroutineScope(Dispatchers.IO + pluginJob)
     private var ticker: Job? = null
-    private var wifiLock: WifiManager.WifiLock? = null
 
     @Volatile
     private var echoedCapabilities = false
@@ -71,6 +84,10 @@ class AudioStreamPlugin : Plugin() {
     override fun onCreate(): Boolean {
         echoedCapabilities = false
         sessions.clear()
+        // Before publishSessions(), which would otherwise report "nothing playing" and take down a
+        // notification the host is deliberately holding up across a reconnect.
+        AudioStreamSessionHost.attach(device.deviceId, device.name)
+        publishSessions()
         sendCapabilities()
         return true
     }
@@ -78,11 +95,20 @@ class AudioStreamPlugin : Plugin() {
     override fun onDestroy() {
         // Frees the direction on the peer straight away. Without it a session with no media socket
         // outlives us: the peer's teardown timer only runs on a stream that has stopped arriving.
+        // On a genuine link drop this goes nowhere - the socket it would travel over is the one that
+        // died - which is why the far end infers the teardown rather than waiting to be told.
         for (sessionId in sessions.keys) {
             sendBye(sessionId, "device-disconnected")
         }
+
+        val hadLiveSessions = sessions.values.any { it.receiver != null }
+        // onDestroy is not told why it ran. A device still reachable was not dropped: the plugin is
+        // being unloaded because it was disabled, unpaired, or the app is going away, and none of
+        // those are worth holding the screen open for.
+        val linkLost = !device.isReachable
+
         closeAllSessions()
-        releaseWifiLock()
+        AudioStreamSessionHost.detach(context, device.deviceId, device.name, hadLiveSessions, linkLost)
         pluginJob.cancel()
     }
 
@@ -218,6 +244,7 @@ class AudioStreamPlugin : Plugin() {
             transport = transport,
             receiver = receiver,
             playback = playback,
+            latencyProfile = latencyProfile,
         )
 
         val answer = NetworkPacket(PACKET_TYPE_AUDIOSTREAM)
@@ -239,8 +266,9 @@ class AudioStreamPlugin : Plugin() {
 
         playback.start()
         receiver?.start()
-        acquireWifiLock()
+        AudioStreamSessionHost.acquireWifiLock(context, device.deviceId)
         startTicker()
+        publishSessions()
 
         Log.i(
             LOG_TAG,
@@ -285,10 +313,13 @@ class AudioStreamPlugin : Plugin() {
             Log.d(LOG_TAG, "bye for an unknown session $sessionId")
             return
         }
+        val reason = np.getString("reason")
         session.receiver?.stop()
         session.playback?.close()
         stopTickerIfIdle()
-        Log.i(LOG_TAG, "peer ended session $sessionId reason ${np.getString("reason")}")
+        publishSessions()
+        AudioStreamSessionHost.noteSessionEnded(context, device.deviceId, device.name, reason)
+        Log.i(LOG_TAG, "peer ended session $sessionId reason $reason")
     }
 
     private fun refuseOffer(sessionId: String, reason: String) {
@@ -310,6 +341,8 @@ class AudioStreamPlugin : Plugin() {
         session.receiver?.stop()
         session.playback?.close()
         stopTickerIfIdle()
+        publishSessions()
+        AudioStreamSessionHost.noteSessionEnded(context, device.deviceId, device.name, reason)
         Log.i(LOG_TAG, "closed session $sessionId: $reason")
     }
 
@@ -321,6 +354,7 @@ class AudioStreamPlugin : Plugin() {
         sessions.clear()
         ticker?.cancel()
         ticker = null
+        publishSessions()
     }
 
     private fun sendBye(sessionId: String, reason: String) {
@@ -347,42 +381,8 @@ class AudioStreamPlugin : Plugin() {
         if (sessions.isEmpty()) {
             ticker?.cancel()
             ticker = null
-            releaseWifiLock()
+            AudioStreamSessionHost.releaseWifiLockIfNotResuming(device.deviceId)
         }
-    }
-
-    /**
-     * Screen-off Wi-Fi power save does not break the stream; it parks the radio between beacons and
-     * adds tens of milliseconds of arrival jitter in bursts. The buffer then grows to absorb it and
-     * the latency this feature exists for is gone. Held for the life of a session and no longer,
-     * because it costs battery.
-     */
-    private fun acquireWifiLock() {
-        if (wifiLock != null) {
-            return
-        }
-        val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return
-        val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            WifiManager.WIFI_MODE_FULL_LOW_LATENCY
-        } else {
-            @Suppress("DEPRECATION")
-            WifiManager.WIFI_MODE_FULL_HIGH_PERF
-        }
-        wifiLock = wifi.createWifiLock(mode, "kdeconnect:audiostream").apply {
-            setReferenceCounted(false)
-            acquire()
-        }
-        Log.i(LOG_TAG, "wifi lock held, mode $mode")
-    }
-
-    private fun releaseWifiLock() {
-        wifiLock?.let {
-            if (it.isHeld) {
-                it.release()
-            }
-            Log.i(LOG_TAG, "wifi lock released")
-        }
-        wifiLock = null
     }
 
     /**
@@ -398,6 +398,7 @@ class AudioStreamPlugin : Plugin() {
             playback.adapt(stats.jitterMs)
             reportStats(session, stats, playback)
         }
+        publishSessions()
     }
 
     private fun reportStats(session: Session, stats: MediaReceiver.Stats, playback: AudioPlayback) {
@@ -423,6 +424,96 @@ class AudioStreamPlugin : Plugin() {
                     "drift ${"%.1f".format(playback.driftPpm)}ppm resyncs ${playback.resyncs}"
         )
     }
+
+    /** The peer's name, for a UI that has a plugin but no device handle. */
+    val peerName: String
+        get() = if (isDeviceInitialized) device.name else ""
+
+    /**
+     * Rebuilds the published snapshot from the live sessions.
+     *
+     * Called from every path that adds or removes one, and from the stats tick. Reading the stats
+     * here rather than caching them keeps one source of truth: what the UI shows is what went out on
+     * the wire in the same instant.
+     */
+    private fun publishSessions() {
+        _sessionStates.value = sessions.values.map { session ->
+            val stats = session.receiver?.stats()
+            val playback = session.playback
+            SessionState(
+                id = session.id,
+                direction = session.direction,
+                codec = session.codec,
+                sampleRate = session.sampleRate,
+                channels = session.channels,
+                frameMs = session.frameMs,
+                transport = session.transport,
+                latencyProfile = session.latencyProfile,
+                mediaReady = session.receiver != null,
+                startedAtMs = session.startedAtMs,
+                packetsReceived = stats?.packetsReceived ?: 0L,
+                packetsLost = stats?.packetsLost ?: 0L,
+                packetsLate = (stats?.packetsLate ?: 0L) + (playback?.droppedLate ?: 0L),
+                jitterMs = stats?.jitterMs ?: 0.0,
+                bufferMs = playback?.bufferMs ?: 0.0,
+                targetMs = playback?.targetMs ?: 0.0,
+                concealedMs = playback?.concealedMs ?: 0.0,
+                driftPpm = playback?.driftPpm ?: 0.0,
+                resyncs = playback?.resyncs ?: 0L,
+                volume = playback?.volume ?: 1f,
+                muted = playback?.muted ?: false,
+            )
+        }.sortedBy { it.startedAtMs }
+        updateNotification()
+    }
+
+    /**
+     * Driven from the same place as the published state so the two cannot disagree - a notification
+     * left behind by a torn-down session is a stop button that stops nothing.
+     */
+    private fun updateNotification() {
+        if (!isDeviceInitialized) {
+            return
+        }
+        val playing = _sessionStates.value.firstOrNull { it.mediaReady }
+        if (playing == null) {
+            AudioStreamSessionHost.showIdle(context, device.deviceId)
+        } else {
+            AudioStreamSessionHost.showPlaying(context, device.deviceId, device.name, playing)
+        }
+    }
+
+    /**
+     * Ends a session because the user said so, not because anything failed.
+     *
+     * The peer is told, so the direction is freed there too and the desktop can offer it again. It
+     * will: nothing here refuses a later offer, which is what makes this a stop button and not an
+     * opt-out.
+     */
+    fun stopSession(sessionId: String) {
+        closeSession(sessionId, "user-stopped", true)
+    }
+
+    fun setMuted(sessionId: String, muted: Boolean) {
+        sessions[sessionId]?.playback?.setMuted(muted)
+        publishSessions()
+    }
+
+    fun setVolume(sessionId: String, volume: Float) {
+        sessions[sessionId]?.playback?.setVolume(volume)
+        publishSessions()
+    }
+
+    override fun getUiButtons(): List<PluginUiButton> = listOf(
+        PluginUiButton(
+            context.getString(R.string.audiostream_open),
+            R.drawable.ic_audiostream_24dp
+        ) { parentActivity: Activity ->
+            val intent = Intent(parentActivity, AudioStreamActivity::class.java)
+            intent.putExtra(DEVICE_ID_KEY, device.deviceId)
+            parentActivity.startActivity(intent)
+        }
+    )
 
     /**
      * Strict on the way out: uppercase, colon separated, `sha256:` prefixed.
@@ -461,6 +552,8 @@ class AudioStreamPlugin : Plugin() {
         private const val DIRECTION_FROM_PEER = "from-peer"
 
         private const val STATS_INTERVAL_MS = 2000L
+
+        const val DEVICE_ID_KEY: String = "deviceId"
 
         private val SUPPORTED_FRAME_MS = intArrayOf(5, 10, 20, 40, 60)
     }

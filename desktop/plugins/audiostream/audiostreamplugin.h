@@ -98,7 +98,8 @@ private:
     /// Settings owned by kdeconnect_audiostream_config.qml.
     QString configuredProfile() const;
     bool receivingAllowed() const;
-    void notifySession(const Session *session, bool started);
+    /// @p reason is the teardown reason when @p started is false; empty when nobody said.
+    void notifySession(const Session *session, bool started, const QString &reason = QString());
 
     bool startEngine(Session *session);
     bool setupMedia(Session *session);

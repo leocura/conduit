@@ -654,7 +654,25 @@ void AudioStreamPlugin::setMuted(const QString &sessionId, bool muted)
     Q_EMIT sessionsChanged();
 }
 
-void AudioStreamPlugin::notifySession(const Session *session, bool started)
+/**
+ * Plain language, not the wire word. `transport-failed` is what the protocol calls it and means
+ * nothing to whoever is looking at the notification.
+ */
+static QString endedBecause(const QString &reason)
+{
+    if (reason == QLatin1String("transport-failed") || reason == QLatin1String("device-disconnected")) {
+        return i18n("The connection was lost.");
+    }
+    if (reason == QLatin1String("no-audio-device")) {
+        return i18n("The other device could not play the audio.");
+    }
+    if (reason == QLatin1String("denied") || reason == QLatin1String("unsupported-codec")) {
+        return i18n("The two devices could not agree on a format.");
+    }
+    return i18n("The stream ended unexpectedly.");
+}
+
+void AudioStreamPlugin::notifySession(const Session *session, bool started, const QString &reason)
 {
     const QString name = device()->name();
     QString text;
@@ -662,6 +680,12 @@ void AudioStreamPlugin::notifySession(const Session *session, bool started)
         text = started ? i18n("Playing audio on %1", name) : i18n("Stopped playing audio on %1", name);
     } else {
         text = started ? i18n("Receiving audio from %1", name) : i18n("Stopped receiving audio from %1", name);
+    }
+
+    // A stream that ends on its own leaves the user working out why from the silence. The one they
+    // ended themselves needs no explanation, and giving one reads as a failure.
+    if (!started && !reason.isEmpty() && reason != QLatin1String("user-stopped")) {
+        text += QLatin1Char(' ') + endedBecause(reason);
     }
 
     KNotification *notification = new KNotification(QStringLiteral("audioStream"), KNotification::CloseOnTimeout, this);
@@ -700,7 +724,7 @@ void AudioStreamPlugin::closeSession(const QString &sessionId, const QString &re
     Session *session = m_sessions.take(sessionId);
     // An offer that was refused never became a stream, so it is not something to tell the user about
     if (session && session->state == Session::State::Negotiated) {
-        notifySession(session, false);
+        notifySession(session, false, reason);
     }
     delete session;
     updatePump();
