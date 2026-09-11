@@ -4,15 +4,22 @@ Operating manual. Read before touching code.
 
 ## What this is
 
-**Conduit** - a device-integration app and its Android client, whose reason to exist is
-**`audiostream`**: a low-latency bidirectional audio link between desktop and phone, as an
-alternative to SoundWire. Everything else is inherited working machinery.
+**Conduit** - a device-integration app and its Android client. Where it is going is the phone as a
+**companion surface** for the desktop, in the line of the Dreamcast VMU, the Wii U GamePad and the
+Touch Bar: a second screen that shows and controls what the desktop is doing, eventually for
+selected games and apps.
+
+**`audiostream`** - a low-latency bidirectional audio link, as an alternative to SoundWire - is the
+current milestone and the first surface of that kind, not the whole of it. The inherited plugins
+(share and transfer, clipboard, input, mpris, notifications, the device model) are the substrate the
+rest is built on, so finishing and polishing them is in scope. Rank work by whether a companion
+surface will stand on it, not by whether it is `audiostream`.
 
 | Path | Is | From |
 |---|---|---|
 | `desktop/` | Qt6/KF6 C++20 app and daemon | kdeconnect-kde |
 | `android/` | Kotlin client | kdeconnect-android |
-| `docs/` | [PROTOCOL.md](docs/PROTOCOL.md), [ROADMAP.md](docs/ROADMAP.md), [MEASUREMENTS.md](docs/MEASUREMENTS.md) | ours |
+| `docs/` | [PROTOCOL.md](docs/PROTOCOL.md), [ROADMAP.md](docs/ROADMAP.md), [MEASUREMENTS.md](docs/MEASUREMENTS.md), [PHASE_A.md](docs/PHASE_A.md), [PHASE_B.md](docs/PHASE_B.md) | ours |
 
 One repository, both halves, both histories preserved under their prefixes. **Syncing from either
 KDE upstream is given up** - that was the price of ending the drift between two trees, paid

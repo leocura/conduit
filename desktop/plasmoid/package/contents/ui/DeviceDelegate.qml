@@ -137,7 +137,19 @@ PlasmaComponents.ItemDelegate {
                 : i18n("Play audio on %1", root.model.name)
 
             onClicked: {
-                audiostream.toggle()
+                audiostream.toggleDirection("to-peer")
+            }
+        }
+
+        PlasmaExtras.MenuItem {
+            icon: audiostream.struggling ? "microphone-sensitivity-low" : "audio-input-microphone-symbolic"
+            visible: audiostream.available
+            text: audiostream.recordingSession
+                ? i18n("Stop using %1 as a microphone", root.model.name)
+                : i18n("Use %1 as a microphone", root.model.name)
+
+            onClicked: {
+                audiostream.toggleDirection("from-peer")
             }
         }
 
