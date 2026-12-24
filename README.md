@@ -41,3 +41,5 @@ For the GUI, `desktop/install.sh` (never `sudo make install`). For the phone, `.
 in `android/`. Read [CLAUDE.md](CLAUDE.md) before any of it.
 
 Licensed GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL, as its ancestors are.
+
+This software was produced with AI tooling. If that offends you, please do not use this software.
