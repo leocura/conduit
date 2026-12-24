@@ -15,10 +15,10 @@
 
 #include "plugin_pausemusic_debug.h"
 
-K_PLUGIN_CLASS_WITH_JSON(PauseMusicPlugin, "kdeconnect_pausemusic.json")
+K_PLUGIN_CLASS_WITH_JSON(PauseMusicPlugin, "conduit_pausemusic.json")
 
 PauseMusicPlugin::PauseMusicPlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
     , mutedSinks()
 {
 }
@@ -46,7 +46,7 @@ void PauseMusicPlugin::receivePacket(const NetworkPacket &np)
 
     if (pauseConditionFulfilled) {
         if (mute) {
-            qCDebug(KDECONNECT_PLUGIN_PAUSEMUSIC) << "Muting system volume";
+            qCDebug(CONDUIT_PLUGIN_PAUSEMUSIC) << "Muting system volume";
             const auto sinks = PulseAudioQt::Context::instance()->sinks();
             for (const auto sink : sinks) {
                 if (!sink->isMuted()) {
@@ -83,7 +83,7 @@ void PauseMusicPlugin::receivePacket(const NetworkPacket &np)
 
     } else {
         if (mute) {
-            qCDebug(KDECONNECT_PLUGIN_PAUSEMUSIC) << "Unmuting system volume";
+            qCDebug(CONDUIT_PLUGIN_PAUSEMUSIC) << "Unmuting system volume";
 
             if (autoResume) {
                 const auto sinks = PulseAudioQt::Context::instance()->sinks();

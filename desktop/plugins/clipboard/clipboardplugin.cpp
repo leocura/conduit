@@ -27,13 +27,13 @@
 
 static constexpr qsizetype ONE_MB = 1 * 1024u * 1024u;
 
-K_PLUGIN_CLASS_WITH_JSON(ClipboardPlugin, "kdeconnect_clipboard.json")
+K_PLUGIN_CLASS_WITH_JSON(ClipboardPlugin, "conduit_clipboard.json")
 
 ClipboardPlugin::ClipboardPlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
 {
     connect(ClipboardListener::instance(), &ClipboardListener::clipboardChanged, this, &ClipboardPlugin::clipboardChanged);
-    connect(config(), &KdeConnectPluginConfig::configChanged, this, &ClipboardPlugin::configChanged);
+    connect(config(), &ConduitPluginConfig::configChanged, this, &ClipboardPlugin::configChanged);
     configChanged();
 }
 
@@ -92,13 +92,13 @@ void ClipboardPlugin::sendClipboard(const QVariant &content)
         const qsizetype fileSize = ioFile->size();
         const qsizetype configSize = config()->getInt(QStringLiteral("maxClipboardFileSizeMB"), 50) * ONE_MB;
 
-        qCDebug(KDECONNECT_PLUGIN_CLIPBOARD) << fileSize << " " << configSize;
+        qCDebug(CONDUIT_PLUGIN_CLIPBOARD) << fileSize << " " << configSize;
 
         if (!QFileInfo(*ioFile).isFile()) {
-            qCDebug(KDECONNECT_PLUGIN_CLIPBOARD) << "Could not open file " << url.toDisplayString();
+            qCDebug(CONDUIT_PLUGIN_CLIPBOARD) << "Could not open file " << url.toDisplayString();
             return;
         } else if (fileSize > configSize) {
-            qCDebug(KDECONNECT_PLUGIN_CLIPBOARD) << "File exceeds the max clipboard file size " << url.toDisplayString();
+            qCDebug(CONDUIT_PLUGIN_CLIPBOARD) << "File exceeds the max clipboard file size " << url.toDisplayString();
             return;
         } else {
             np.setPayload(ioFile, ioFile->size());
@@ -116,7 +116,7 @@ void ClipboardPlugin::sendClipboard(const QVariant &content)
             const qsizetype configSize = config()->getInt(QStringLiteral("maxClipboardFileSizeMB"), 50) * ONE_MB;
 
             if (imageSize > configSize) {
-                qCDebug(KDECONNECT_PLUGIN_CLIPBOARD) << "Image exceeds the max clipboard file size";
+                qCDebug(CONDUIT_PLUGIN_CLIPBOARD) << "Image exceeds the max clipboard file size";
                 return;
             }
 
@@ -127,7 +127,7 @@ void ClipboardPlugin::sendClipboard(const QVariant &content)
 
             sendPacket(np);
         } else {
-            qCDebug(KDECONNECT_PLUGIN_CLIPBOARD) << "Could not copy clipboard image";
+            qCDebug(CONDUIT_PLUGIN_CLIPBOARD) << "Could not copy clipboard image";
         }
     } else {
         NetworkPacket np{PACKET_TYPE_CLIPBOARD};
@@ -162,7 +162,7 @@ void ClipboardPlugin::receivePacket(const NetworkPacket &np)
             const auto filename = np.get<QString>(QStringLiteral("filename"));
             const QString filePath = QDir::cleanPath(tmpDir.filePath(filename));
             if (!filePath.startsWith(tmpDir.path() + QStringLiteral("/"))) {
-                qCWarning(KDECONNECT_PLUGIN_CLIPBOARD) << "Directory traversal detected";
+                qCWarning(CONDUIT_PLUGIN_CLIPBOARD) << "Directory traversal detected";
                 return;
             }
             const QUrl destination = QUrl::fromLocalFile(filePath);
@@ -177,7 +177,7 @@ void ClipboardPlugin::receivePacket(const NetworkPacket &np)
 
             job->start();
         } else {
-            qCWarning(KDECONNECT_PLUGIN_CLIPBOARD) << "Ignoring file without payload or filename";
+            qCWarning(CONDUIT_PLUGIN_CLIPBOARD) << "Ignoring file without payload or filename";
         }
 
         return;
@@ -190,7 +190,7 @@ void ClipboardPlugin::receivePacket(const NetworkPacket &np)
         qint64 packetTime = np.get<qint64>(QStringLiteral("timestamp"));
         // If the packetTime is 0, it means the timestamp is unknown (so do nothing).
         if (packetTime == 0 || packetTime < ClipboardListener::instance()->updateTimestamp()) {
-            qCWarning(KDECONNECT_PLUGIN_CLIPBOARD) << "Ignoring clipboard without timestamp";
+            qCWarning(CONDUIT_PLUGIN_CLIPBOARD) << "Ignoring clipboard without timestamp";
             return;
         }
 

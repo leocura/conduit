@@ -13,7 +13,7 @@
 
 #include "plugin_connectivity_report_debug.h"
 
-K_PLUGIN_CLASS_WITH_JSON(ConnectivityReportPlugin, "kdeconnect_connectivity_report.json")
+K_PLUGIN_CLASS_WITH_JSON(ConnectivityReportPlugin, "conduit_connectivity_report.json")
 
 QString ConnectivityReportPlugin::cellularNetworkType() const
 {

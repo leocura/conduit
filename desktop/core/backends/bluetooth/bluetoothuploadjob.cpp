@@ -31,7 +31,7 @@ QVariantMap BluetoothUploadJob::transferInfo() const
 void BluetoothUploadJob::start()
 {
     if (!mData->open(QIODevice::ReadOnly)) {
-        qCWarning(KDECONNECT_CORE) << "error when opening the input to upload";
+        qCWarning(CONDUIT_CORE) << "error when opening the input to upload";
         abort();
         return;
     }
@@ -63,7 +63,7 @@ void BluetoothUploadJob::writeSome()
         int bytesWritten = mSocket->write(mData->read(bytes));
 
         if (bytesWritten < 0) {
-            qCWarning(KDECONNECT_CORE) << "error when writing data to bluetooth upload" << bytes << mData->bytesAvailable();
+            qCWarning(CONDUIT_CORE) << "error when writing data to bluetooth upload" << bytes << mData->bytesAvailable();
             errorOccurred = true;
             break;
         }
@@ -72,7 +72,7 @@ void BluetoothUploadJob::writeSome()
     // A channel that stopped being writable with bytes still to send is the quiet version of the
     // same failure: the loop above simply stops running and nothing would ever close anything.
     if (!errorOccurred && !mData->atEnd() && !mSocket->isWritable()) {
-        qCWarning(KDECONNECT_CORE) << "bluetooth upload channel is no longer writable with" << mData->bytesAvailable() << "bytes left";
+        qCWarning(CONDUIT_CORE) << "bluetooth upload channel is no longer writable with" << mData->bytesAvailable() << "bytes left";
         errorOccurred = true;
     }
 

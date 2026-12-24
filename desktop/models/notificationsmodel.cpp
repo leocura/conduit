@@ -91,7 +91,7 @@ void NotificationsModel::notificationRemoved(const QString &id)
             return;
         }
     }
-    qCWarning(KDECONNECT_MODELS) << "Attempted to remove unknown notification: " << id;
+    qCWarning(CONDUIT_MODELS) << "Attempted to remove unknown notification: " << id;
 }
 
 void NotificationsModel::refreshNotificationList()
@@ -103,7 +103,7 @@ void NotificationsModel::refreshNotificationList()
     clearNotifications();
 
     if (!m_dbusInterface->isValid()) {
-        qCWarning(KDECONNECT_MODELS) << "dbus interface not valid";
+        qCWarning(CONDUIT_MODELS) << "dbus interface not valid";
         return;
     }
 
@@ -120,7 +120,7 @@ void NotificationsModel::receivedNotifications(QDBusPendingCallWatcher *watcher)
     QDBusPendingReply<QStringList> pendingNotificationIds = *watcher;
 
     if (pendingNotificationIds.isError()) {
-        qCWarning(KDECONNECT_MODELS) << pendingNotificationIds.error();
+        qCWarning(CONDUIT_MODELS) << pendingNotificationIds.error();
         return;
     }
 

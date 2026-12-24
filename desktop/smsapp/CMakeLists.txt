@@ -1,35 +1,35 @@
-add_library(kdeconnectsmshelper STATIC
+add_library(conduitsmshelper STATIC
     smshelper.cpp
     gsmasciimap.cpp
 )
 
-ecm_qt_declare_logging_category(kdeconnectsmshelper
+ecm_qt_declare_logging_category(conduitsmshelper
     HEADER smshelper_debug.h
-    IDENTIFIER KDECONNECT_SMS_SMSHELPER CATEGORY_NAME kdeconnect.sms.smshelper
-    EXPORT kdeconnect-kde DESCRIPTION "kdeconnect (smshelper)")
-ecm_qt_declare_logging_category(kdeconnectsmshelper
+    IDENTIFIER CONDUIT_SMS_SMSHELPER CATEGORY_NAME conduit.sms.smshelper
+    EXPORT conduit DESCRIPTION "conduit (smshelper)")
+ecm_qt_declare_logging_category(conduitsmshelper
     HEADER sms_conversation_debug.h
-    IDENTIFIER KDECONNECT_SMS_CONVERSATION_MODEL CATEGORY_NAME kdeconnect.sms.conversation
-    EXPORT kdeconnect-kde DESCRIPTION "kdeconnect (sms conversation model)")
-ecm_qt_declare_logging_category(kdeconnectsmshelper
+    IDENTIFIER CONDUIT_SMS_CONVERSATION_MODEL CATEGORY_NAME conduit.sms.conversation
+    EXPORT conduit DESCRIPTION "conduit (sms conversation model)")
+ecm_qt_declare_logging_category(conduitsmshelper
     HEADER sms_conversations_list_debug.h
-    IDENTIFIER KDECONNECT_SMS_CONVERSATIONS_LIST_MODEL CATEGORY_NAME kdeconnect.sms.conversations_list
-    EXPORT kdeconnect-kde DESCRIPTION "kdeconnect (sms conversations list)")
+    IDENTIFIER CONDUIT_SMS_CONVERSATIONS_LIST_MODEL CATEGORY_NAME conduit.sms.conversations_list
+    EXPORT conduit DESCRIPTION "conduit (sms conversations list)")
 
 
-target_include_directories(kdeconnectsmshelper PUBLIC ${CMAKE_SOURCE_DIR})
+target_include_directories(conduitsmshelper PUBLIC ${CMAKE_SOURCE_DIR})
 
-target_link_libraries(kdeconnectsmshelper
+target_link_libraries(conduitsmshelper
     PUBLIC
     Qt::Core
     Qt::DBus
     KF6::People
     Qt::Qml
-    kdeconnectdbusinterfaces
-    kdeconnectmodels
+    conduitdbusinterfaces
+    conduitmodels
 )
 
-qt_add_resources(kdeconnect_custom_icons_SRCS ${CMAKE_SOURCE_DIR}/icons/custom_icons.qrc)
+qt_add_resources(conduit_custom_icons_SRCS ${CMAKE_SOURCE_DIR}/icons/custom_icons.qrc)
 
 add_executable(conduit-sms
     main.cpp
@@ -39,7 +39,7 @@ add_executable(conduit-sms
     thumbnailsprovider.cpp
     attachmentinfo.cpp
     attachmentshelper.cpp
-    ${kdeconnect_custom_icons_SRCS}
+    ${conduit_custom_icons_SRCS}
 )
 
 ecm_add_qml_module(conduit-sms URI io.github.leocura.conduit.sms)
@@ -55,10 +55,10 @@ ecm_target_qml_sources(conduit-sms SOURCES
 )
 
 target_link_libraries(conduit-sms PRIVATE
-    kdeconnectsmshelper
-    kdeconnectdbusinterfaces
-    kdeconnectmodels
-    kdeconnectversion
+    conduitsmshelper
+    conduitdbusinterfaces
+    conduitmodels
+    conduitversion
     Qt::Quick
     Qt::QuickControls2
     Qt::Widgets
@@ -73,5 +73,5 @@ target_link_libraries(conduit-sms PRIVATE
 )
 
 set_target_properties(conduit-sms PROPERTIES MACOSX_BUNDLE FALSE)
-install(TARGETS conduit-sms ${KDECONNECT_INSTALL_TARGETS_DEFAULT_ARGS})
+install(TARGETS conduit-sms ${CONDUIT_INSTALL_TARGETS_DEFAULT_ARGS})
 install(PROGRAMS io.github.leocura.conduit.sms.desktop DESTINATION ${KDE_INSTALL_APPDIR})

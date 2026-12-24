@@ -12,14 +12,14 @@ import org.kde.kirigami as Kirigami
 Kirigami.Page
 {
     id: mousepad
-    title: i18nd("kdeconnect-app", "Presentation Remote")
+    title: i18nd("conduit-app", "Presentation Remote")
     property QtObject pluginInterface
     property QtObject device
 
     actions: [
         Kirigami.Action {
             icon.name: "view-fullscreen"
-            text: i18nd("kdeconnect-app", "Enable Full-Screen")
+            text: i18nd("conduit-app", "Enable Full-Screen")
             onTriggered: {
                 mousepad.pluginInterface.sendKeyPress("", 25 /*XK_F5*/);
             }

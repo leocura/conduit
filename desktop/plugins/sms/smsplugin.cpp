@@ -23,10 +23,10 @@
 
 #include "plugin_sms_debug.h"
 
-K_PLUGIN_CLASS_WITH_JSON(SmsPlugin, "kdeconnect_sms.json")
+K_PLUGIN_CLASS_WITH_JSON(SmsPlugin, "conduit_sms.json")
 
 SmsPlugin::SmsPlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
     , m_conversationInterface(new ConversationsDbusInterface(this))
 {
 }
@@ -81,7 +81,7 @@ void SmsPlugin::sendSms(const QVariantList &addresses, const QString &textMessag
     }
 
     NetworkPacket np(PACKET_TYPE_SMS_REQUEST, packetMap);
-    qCDebug(KDECONNECT_PLUGIN_SMS) << "Dispatching SMS send request to remote";
+    qCDebug(CONDUIT_PLUGIN_SMS) << "Dispatching SMS send request to remote";
     sendPacket(np);
 }
 
@@ -151,7 +151,7 @@ bool SmsPlugin::handleSmsAttachmentFile(const NetworkPacket &np)
             // Notify SMS app about the newly downloaded attachment
             m_conversationInterface->attachmentDownloaded(ftjob->destination().path(), fileName);
         } else {
-            qCDebug(KDECONNECT_PLUGIN_SMS) << ftjob->errorString() << (ftjob ? ftjob->destination() : QUrl());
+            qCDebug(CONDUIT_PLUGIN_SMS) << ftjob->errorString() << (ftjob ? ftjob->destination() : QUrl());
         }
     });
     job->start();
@@ -189,7 +189,7 @@ Attachment SmsPlugin::createAttachmentFromUrl(const QString &url)
 {
     QFile file(url);
     if (!file.open(QIODevice::ReadOnly)) {
-        qCWarning(KDECONNECT_PLUGIN_SMS) << "Could not read the attachment" << url << file.errorString();
+        qCWarning(CONDUIT_PLUGIN_SMS) << "Could not read the attachment" << url << file.errorString();
         return Attachment();
     }
 
@@ -213,8 +213,8 @@ QString SmsPlugin::dbusPath() const
 
 void SmsPlugin::launchApp()
 {
-    const QString kdeconnectsmsExecutable = QStandardPaths::findExecutable(QStringLiteral("conduit-sms"), {QCoreApplication::applicationDirPath()});
-    QProcess::startDetached(kdeconnectsmsExecutable, {QStringLiteral("--device"), device()->id()});
+    const QString conduitSmsExecutable = QStandardPaths::findExecutable(QStringLiteral("conduit-sms"), {QCoreApplication::applicationDirPath()});
+    QProcess::startDetached(conduitSmsExecutable, {QStringLiteral("--device"), device()->id()});
 }
 
 #include "moc_smsplugin.cpp"

@@ -17,7 +17,7 @@ Kirigami.Page
     property bool muted: false
     property int volumeUnmuted
     property var volume: pluginInterface.volume
-    title: i18nd("kdeconnect-app", "Multimedia Controls")
+    title: i18nd("conduit-app", "Multimedia Controls")
 
     onVolumeChanged: {
         if (muted && volume != 0) {
@@ -65,7 +65,7 @@ Kirigami.Page
         id: noPlayersText
         // FIXME: not accessible. screen readers won't read this.
         //        https://invent.kde.org/frameworks/kirigami/-/merge_requests/1482
-        text: i18nd("kdeconnect-app", "No players available")
+        text: i18nd("conduit-app", "No players available")
         anchors.centerIn: parent
         visible: pluginInterface.playerList.length == 0
     }
@@ -125,7 +125,7 @@ Kirigami.Page
         Label {
             id: artistAlbum
             Layout.fillWidth: true
-            text: i18nd("kdeconnect-app", "%1 - %2", root.pluginInterface.artist, root.pluginInterface.album)
+            text: i18nd("conduit-app", "%1 - %2", root.pluginInterface.artist, root.pluginInterface.album)
             visible: root.pluginInterface.album.length > 0 && root.pluginInterface.artist.length > 0
             wrapMode: Text.Wrap
         }

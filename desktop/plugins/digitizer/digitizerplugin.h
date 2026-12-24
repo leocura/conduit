@@ -13,12 +13,12 @@
 
 #include <QObject>
 
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 #define PACKET_TYPE_DIGITIZER_SESSION QStringLiteral("kdeconnect.digitizer.session")
 #define PACKET_TYPE_DIGITIZER QStringLiteral("kdeconnect.digitizer")
 
-class DigitizerPlugin : public KdeConnectPlugin
+class DigitizerPlugin : public ConduitPlugin
 {
     Q_OBJECT
 

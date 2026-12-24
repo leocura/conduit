@@ -10,21 +10,21 @@ if(UNIX AND NOT APPLE)
 endif()
 
 if(HAS_DEPS)
-    kdeconnect_add_plugin(kdeconnect_digitizer SOURCES digitizerplugin.cpp abstractdigitizerimpl.cpp)
+    conduit_add_plugin(conduit_digitizer SOURCES digitizerplugin.cpp abstractdigitizerimpl.cpp)
 
-    target_link_libraries(kdeconnect_digitizer
-        kdeconnectcore
+    target_link_libraries(conduit_digitizer
+        conduitcore
         KF6::I18n
         KF6::WidgetsAddons
     )
 
     if(UNIX AND NOT APPLE)
-        target_link_libraries(kdeconnect_digitizer PkgConfig::Evdev)
+        target_link_libraries(conduit_digitizer PkgConfig::Evdev)
 
-        target_sources(kdeconnect_digitizer PUBLIC linuxdigitizerimpl.cpp)
+        target_sources(conduit_digitizer PUBLIC linuxdigitizerimpl.cpp)
     endif()
 
-    install(FILES 40-kdeconnect-uinput.rules DESTINATION ${KDE_INSTALL_LIBDIR}/udev/rules.d)
+    install(FILES 40-conduit-uinput.rules DESTINATION ${KDE_INSTALL_LIBDIR}/udev/rules.d)
 
     message(STATUS "digitizer: Dependencies met, compiling.")
 else()

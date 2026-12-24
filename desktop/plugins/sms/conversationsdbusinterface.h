@@ -20,7 +20,7 @@
 #include "dbusinterfaces/dbusinterfaces.h"
 #include "models/conversationmessage.h"
 
-class KdeConnectPlugin;
+class ConduitPlugin;
 class Device;
 
 Q_DECLARE_LOGGING_CATEGORY(KDECONNECT_CONVERSATIONS)
@@ -36,7 +36,7 @@ class ConversationsDbusInterface : public QDBusAbstractAdaptor
     Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.conversations")
 
 public:
-    explicit ConversationsDbusInterface(KdeConnectPlugin *plugin);
+    explicit ConversationsDbusInterface(ConduitPlugin *plugin);
     ~ConversationsDbusInterface() override;
 
     void addMessages(const QList<ConversationMessage> &messages);

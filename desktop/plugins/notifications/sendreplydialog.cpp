@@ -37,7 +37,7 @@ SendReplyDialog::SendReplyDialog(const QString &originalMessage, const QString &
 
     connect(this, &QDialog::accepted, this, sendButtonClicked);
     setWindowTitle(topicName);
-    setWindowIcon(QIcon::fromTheme(QStringLiteral("kdeconnect")));
+    setWindowIcon(QIcon::fromTheme(QStringLiteral("conduit")));
     setAttribute(Qt::WA_DeleteOnClose);
     m_ui->replyEdit->setFocus();
 }

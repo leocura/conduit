@@ -10,13 +10,13 @@
 #include <QPointer>
 #include <QTimer>
 
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 #define PACKET_TYPE_PRESENTER QStringLiteral("kdeconnect.presenter")
 
 class PresenterView;
 
-class PresenterPlugin : public KdeConnectPlugin
+class PresenterPlugin : public ConduitPlugin
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.presenter")

@@ -14,7 +14,7 @@
 #include "plugin_mmtelephony_debug.h"
 #include <KPluginFactory>
 
-K_PLUGIN_CLASS_WITH_JSON(MMTelephonyPlugin, "kdeconnect_mmtelephony.json")
+K_PLUGIN_CLASS_WITH_JSON(MMTelephonyPlugin, "conduit_mmtelephony.json")
 
 static const QString PACKET_TYPE_TELEPHONY = QStringLiteral("kdeconnect.telephony");
 static const QString PACKET_TYPE_TELEPHONY_REQUEST_MUTE = QStringLiteral("kdeconnect.telephony.request_mute");
@@ -25,7 +25,7 @@ QSharedPointer<ModemManager::ModemVoice> _voiceInterface(const QSharedPointer<Mo
 }
 
 MMTelephonyPlugin::MMTelephonyPlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
 {
     connect(ModemManager::notifier(), &ModemManager::Notifier::modemAdded, this, &MMTelephonyPlugin::onModemAdded);
 }
@@ -54,7 +54,7 @@ void MMTelephonyPlugin::onModemAdded(const QString &path)
 
 void MMTelephonyPlugin::onCallAdded(ModemManager::Call::Ptr call)
 {
-    qCDebug(KDECONNECT_PLUGIN_MMTELEPHONY) << "Call added" << call->number();
+    qCDebug(CONDUIT_PLUGIN_MMTELEPHONY) << "Call added" << call->number();
 
     connect(call.get(), &ModemManager::Call::stateChanged, this, [=, this](MMCallState newState, MMCallState oldState) {
         onCallStateChanged(call.get(), newState, oldState);
@@ -63,7 +63,7 @@ void MMTelephonyPlugin::onCallAdded(ModemManager::Call::Ptr call)
 
 void MMTelephonyPlugin::onCallRemoved(ModemManager::Call::Ptr call)
 {
-    qCDebug(KDECONNECT_PLUGIN_MMTELEPHONY) << "Call removed" << call.get()->number();
+    qCDebug(CONDUIT_PLUGIN_MMTELEPHONY) << "Call removed" << call.get()->number();
 }
 
 QString MMTelephonyPlugin::stateName(MMCallState state)
@@ -90,7 +90,7 @@ void MMTelephonyPlugin::onCallStateChanged(ModemManager::Call *call, MMCallState
 {
     auto event = stateName(newState);
 
-    qCDebug(KDECONNECT_PLUGIN_MMTELEPHONY) << "Call state changed" << call->uni() << event;
+    qCDebug(CONDUIT_PLUGIN_MMTELEPHONY) << "Call state changed" << call->uni() << event;
     if (newState != MMCallState::MM_CALL_STATE_TERMINATED)
         sendMMTelephonyPacket(call, event);
     else
@@ -101,7 +101,7 @@ void MMTelephonyPlugin::sendMMTelephonyPacket(ModemManager::Call *call, const QS
 {
     QString phoneNumber = call->number();
 
-    qCDebug(KDECONNECT_PLUGIN_MMTELEPHONY) << "Phone number is" << phoneNumber;
+    qCDebug(CONDUIT_PLUGIN_MMTELEPHONY) << "Phone number is" << phoneNumber;
     NetworkPacket np{PACKET_TYPE_TELEPHONY,
                      {
                          {QStringLiteral("event"), state},

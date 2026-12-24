@@ -1,6 +1,6 @@
-kdeconnect_add_plugin(kdeconnect_sendnotifications)
+conduit_add_plugin(conduit_sendnotifications)
 
-target_sources(kdeconnect_sendnotifications PRIVATE
+target_sources(conduit_sendnotifications PRIVATE
     sendnotificationsplugin.cpp
     notificationslistener.cpp
     notifyingapplication.cpp
@@ -8,8 +8,8 @@ target_sources(kdeconnect_sendnotifications PRIVATE
 
 add_subdirectory(pw_libnotificationmanager)
 
-target_link_libraries(kdeconnect_sendnotifications
-    kdeconnectcore
+target_link_libraries(conduit_sendnotifications
+    conduitcore
     KF6::I18n
     Qt::Gui
     KF6::IconThemes
@@ -18,11 +18,11 @@ target_link_libraries(kdeconnect_sendnotifications
 
 
 if(WIN32)
-target_sources(kdeconnect_sendnotifications PRIVATE windowsnotificationslistener.cpp)
-target_link_libraries(kdeconnect_sendnotifications runtimeobject windowsapp)
+target_sources(conduit_sendnotifications PRIVATE windowsnotificationslistener.cpp)
+target_link_libraries(conduit_sendnotifications runtimeobject windowsapp)
 else()
-target_sources(kdeconnect_sendnotifications PRIVATE dbusnotificationslistener.cpp)
-target_link_libraries(kdeconnect_sendnotifications PkgConfig::DBus)
+target_sources(conduit_sendnotifications PRIVATE dbusnotificationslistener.cpp)
+target_link_libraries(conduit_sendnotifications PkgConfig::DBus)
 endif()
 
-install(FILES "kdeconnect_sendnotifications_config.qml" DESTINATION ${KDE_INSTALL_DATADIR}/kdeconnect)
+install(FILES "conduit_sendnotifications_config.qml" DESTINATION ${KDE_INSTALL_DATADIR}/conduit)

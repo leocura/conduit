@@ -9,9 +9,9 @@
 class QObject;
 
 #include <QString>
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
-class RemoteCommandsPlugin : public KdeConnectPlugin
+class RemoteCommandsPlugin : public ConduitPlugin
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.remotecommands")

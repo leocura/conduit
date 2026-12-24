@@ -13,7 +13,7 @@ import io.github.leocura.conduit
 Kirigami.Page
 {
     id: mousepad
-    title: i18nd("kdeconnect-app", "Remote Control")
+    title: i18nd("conduit-app", "Remote Control")
     property QtObject pluginInterface
     property QtObject device
 

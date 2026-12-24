@@ -9,9 +9,9 @@
 
 #include <QDBusMetaType>
 
-#include "kdeconnectmodels_export.h"
+#include "conduitmodels_export.h"
 
-class KDECONNECTMODELS_EXPORT ConversationAddress
+class CONDUITMODELS_EXPORT ConversationAddress
 {
 public:
     ConversationAddress(QString address = QString());
@@ -25,7 +25,7 @@ private:
     QString m_address;
 };
 
-class KDECONNECTMODELS_EXPORT Attachment
+class CONDUITMODELS_EXPORT Attachment
 {
 public:
     Attachment()
@@ -57,7 +57,7 @@ private:
     QString m_uniqueIdentifier; // unique name of the attachment
 };
 
-class KDECONNECTMODELS_EXPORT ConversationMessage
+class CONDUITMODELS_EXPORT ConversationMessage
 {
 public:
     // TYPE field values from Android

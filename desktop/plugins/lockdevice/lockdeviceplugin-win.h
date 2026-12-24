@@ -8,12 +8,12 @@
 
 #include <QObject>
 
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 #define PACKET_TYPE_LOCK QStringLiteral("kdeconnect.lock")
 #define PACKET_TYPE_LOCK_REQUEST QStringLiteral("kdeconnect.lock.request")
 
-class LockDevicePlugin : public KdeConnectPlugin
+class LockDevicePlugin : public ConduitPlugin
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.lockdevice")

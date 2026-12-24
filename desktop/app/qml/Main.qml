@@ -102,7 +102,7 @@ Kirigami.ApplicationWindow {
                     spacing: 0
 
                     Kirigami.Heading {
-                        text: i18nd("kdeconnect-app", "Devices")
+                        text: i18nd("conduit-app", "Devices")
                         elide: Qt.ElideRight
 
                         Layout.fillWidth: true
@@ -149,16 +149,16 @@ Kirigami.ApplicationWindow {
                             width: ListView.view.width
                             text: switch (parseInt(section)) {
                             case DevicesModel.Paired:
-                                return i18nd("kdeconnect-app", "Remembered");
+                                return i18nd("conduit-app", "Remembered");
                             case DevicesModel.Reachable:
-                                return i18nd("kdeconnect-app", "Available");
+                                return i18nd("conduit-app", "Available");
                             case (DevicesModel.Reachable | DevicesModel.Paired):
-                                return i18nd("kdeconnect-app", "Connected");
+                                return i18nd("conduit-app", "Connected");
                             }
                         }
                     }
                     Kirigami.PlaceholderMessage {
-                        text: i18nd("kdeconnect-app", "No devices found")
+                        text: i18nd("conduit-app", "No devices found")
                         icon.name: 'edit-none-symbolic'
                         anchors.centerIn: parent
                         width: parent.width - (Kirigami.Units.largeSpacing * 4)

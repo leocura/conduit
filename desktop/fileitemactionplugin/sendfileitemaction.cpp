@@ -21,7 +21,7 @@
 
 #include "deviceactionjob.h"
 
-K_PLUGIN_CLASS_WITH_JSON(SendFileItemAction, "kdeconnectsendfile.json")
+K_PLUGIN_CLASS_WITH_JSON(SendFileItemAction, "conduitsendfile.json")
 
 SendFileItemAction::SendFileItemAction(QObject *parent, const QVariantList &)
     : KAbstractFileItemActionPlugin(parent)
@@ -32,7 +32,7 @@ QList<QAction *> SendFileItemAction::actions(const KFileItemListProperties &file
 {
     // We have to return an action right away.
     // Return a placeholder that we then asynchronously populate.
-    auto *action = new QAction(QIcon::fromTheme(QStringLiteral("kdeconnect")), i18n("Send via KDE Connect"), parentWidget);
+    auto *action = new QAction(QIcon::fromTheme(QStringLiteral("conduit")), i18n("Send via Conduit"), parentWidget);
     action->setVisible(false);
 
     auto *job = new DeviceActionJob(fileItemInfos.urlList(), parentWidget);
@@ -44,7 +44,7 @@ QList<QAction *> SendFileItemAction::actions(const KFileItemListProperties &file
             action->setVisible(true);
         } else if (actions.count() == 1) {
             auto *firstAction = actions.first();
-            action->setText(i18n("Send to '%1' via KDE Connect", firstAction->text()));
+            action->setText(i18n("Send to '%1' via Conduit", firstAction->text()));
             connect(action, &QAction::triggered, firstAction, &QAction::trigger);
             action->setVisible(true);
         }

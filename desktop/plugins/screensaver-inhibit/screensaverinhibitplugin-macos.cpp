@@ -9,10 +9,10 @@
 #include "plugin_screensaver_inhibit_debug.h"
 #include <KPluginFactory>
 
-K_PLUGIN_CLASS_WITH_JSON(ScreensaverInhibitPlugin, "kdeconnect_screensaver_inhibit.json")
+K_PLUGIN_CLASS_WITH_JSON(ScreensaverInhibitPlugin, "conduit_screensaver_inhibit.json")
 
 ScreensaverInhibitPlugin::ScreensaverInhibitPlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
     , m_caffeinateProcess(nullptr)
 {
     if (QFile::exists(QStringLiteral("/usr/bin/caffeinate"))) {
@@ -21,7 +21,7 @@ ScreensaverInhibitPlugin::ScreensaverInhibitPlugin(QObject *parent, const QVaria
         m_caffeinateProcess->setArguments({QStringLiteral("-d")}); // Prevent the display from sleeping
         m_caffeinateProcess->start();
     } else {
-        qWarning(KDECONNECT_PLUGIN_SCREENSAVER_INHIBIT) << "Cannot find caffeinate on macOS install";
+        qWarning(CONDUIT_PLUGIN_SCREENSAVER_INHIBIT) << "Cannot find caffeinate on macOS install";
     }
 }
 

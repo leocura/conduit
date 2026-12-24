@@ -9,14 +9,14 @@
 
 #include <QObject>
 
-#include "kdeconnectcore_export.h"
+#include "conduitcore_export.h"
 #include "mdnsdiscovery.h"
 
 #include "mdnsh_wrapper.h"
 
 class LanLinkProvider;
 
-class KDECONNECTCORE_EXPORT MdnshDiscovery : public QObject, public MdnsDiscovery
+class CONDUITCORE_EXPORT MdnshDiscovery : public QObject, public MdnsDiscovery
 {
     Q_OBJECT
 

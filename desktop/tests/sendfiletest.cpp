@@ -12,12 +12,12 @@
 #include <QTest>
 #include <backends/lan/uploadjob.h>
 #include <core/filetransferjob.h>
-#include <kdeconnectconfig.h>
+#include <conduitconfig.h>
 
 #include "core/daemon.h"
 #include "core/device.h"
-#include "core/kdeconnectplugin.h"
-#include "kdeconnect-version.h"
+#include "core/conduitplugin.h"
+#include "conduit-version.h"
 #include "testdaemon.h"
 #include "testdevice.h"
 #include <backends/lan/compositeuploadjob.h>
@@ -64,7 +64,7 @@ private Q_SLOTS:
         temp.write(content);
         temp.close();
 
-        KdeConnectPlugin *plugin = device->plugin(QStringLiteral("kdeconnect_share"));
+        ConduitPlugin *plugin = device->plugin(QStringLiteral("conduit_share"));
         QVERIFY(plugin);
         plugin->metaObject()->invokeMethod(plugin, "shareUrl", Q_ARG(QString, QUrl::fromLocalFile(temp.fileName()).toString()));
 
@@ -110,7 +110,7 @@ private Q_SLOTS:
         temp.close();
         QCOMPARE(QFileInfo(temp.fileName()).size(), 0);
 
-        KdeConnectPlugin *plugin = device->plugin(QStringLiteral("kdeconnect_share"));
+        ConduitPlugin *plugin = device->plugin(QStringLiteral("conduit_share"));
         QVERIFY(plugin);
         plugin->metaObject()->invokeMethod(plugin, "shareUrl", Q_ARG(QString, QUrl::fromLocalFile(temp.fileName()).toString()));
 
@@ -131,8 +131,8 @@ private Q_SLOTS:
         const QString destFile = QDir::tempPath() + QStringLiteral("/kdeconnect-test-sentfile");
         QFile(destFile).remove();
 
-        DeviceInfo deviceInfo = KdeConnectConfig::instance().deviceInfo();
-        KdeConnectConfig::instance().addTrustedDevice(deviceInfo);
+        DeviceInfo deviceInfo = ConduitConfig::instance().deviceInfo();
+        ConduitConfig::instance().addTrustedDevice(deviceInfo);
 
         Device *device = new Device(this, deviceInfo.id);
         m_daemon->addDevice(device);
@@ -183,8 +183,8 @@ private Q_SLOTS:
         const QString destFile = QDir::tempPath() + QStringLiteral("/kdeconnect-test-empty-upload");
         QFile(destFile).remove();
 
-        DeviceInfo deviceInfo = KdeConnectConfig::instance().deviceInfo();
-        KdeConnectConfig::instance().addTrustedDevice(deviceInfo);
+        DeviceInfo deviceInfo = ConduitConfig::instance().deviceInfo();
+        ConduitConfig::instance().addTrustedDevice(deviceInfo);
 
         Device *device = new Device(this, deviceInfo.id);
         m_daemon->addDevice(device);
@@ -232,8 +232,8 @@ private Q_SLOTS:
         // SharePlugin::shareUrl()) it wasn't - so LanDeviceLink treated it as a new file, feeding
         // it back into the same composite job and leaving it stuck waiting for a subjob that
         // would never actually arrive (see bug report: 3 empty files shown as "1 of 4", stuck).
-        DeviceInfo deviceInfo = KdeConnectConfig::instance().deviceInfo();
-        KdeConnectConfig::instance().addTrustedDevice(deviceInfo);
+        DeviceInfo deviceInfo = ConduitConfig::instance().deviceInfo();
+        ConduitConfig::instance().addTrustedDevice(deviceInfo);
 
         TestDevice *device = new TestDevice(this, deviceInfo.id);
 
@@ -280,8 +280,8 @@ private Q_SLOTS:
         const QString destFile = QDir::tempPath() + QStringLiteral("/kdeconnect-test-longer-than-announced");
         QFile(destFile).remove();
 
-        DeviceInfo deviceInfo = KdeConnectConfig::instance().deviceInfo();
-        KdeConnectConfig::instance().addTrustedDevice(deviceInfo);
+        DeviceInfo deviceInfo = ConduitConfig::instance().deviceInfo();
+        ConduitConfig::instance().addTrustedDevice(deviceInfo);
 
         Device *device = new Device(this, deviceInfo.id);
         m_daemon->addDevice(device);
@@ -325,8 +325,8 @@ private Q_SLOTS:
         const QString destFile = QDir::tempPath() + QStringLiteral("/kdeconnect-test-unannounced-size");
         QFile(destFile).remove();
 
-        DeviceInfo deviceInfo = KdeConnectConfig::instance().deviceInfo();
-        KdeConnectConfig::instance().addTrustedDevice(deviceInfo);
+        DeviceInfo deviceInfo = ConduitConfig::instance().deviceInfo();
+        ConduitConfig::instance().addTrustedDevice(deviceInfo);
 
         Device *device = new Device(this, deviceInfo.id);
         m_daemon->addDevice(device);
@@ -364,8 +364,8 @@ private Q_SLOTS:
     {
         const QString aFile = QFINDTESTDATA("sendfiletest.cpp");
 
-        DeviceInfo deviceInfo = KdeConnectConfig::instance().deviceInfo();
-        KdeConnectConfig::instance().addTrustedDevice(deviceInfo);
+        DeviceInfo deviceInfo = ConduitConfig::instance().deviceInfo();
+        ConduitConfig::instance().addTrustedDevice(deviceInfo);
 
         TestDevice *device = new TestDevice(this, deviceInfo.id);
         m_daemon->addDevice(device);

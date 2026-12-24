@@ -17,9 +17,9 @@
 #include "pairstate.h"
 
 class DeviceLink;
-class KdeConnectPlugin;
+class ConduitPlugin;
 
-class KDECONNECTCORE_EXPORT Device : public QObject
+class CONDUITCORE_EXPORT Device : public QObject
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device")
@@ -94,7 +94,7 @@ public:
 
     Q_SCRIPTABLE QString pluginsConfigFile() const;
 
-    KdeConnectPlugin *plugin(const QString &pluginName) const;
+    ConduitPlugin *plugin(const QString &pluginName) const;
     Q_SCRIPTABLE void setPluginEnabled(const QString &pluginName, bool enabled);
     Q_SCRIPTABLE bool isPluginEnabled(const QString &pluginName) const;
 

@@ -11,9 +11,9 @@
 #include "devicesmodel.h"
 #include "devicessortproxymodel.h"
 
-#include "kdeconnectmodels_export.h"
+#include "conduitmodels_export.h"
 
-class KDECONNECTMODELS_EXPORT DevicesPluginFilterProxyModel : public DevicesSortProxyModel
+class CONDUITMODELS_EXPORT DevicesPluginFilterProxyModel : public DevicesSortProxyModel
 {
     Q_OBJECT
     Q_PROPERTY(QString pluginFilter READ pluginFilter WRITE setPluginFilter)

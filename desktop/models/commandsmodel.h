@@ -7,8 +7,8 @@
 #ifndef COMMANDSMODEL_H
 #define COMMANDSMODEL_H
 
-#include "core/kdeconnectpluginconfig.h"
-#include "kdeconnectmodels_export.h"
+#include "core/conduitpluginconfig.h"
+#include "conduitmodels_export.h"
 #include <QAbstractListModel>
 
 struct CommandEntry {
@@ -17,7 +17,7 @@ struct CommandEntry {
     QString command;
 };
 
-class KDECONNECTMODELS_EXPORT CommandsModel : public QAbstractListModel
+class CONDUITMODELS_EXPORT CommandsModel : public QAbstractListModel
 {
     Q_OBJECT
     Q_PROPERTY(QString deviceId READ deviceId WRITE setDeviceId NOTIFY deviceIdChanged)
@@ -56,7 +56,7 @@ private:
 
     QVector<CommandEntry> m_commandList;
     QString m_deviceId;
-    KdeConnectPluginConfig m_config;
+    ConduitPluginConfig m_config;
 };
 
 #endif // DEVICESMODEL_H

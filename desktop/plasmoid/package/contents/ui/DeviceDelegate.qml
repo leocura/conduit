@@ -13,7 +13,7 @@ import QtQuick
 import QtQuick.Dialogs as QtDialogs
 import QtQuick.Layouts
 
-import io.github.leocura.conduit as KDEConnect
+import io.github.leocura.conduit as Conduit
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.core as PlasmaCore
@@ -25,7 +25,7 @@ PlasmaComponents.ItemDelegate {
     required property int index
     required property var model
 
-    readonly property KDEConnect.DeviceDbusInterface device: KDEConnect.DeviceDbusInterfaceFactory.create(model.deviceId)
+    readonly property Conduit.DeviceDbusInterface device: Conduit.DeviceDbusInterfaceFactory.create(model.deviceId)
 
     property bool notificationsExpanded: false
 
@@ -409,7 +409,7 @@ PlasmaComponents.ItemDelegate {
                     text: i18n("Remote Keyboard")
                 }
 
-                KDEConnect.RemoteKeyboard {
+                Conduit.RemoteKeyboard {
                     id: remoteKeyboard
                     device: root.device
                     Layout.fillWidth: true
@@ -488,7 +488,7 @@ PlasmaComponents.ItemDelegate {
                 Repeater {
                     id: notificationsView
 
-                    model: KDEConnect.NotificationsModel {
+                    model: Conduit.NotificationsModel {
                         id: notificationsModel
                         deviceId: root.model.deviceId
                     }
@@ -761,7 +761,7 @@ PlasmaComponents.ItemDelegate {
 
             visible: remoteCommands.available
 
-            model: KDEConnect.RemoteCommandsModel {
+            model: Conduit.RemoteCommandsModel {
                 id: commandsModel
                 deviceId: root.model.deviceId
             }

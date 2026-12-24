@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
  */
 
-#include "kdeconnectplugin.h"
+#include "conduitplugin.h"
 #include "testdaemon.h"
 
 #include <KSystemClipboard>
@@ -54,7 +54,7 @@ private Q_SLOTS:
         QCOMPARE(device->isReachable(), true);
         QCOMPARE(device->isPaired(), true);
 
-        KdeConnectPlugin *plugin = device->plugin(QStringLiteral("kdeconnect_notifications"));
+        ConduitPlugin *plugin = device->plugin(QStringLiteral("conduit_notifications"));
         QVERIFY(plugin);
 
         const QString key = QStringLiteral("0|com.google.android.apps.messaging|2|com.google.android.apps.messaging:incoming_message:23|10129");

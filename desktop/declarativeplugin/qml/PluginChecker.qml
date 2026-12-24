@@ -10,12 +10,12 @@ pragma ComponentBehavior: Bound
 
 import QtQml
 
-import io.github.leocura.conduit as KDEConnect
+import io.github.leocura.conduit as Conduit
 
 QtObject {
     id: root
 
-    property KDEConnect.DeviceDbusInterface device
+    property Conduit.DeviceDbusInterface device
     property string pluginName
     property bool available
     property string iconName
@@ -34,7 +34,7 @@ QtObject {
         pluginsChanged();
     }
 
-    readonly property KDEConnect.DBusAsyncResponse __availableResponse: KDEConnect.DBusAsyncResponse {
+    readonly property Conduit.DBusAsyncResponse __availableResponse: Conduit.DBusAsyncResponse {
         id: availableResponse
 
         autoDelete: false
@@ -50,12 +50,12 @@ QtObject {
 
     function pluginsChanged(): void {
         if (device) {
-            availableResponse.setPendingCall(device.hasPlugin("kdeconnect_" + pluginName));
-            iconResponse.setPendingCall(device.pluginIconName("kdeconnect_" + pluginName));
+            availableResponse.setPendingCall(device.hasPlugin("conduit_" + pluginName));
+            iconResponse.setPendingCall(device.pluginIconName("conduit_" + pluginName));
         }
     }
 
-    readonly property KDEConnect.DBusAsyncResponse __iconResponse: KDEConnect.DBusAsyncResponse {
+    readonly property Conduit.DBusAsyncResponse __iconResponse: Conduit.DBusAsyncResponse {
         id: iconResponse
 
         autoDelete: false

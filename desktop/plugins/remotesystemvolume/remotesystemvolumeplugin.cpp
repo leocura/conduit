@@ -19,7 +19,7 @@
 
 #include "plugin_remotesystemvolume_debug.h"
 
-K_PLUGIN_CLASS_WITH_JSON(RemoteSystemVolumePlugin, "kdeconnect_remotesystemvolume.json")
+K_PLUGIN_CLASS_WITH_JSON(RemoteSystemVolumePlugin, "conduit_remotesystemvolume.json")
 
 void RemoteSystemVolumePlugin::receivePacket(const NetworkPacket &np)
 {

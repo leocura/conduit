@@ -13,11 +13,11 @@
 #include <QDBusConnection>
 
 #include <core/device.h>
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
-#include "kdeconnect_conversations_debug.h"
+#include "conduit_conversations_debug.h"
 
-ConversationsDbusInterface::ConversationsDbusInterface(KdeConnectPlugin *plugin)
+ConversationsDbusInterface::ConversationsDbusInterface(ConduitPlugin *plugin)
     : QDBusAbstractAdaptor(const_cast<Device *>(plugin->device()))
     , m_device(plugin->device()->id())
     , m_lastId(0)

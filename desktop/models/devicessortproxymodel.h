@@ -7,12 +7,12 @@
 #ifndef DEVICESSORTPROXYMODEL_H
 #define DEVICESSORTPROXYMODEL_H
 
-#include "kdeconnectmodels_export.h"
+#include "conduitmodels_export.h"
 #include <QSortFilterProxyModel>
 
 class DevicesModel;
 
-class KDECONNECTMODELS_EXPORT DevicesSortProxyModel : public QSortFilterProxyModel
+class CONDUITMODELS_EXPORT DevicesSortProxyModel : public QSortFilterProxyModel
 {
     Q_OBJECT
 public:

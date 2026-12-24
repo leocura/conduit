@@ -11,7 +11,7 @@
 
 #include <KNotification>
 
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 /**
  * Packet used for simple telephony events
@@ -29,13 +29,13 @@
 
 #define PACKET_TYPE_TELEPHONY_REQUEST_MUTE QStringLiteral("kdeconnect.telephony.request_mute")
 
-class TelephonyPlugin : public KdeConnectPlugin
+class TelephonyPlugin : public ConduitPlugin
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.telephony")
 
 public:
-    using KdeConnectPlugin::KdeConnectPlugin;
+    using ConduitPlugin::ConduitPlugin;
 
     void receivePacket(const NetworkPacket &np) override;
     QString dbusPath() const override;

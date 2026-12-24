@@ -10,9 +10,9 @@
 #include <QSet>
 #include <QString>
 
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
-class PauseMusicPlugin : public KdeConnectPlugin
+class PauseMusicPlugin : public ConduitPlugin
 {
     Q_OBJECT
 

@@ -23,15 +23,15 @@
 #include "mounter.h"
 #include "plugin_sftp_debug.h"
 
-K_PLUGIN_CLASS_WITH_JSON(SftpPlugin, "kdeconnect_sftp.json")
+K_PLUGIN_CLASS_WITH_JSON(SftpPlugin, "conduit_sftp.json")
 
 SftpPlugin::SftpPlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
     , m_mounter(nullptr)
     , deviceId(device()->id())
 {
     addToDolphin();
-    qCDebug(KDECONNECT_PLUGIN_SFTP) << "Created device:" << device()->name();
+    qCDebug(CONDUIT_PLUGIN_SFTP) << "Created device:" << device()->name();
 }
 
 SftpPlugin::~SftpPlugin()
@@ -49,26 +49,26 @@ void SftpPlugin::addToDolphin()
         const auto notifier = Solid::DeviceNotifier::instance();
         Q_UNUSED(notifier);
 
-        return QCoreApplication::instance()->property("_kde_solid_has_kdeconnect_backend").toBool();
+        return QCoreApplication::instance()->property("_kde_solid_has_conduit_backend").toBool();
     }();
 
     if (s_hasSolidBackend) {
-        qCDebug(KDECONNECT_PLUGIN_SFTP) << "not adding to dolphin, Solid KDE Connect backend available";
+        qCDebug(CONDUIT_PLUGIN_SFTP) << "not adding to dolphin, Solid Conduit backend available";
         return;
     }
 
-    QUrl kioUrl(QStringLiteral("kdeconnect://") + deviceId + QStringLiteral("/"));
-    m_placesModel.addPlace(device()->name(), kioUrl, QStringLiteral("kdeconnect"));
-    qCDebug(KDECONNECT_PLUGIN_SFTP) << "add to dolphin";
+    QUrl kioUrl(QStringLiteral("conduit://") + deviceId + QStringLiteral("/"));
+    m_placesModel.addPlace(device()->name(), kioUrl, QStringLiteral("conduit"));
+    qCDebug(CONDUIT_PLUGIN_SFTP) << "add to dolphin";
 }
 
 void SftpPlugin::removeFromDolphin()
 {
-    QUrl kioUrl(QStringLiteral("kdeconnect://") + deviceId + QStringLiteral("/"));
+    QUrl kioUrl(QStringLiteral("conduit://") + deviceId + QStringLiteral("/"));
     for (int i = 0; i < m_placesModel.rowCount(); ++i) {
         QModelIndex index = m_placesModel.index(i, 0);
-        // Skip Solid device entries: when the KDE Connect Solid backend is installed, each device
-        // shows up in the places model with a kdeconnect://<deviceId>/ URL that matches kioUrl.
+        // Skip Solid device entries: when the Conduit Solid backend is installed, each device
+        // shows up in the places model with a conduit://<deviceId>/ URL that matches kioUrl.
         // removePlace() is a no-op for device items, so trying to remove one here would never
         // decrease rowCount() and the --i below would spin on the same row forever (100% CPU hang).
         if (m_placesModel.isDevice(index)) {
@@ -84,7 +84,7 @@ void SftpPlugin::removeFromDolphin()
 
 void SftpPlugin::mount()
 {
-    qCDebug(KDECONNECT_PLUGIN_SFTP) << "Mount device:" << device()->name();
+    qCDebug(CONDUIT_PLUGIN_SFTP) << "Mount device:" << device()->name();
     if (m_mounter) {
         return;
     }
@@ -125,7 +125,7 @@ QString SftpPlugin::getMountError()
 bool SftpPlugin::startBrowsing()
 {
     if (mountAndWait()) {
-        auto *job = new KIO::OpenUrlJob(QUrl(QStringLiteral("kdeconnect://") + deviceId + QStringLiteral("/")));
+        auto *job = new KIO::OpenUrlJob(QUrl(QStringLiteral("conduit://") + deviceId + QStringLiteral("/")));
         job->setUiDelegate(new KNotificationJobUiDelegate(KJobUiDelegate::AutoHandlingEnabled));
         job->start();
         return true;
@@ -150,13 +150,13 @@ void SftpPlugin::receivePacket(const NetworkPacket &np)
     const QStringList receivedFieldsList = np.body().keys();
     const QSet<QString> receivedFields(receivedFieldsList.begin(), receivedFieldsList.end());
     if (!(expectedFields - receivedFields).isEmpty()) {
-        qCWarning(KDECONNECT_PLUGIN_SFTP) << "Invalid sftp packet received";
+        qCWarning(CONDUIT_PLUGIN_SFTP) << "Invalid sftp packet received";
         return;
     }
 
     // if a packet arrives before mounting or after the mount timed out, ignore it
     if (!m_mounter) {
-        qCDebug(KDECONNECT_PLUGIN_SFTP) << "Received network packet but no mount is active, ignoring";
+        qCDebug(CONDUIT_PLUGIN_SFTP) << "Received network packet but no mount is active, ignoring";
         return;
     }
 
@@ -187,14 +187,14 @@ QString SftpPlugin::mountPoint()
 
 void SftpPlugin::onMounted()
 {
-    qCDebug(KDECONNECT_PLUGIN_SFTP) << device()->name() << QStringLiteral("Remote filesystem mounted at %1").arg(mountPoint());
+    qCDebug(CONDUIT_PLUGIN_SFTP) << device()->name() << QStringLiteral("Remote filesystem mounted at %1").arg(mountPoint());
 
     Q_EMIT mounted();
 }
 
 void SftpPlugin::onUnmounted()
 {
-    qCDebug(KDECONNECT_PLUGIN_SFTP) << device()->name() << "Remote filesystem unmounted";
+    qCDebug(CONDUIT_PLUGIN_SFTP) << device()->name() << "Remote filesystem unmounted";
 
     unmount();
 

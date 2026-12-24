@@ -10,22 +10,22 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 
-import io.github.leocura.conduit as KDEConnect
+import io.github.leocura.conduit as Conduit
 
 QQC2.TextField {
     id: root
 
-    property KDEConnect.DeviceDbusInterface device
+    property Conduit.DeviceDbusInterface device
 
     readonly property alias available: checker.available
 
-    readonly property KDEConnect.PluginChecker pluginChecker: KDEConnect.PluginChecker {
+    readonly property Conduit.PluginChecker pluginChecker: Conduit.PluginChecker {
         id: checker
         pluginName: "remotekeyboard"
         device: root.device
     }
 
-    property KDEConnect.RemoteKeyboardDbusInterface remoteKeyboard
+    property Conduit.RemoteKeyboardDbusInterface remoteKeyboard
 
     readonly property bool remoteState: available && remoteKeyboard ? remoteKeyboard.remoteState : false
 
@@ -99,7 +99,7 @@ QQC2.TextField {
 
     onAvailableChanged: {
         if (available && device !== null) {
-            remoteKeyboard = KDEConnect.RemoteKeyboardDbusInterfaceFactory.create(device.id());
+            remoteKeyboard = Conduit.RemoteKeyboardDbusInterfaceFactory.create(device.id());
             remoteKeyboard.remoteStateChanged.connect(remoteStateChanged);
         } else {
             remoteKeyboard = null;

@@ -55,7 +55,7 @@ void BluetoothDeviceLink::dataReceived()
     while (mChannel->canReadLine()) {
         const QByteArray serializedPacket = mChannel->readLine();
 
-        // qCDebug(KDECONNECT_CORE) << "BluetoothDeviceLink dataReceived" << packet;
+        // qCDebug(CONDUIT_CORE) << "BluetoothDeviceLink dataReceived" << packet;
 
         NetworkPacket packet;
         NetworkPacket::unserialize(serializedPacket, &packet);

@@ -8,7 +8,7 @@
 
 #include <QImage>
 
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 #include <winrt/Windows.ApplicationModel.h>
 #include <winrt/Windows.Foundation.Collections.h>
@@ -24,7 +24,7 @@ using namespace Windows::UI::Notifications;
 using namespace Windows::UI::Notifications::Management;
 using namespace Windows::Storage::Streams;
 
-WindowsNotificationsListener::WindowsNotificationsListener(KdeConnectPlugin *aPlugin)
+WindowsNotificationsListener::WindowsNotificationsListener(ConduitPlugin *aPlugin)
     : NotificationsListener(aPlugin)
 {
     setupWindowsUserNotificationListener();

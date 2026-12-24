@@ -16,7 +16,7 @@
 #include "plugin_remotecontrol_debug.h"
 #include <core/device.h>
 
-K_PLUGIN_CLASS_WITH_JSON(RemoteControlPlugin, "kdeconnect_remotecontrol.json")
+K_PLUGIN_CLASS_WITH_JSON(RemoteControlPlugin, "conduit_remotecontrol.json")
 
 void RemoteControlPlugin::moveCursor(const QPoint &p)
 {

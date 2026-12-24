@@ -13,7 +13,7 @@
 #include <KLocalizedString>
 
 #include "config-sftp.h"
-#include "kdeconnectconfig.h"
+#include "conduitconfig.h"
 #include "mountloop.h"
 #include "plugin_sftp_debug.h"
 
@@ -33,12 +33,12 @@ Mounter::Mounter(SftpPlugin *sftp)
     m_connectTimer.setSingleShot(true);
 
     QTimer::singleShot(0, this, &Mounter::start);
-    qCDebug(KDECONNECT_PLUGIN_SFTP) << "Created mounter";
+    qCDebug(CONDUIT_PLUGIN_SFTP) << "Created mounter";
 }
 
 Mounter::~Mounter()
 {
-    qCDebug(KDECONNECT_PLUGIN_SFTP) << "Destroy mounter";
+    qCDebug(CONDUIT_PLUGIN_SFTP) << "Destroy mounter";
     unmount(false);
 }
 
@@ -48,7 +48,7 @@ bool Mounter::wait()
         return true;
     }
 
-    qCDebug(KDECONNECT_PLUGIN_SFTP) << "Starting loop to wait for mount";
+    qCDebug(CONDUIT_PLUGIN_SFTP) << "Starting loop to wait for mount";
 
     MountLoop loop;
     connect(this, &Mounter::mounted, &loop, &MountLoop::succeeded);
@@ -80,7 +80,7 @@ void Mounter::onPacketReceived(const NetworkPacket &np)
 
     QHostAddress addr = m_sftp->device()->getLocalIpAddress();
     if (addr == QHostAddress::Null) {
-        qCDebug(KDECONNECT_PLUGIN_SFTP) << "Device doesn't have a LanDeviceLink, unable to get IP address";
+        qCDebug(CONDUIT_PLUGIN_SFTP) << "Device doesn't have a LanDeviceLink, unable to get IP address";
         return;
     }
     QString ip = addr.toString();
@@ -95,7 +95,7 @@ void Mounter::onPacketReceived(const NetworkPacket &np)
                       << m_mountPoint << QStringLiteral("-p") << np.get<QString>(QStringLiteral("port"))
                       << QStringLiteral("-s") // This fixes a bug where file chunks are sent out of order and get corrupted on reception
                       << QStringLiteral("-f") << QStringLiteral("-F") << QStringLiteral("/dev/null") // Do not use ~/.ssh/config
-                      << QStringLiteral("-o") << QStringLiteral("IdentityFile=") + KdeConnectConfig::instance().privateKeyPath()
+                      << QStringLiteral("-o") << QStringLiteral("IdentityFile=") + ConduitConfig::instance().privateKeyPath()
                       << QStringLiteral("-o") << QStringLiteral("StrictHostKeyChecking=no") // Do not ask for confirmation because it is not a known host
                       << QStringLiteral("-o") << QStringLiteral("UserKnownHostsFile=/dev/null") // Prevent storing as a known host
                       << QStringLiteral("-o") << QStringLiteral("uid=") + QString::number(getuid())
@@ -107,17 +107,17 @@ void Mounter::onPacketReceived(const NetworkPacket &np)
 
     m_proc->setProgram(program, arguments);
 
-    qCDebug(KDECONNECT_PLUGIN_SFTP) << "Starting process: " << m_proc->program().join(QStringLiteral(" "));
+    qCDebug(CONDUIT_PLUGIN_SFTP) << "Starting process: " << m_proc->program().join(QStringLiteral(" "));
     m_proc->start();
 
-    // qCDebug(KDECONNECT_PLUGIN_SFTP) << "Passing password: " << np.get<QString>("password").toLatin1();
+    // qCDebug(CONDUIT_PLUGIN_SFTP) << "Passing password: " << np.get<QString>("password").toLatin1();
     m_proc->write(np.get<QString>(QStringLiteral("password")).toLatin1());
     m_proc->write("\n");
 }
 
 void Mounter::onStarted()
 {
-    qCDebug(KDECONNECT_PLUGIN_SFTP) << "Process started";
+    qCDebug(CONDUIT_PLUGIN_SFTP) << "Process started";
     m_started = true;
     Q_EMIT mounted();
 
@@ -126,25 +126,25 @@ void Mounter::onStarted()
 
     auto proc = m_proc;
     connect(m_proc, &KProcess::readyReadStandardError, this, [proc]() {
-        qCDebug(KDECONNECT_PLUGIN_SFTP) << "stderr: " << proc->readAll();
+        qCDebug(CONDUIT_PLUGIN_SFTP) << "stderr: " << proc->readAll();
     });
     connect(m_proc, &KProcess::readyReadStandardOutput, this, [proc]() {
-        qCDebug(KDECONNECT_PLUGIN_SFTP) << "stdout:" << proc->readAll();
+        qCDebug(CONDUIT_PLUGIN_SFTP) << "stdout:" << proc->readAll();
     });
 }
 
 void Mounter::onError(QProcess::ProcessError error)
 {
     if (error == QProcess::FailedToStart) {
-        qCDebug(KDECONNECT_PLUGIN_SFTP) << "sshfs process failed to start";
+        qCDebug(CONDUIT_PLUGIN_SFTP) << "sshfs process failed to start";
         m_started = false;
         Q_EMIT failed(i18n("Failed to start sshfs"));
     } else if (error == QProcess::ProcessError::Crashed) {
-        qCDebug(KDECONNECT_PLUGIN_SFTP) << "sshfs process crashed";
+        qCDebug(CONDUIT_PLUGIN_SFTP) << "sshfs process crashed";
         m_started = false;
         Q_EMIT failed(i18n("sshfs process crashed"));
     } else {
-        qCDebug(KDECONNECT_PLUGIN_SFTP) << "sshfs process error" << error;
+        qCDebug(CONDUIT_PLUGIN_SFTP) << "sshfs process error" << error;
         m_started = false;
         Q_EMIT failed(i18n("Unknown error in sshfs"));
     }
@@ -153,10 +153,10 @@ void Mounter::onError(QProcess::ProcessError error)
 void Mounter::onFinished(int exitCode, QProcess::ExitStatus exitStatus)
 {
     if (exitStatus == QProcess::NormalExit && exitCode == 0) {
-        qCDebug(KDECONNECT_PLUGIN_SFTP) << "Process finished (exit code: " << exitCode << ")";
+        qCDebug(CONDUIT_PLUGIN_SFTP) << "Process finished (exit code: " << exitCode << ")";
         Q_EMIT unmounted();
     } else {
-        qCDebug(KDECONNECT_PLUGIN_SFTP) << "Process failed (exit code:" << exitCode << ")";
+        qCDebug(CONDUIT_PLUGIN_SFTP) << "Process failed (exit code:" << exitCode << ")";
         Q_EMIT failed(i18n("Error when accessing filesystem. sshfs finished with exit code %0").arg(exitCode));
     }
 
@@ -165,7 +165,7 @@ void Mounter::onFinished(int exitCode, QProcess::ExitStatus exitStatus)
 
 void Mounter::onMountTimeout()
 {
-    qCDebug(KDECONNECT_PLUGIN_SFTP) << "Timeout: device not responding";
+    qCDebug(CONDUIT_PLUGIN_SFTP) << "Timeout: device not responding";
     Q_EMIT failed(i18n("Failed to mount filesystem: device not responding"));
 }
 
@@ -179,7 +179,7 @@ void Mounter::start()
 
 void Mounter::unmount(bool finished)
 {
-    qCDebug(KDECONNECT_PLUGIN_SFTP) << "Unmount" << m_proc;
+    qCDebug(CONDUIT_PLUGIN_SFTP) << "Unmount" << m_proc;
     if (m_proc) {
         if (!finished) {
             // Process is still running, we want to stop it
@@ -191,7 +191,7 @@ void Mounter::unmount(bool finished)
             auto proc = m_proc;
             m_proc = nullptr;
             connect(proc, &QProcess::finished, proc, [proc]() {
-                qCDebug(KDECONNECT_PLUGIN_SFTP) << "Free" << proc;
+                qCDebug(CONDUIT_PLUGIN_SFTP) << "Free" << proc;
                 proc->deleteLater();
             });
             Q_EMIT unmounted();

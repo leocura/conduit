@@ -9,7 +9,7 @@
 #include <QObject>
 #include <memory>
 
-#include "kdeconnectcore_export.h"
+#include "conduitcore_export.h"
 #include "mdnsdiscovery.h"
 
 #include "generated/systeminterfaces/avahientrygroup.h"
@@ -26,7 +26,7 @@ struct AvahiEntryGroupDeleter {
     void operator()(OrgFreedesktopAvahiEntryGroupInterface *ptr) const;
 };
 
-class KDECONNECTCORE_EXPORT AvahiDiscovery : public QObject, public MdnsDiscovery
+class CONDUITCORE_EXPORT AvahiDiscovery : public QObject, public MdnsDiscovery
 {
     Q_OBJECT
 

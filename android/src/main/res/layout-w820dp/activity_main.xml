@@ -16,7 +16,7 @@
         android:id="@+id/coordinatorLayout"
         android:layout_height="match_parent"
         android:layout_width="match_parent"
-        tools:context="org.kde.kdeconnect.ui.MainActivity">
+        tools:context="io.github.leocura.conduit.ui.MainActivity">
 
         <include layout="@layout/toolbar" android:id="@+id/toolbar_layout" />
 

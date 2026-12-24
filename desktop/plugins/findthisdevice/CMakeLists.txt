@@ -1,24 +1,24 @@
-# Target kdeconnect_findthisdevice_qmlhelper
+# Target conduit_findthisdevice_qmlhelper
 
-ecm_add_qml_module(kdeconnect_findthisdevice_qmlhelper
+ecm_add_qml_module(conduit_findthisdevice_qmlhelper
     URI "io.github.leocura.conduit.private.findthisdevice"
     GENERATE_PLUGIN_SOURCE
 )
 
-target_sources(kdeconnect_findthisdevice_qmlhelper PRIVATE findthisdevicehelper.cpp)
+target_sources(conduit_findthisdevice_qmlhelper PRIVATE findthisdevicehelper.cpp)
 
-target_link_libraries(kdeconnect_findthisdevice_qmlhelper PRIVATE
+target_link_libraries(conduit_findthisdevice_qmlhelper PRIVATE
     Qt::Qml
 )
 
-ecm_finalize_qml_module(kdeconnect_findthisdevice_qmlhelper DESTINATION ${KDE_INSTALL_QMLDIR})
+ecm_finalize_qml_module(conduit_findthisdevice_qmlhelper DESTINATION ${KDE_INSTALL_QMLDIR})
 
-# Target kdeconnect_findthisdevice
+# Target conduit_findthisdevice
 
-kdeconnect_add_plugin(kdeconnect_findthisdevice SOURCES findthisdeviceplugin.cpp findthisdevicehelper.cpp)
+conduit_add_plugin(conduit_findthisdevice SOURCES findthisdeviceplugin.cpp findthisdevicehelper.cpp)
 
-target_link_libraries(kdeconnect_findthisdevice
-    kdeconnectcore
+target_link_libraries(conduit_findthisdevice
+    conduitcore
     Qt::Core
     Qt::Multimedia
     Qt::DBus
@@ -26,7 +26,7 @@ target_link_libraries(kdeconnect_findthisdevice
 )
 
 if (NOT WIN32)
-    target_link_libraries(kdeconnect_findthisdevice
+    target_link_libraries(conduit_findthisdevice
         KF6::PulseAudioQt
     )
 endif()

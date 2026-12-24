@@ -22,7 +22,7 @@
 #include "generated/systeminterfaces/mprisroot.h"
 #include "plugin_mpriscontrol_debug.h"
 
-K_PLUGIN_CLASS_WITH_JSON(MprisControlPlugin, "kdeconnect_mpriscontrol.json")
+K_PLUGIN_CLASS_WITH_JSON(MprisControlPlugin, "conduit_mpriscontrol.json")
 
 MprisPlayer::MprisPlayer(const QString &serviceName, const QString &dbusObjectPath, const QDBusConnection &busConnection)
     : m_serviceName(serviceName)
@@ -33,7 +33,7 @@ MprisPlayer::MprisPlayer(const QString &serviceName, const QString &dbusObjectPa
 }
 
 MprisControlPlugin::MprisControlPlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
     , prevVolume(-1)
 {
     m_watcher =
@@ -61,12 +61,12 @@ void MprisControlPlugin::serviceOwnerChanged(const QString &serviceName, const Q
         return;
 
     if (!oldOwner.isEmpty()) {
-        qCDebug(KDECONNECT_PLUGIN_MPRISCONTROL) << "MPRIS service" << serviceName << "just went offline";
+        qCDebug(CONDUIT_PLUGIN_MPRISCONTROL) << "MPRIS service" << serviceName << "just went offline";
         removePlayer(serviceName);
     }
 
     if (!newOwner.isEmpty()) {
-        qCDebug(KDECONNECT_PLUGIN_MPRISCONTROL) << "MPRIS service" << serviceName << "just came online";
+        qCDebug(CONDUIT_PLUGIN_MPRISCONTROL) << "MPRIS service" << serviceName << "just came online";
         addPlayer(serviceName);
     }
 }
@@ -94,20 +94,20 @@ void MprisControlPlugin::addPlayer(const QString &service)
     connect(player.propertiesInterface(), &OrgFreedesktopDBusPropertiesInterface::PropertiesChanged, this, &MprisControlPlugin::propertiesChanged);
     connect(player.mediaPlayer2PlayerInterface(), &OrgMprisMediaPlayer2PlayerInterface::Seeked, this, &MprisControlPlugin::seeked);
 
-    qCDebug(KDECONNECT_PLUGIN_MPRISCONTROL) << "Mpris addPlayer" << service << "->" << uniqueName;
+    qCDebug(CONDUIT_PLUGIN_MPRISCONTROL) << "Mpris addPlayer" << service << "->" << uniqueName;
     sendPlayerList();
 }
 
 void MprisControlPlugin::seeked(qlonglong position)
 {
-    // qCDebug(KDECONNECT_PLUGIN_MPRIS) << "Seeked in player";
+    // qCDebug(CONDUIT_PLUGIN_MPRIS) << "Seeked in player";
     OrgMprisMediaPlayer2PlayerInterface *mediaPlayer2PlayerInterface = (OrgMprisMediaPlayer2PlayerInterface *)sender();
     const auto end = playerList.constEnd();
     const auto it = std::find_if(playerList.constBegin(), end, [mediaPlayer2PlayerInterface](const MprisPlayer &player) {
         return (player.mediaPlayer2PlayerInterface() == mediaPlayer2PlayerInterface);
     });
     if (it == end) {
-        qCWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "Seeked signal received for no longer tracked service" << mediaPlayer2PlayerInterface->service();
+        qCWarning(CONDUIT_PLUGIN_MPRISCONTROL) << "Seeked signal received for no longer tracked service" << mediaPlayer2PlayerInterface->service();
         return;
     }
 
@@ -127,7 +127,7 @@ void MprisControlPlugin::propertiesChanged(const QString & /*propertyInterface*/
         return (player.propertiesInterface() == propertiesInterface);
     });
     if (it == end) {
-        qCWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "PropertiesChanged signal received for no longer tracked service" << propertiesInterface->service();
+        qCWarning(CONDUIT_PLUGIN_MPRISCONTROL) << "PropertiesChanged signal received for no longer tracked service" << propertiesInterface->service();
         return;
     }
 
@@ -202,12 +202,12 @@ void MprisControlPlugin::removePlayer(const QString &serviceName)
         return (player.serviceName() == serviceName);
     });
     if (it == end) {
-        qCWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "Could not find player for serviceName" << serviceName;
+        qCWarning(CONDUIT_PLUGIN_MPRISCONTROL) << "Could not find player for serviceName" << serviceName;
         return;
     }
 
     const QString &playerName = it.key();
-    qCDebug(KDECONNECT_PLUGIN_MPRISCONTROL) << "Mpris removePlayer" << serviceName << "->" << playerName;
+    qCDebug(CONDUIT_PLUGIN_MPRISCONTROL) << "Mpris removePlayer" << serviceName << "->" << playerName;
 
     playerList.erase(it);
 
@@ -281,35 +281,35 @@ void MprisControlPlugin::receivePacket(const NetworkPacket &np)
     auto &mprisInterface = *it.value().mediaPlayer2PlayerInterface();
     if (np.has(QStringLiteral("action"))) {
         const QString &action = np.get<QString>(QStringLiteral("action"));
-        // qCDebug(KDECONNECT_PLUGIN_MPRIS) << "Calling action" << action << "in" << serviceName;
+        // qCDebug(CONDUIT_PLUGIN_MPRIS) << "Calling action" << action << "in" << serviceName;
         // TODO: Check for valid actions, currently we trust anything the other end sends us
         mprisInterface.call(action);
     }
     if (np.has(QStringLiteral("setLoopStatus"))) {
         const QString &loopStatus = np.get<QString>(QStringLiteral("setLoopStatus"));
-        qCDebug(KDECONNECT_PLUGIN_MPRISCONTROL) << "Setting loopStatus" << loopStatus << "to" << serviceName;
+        qCDebug(CONDUIT_PLUGIN_MPRISCONTROL) << "Setting loopStatus" << loopStatus << "to" << serviceName;
         mprisInterface.setLoopStatus(loopStatus);
     }
     if (np.has(QStringLiteral("setShuffle"))) {
         bool shuffle = np.get<bool>(QStringLiteral("setShuffle"));
-        qCDebug(KDECONNECT_PLUGIN_MPRISCONTROL) << "Setting shuffle" << shuffle << "to" << serviceName;
+        qCDebug(CONDUIT_PLUGIN_MPRISCONTROL) << "Setting shuffle" << shuffle << "to" << serviceName;
         mprisInterface.setShuffle(shuffle);
     }
     if (np.has(QStringLiteral("setVolume"))) {
         double volume = np.get<int>(QStringLiteral("setVolume")) / 100.f;
-        qCDebug(KDECONNECT_PLUGIN_MPRISCONTROL) << "Setting volume" << volume << "to" << serviceName;
+        qCDebug(CONDUIT_PLUGIN_MPRISCONTROL) << "Setting volume" << volume << "to" << serviceName;
         mprisInterface.setVolume(volume);
     }
     if (np.has(QStringLiteral("Seek"))) {
         int offset = np.get<int>(QStringLiteral("Seek"));
-        // qCDebug(KDECONNECT_PLUGIN_MPRIS) << "Seeking" << offset << "to" << serviceName;
+        // qCDebug(CONDUIT_PLUGIN_MPRIS) << "Seeking" << offset << "to" << serviceName;
         mprisInterface.Seek(offset);
     }
 
     if (np.has(QStringLiteral("SetPosition"))) {
         qlonglong position = np.get<qlonglong>(QStringLiteral("SetPosition"), 0) * 1000;
         qlonglong seek = position - mprisInterface.position();
-        // qCDebug(KDECONNECT_PLUGIN_MPRIS) << "Setting position by seeking" << seek << "to" << serviceName;
+        // qCDebug(CONDUIT_PLUGIN_MPRIS) << "Setting position by seeking" << seek << "to" << serviceName;
         mprisInterface.Seek(seek);
     }
 

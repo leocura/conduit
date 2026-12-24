@@ -8,17 +8,17 @@
 
 #include <QObject>
 
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 #define PACKET_TYPE_PING QStringLiteral("kdeconnect.ping")
 
-class PingPlugin : public KdeConnectPlugin
+class PingPlugin : public ConduitPlugin
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.ping")
 
 public:
-    using KdeConnectPlugin::KdeConnectPlugin;
+    using ConduitPlugin::ConduitPlugin;
 
     Q_SCRIPTABLE void sendPing();
     Q_SCRIPTABLE void sendPing(const QString &customMessage);

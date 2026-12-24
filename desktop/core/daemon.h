@@ -4,15 +4,15 @@
  * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
  */
 
-#ifndef KDECONNECT_DAEMON_H
-#define KDECONNECT_DAEMON_H
+#ifndef CONDUIT_DAEMON_H
+#define CONDUIT_DAEMON_H
 
 #include <QMap>
 #include <QObject>
 #include <QSet>
 
 #include "device.h"
-#include "kdeconnectcore_export.h"
+#include "conduitcore_export.h"
 
 class NetworkPacket;
 class DeviceLink;
@@ -20,7 +20,7 @@ class Device;
 class QNetworkAccessManager;
 class KJobTrackerInterface;
 
-class KDECONNECTCORE_EXPORT Daemon : public QObject
+class CONDUITCORE_EXPORT Daemon : public QObject
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.daemon")

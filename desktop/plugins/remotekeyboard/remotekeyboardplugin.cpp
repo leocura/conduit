@@ -12,7 +12,7 @@
 #include <QString>
 #include <QVariantMap>
 
-K_PLUGIN_CLASS_WITH_JSON(RemoteKeyboardPlugin, "kdeconnect_remotekeyboard.json")
+K_PLUGIN_CLASS_WITH_JSON(RemoteKeyboardPlugin, "conduit_remotekeyboard.json")
 
 // Mapping of Qt::Key to internal codes, corresponds to the mapping in mousepadplugin
 QMap<int, int> specialKeysMap = {
@@ -53,7 +53,7 @@ QMap<int, int> specialKeysMap = {
 };
 
 RemoteKeyboardPlugin::RemoteKeyboardPlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
     , m_remoteState(false)
 {
 }
@@ -62,10 +62,10 @@ void RemoteKeyboardPlugin::receivePacket(const NetworkPacket &np)
 {
     if (np.type() == PACKET_TYPE_MOUSEPAD_ECHO) {
         if (!np.has(QStringLiteral("isAck")) || !np.has(QStringLiteral("key"))) {
-            qCWarning(KDECONNECT_PLUGIN_REMOTEKEYBOARD) << "Invalid packet of type" << PACKET_TYPE_MOUSEPAD_ECHO;
+            qCWarning(CONDUIT_PLUGIN_REMOTEKEYBOARD) << "Invalid packet of type" << PACKET_TYPE_MOUSEPAD_ECHO;
             return;
         }
-        //        qCWarning(KDECONNECT_PLUGIN_REMOTEKEYBOARD) << "Received keypress" << np;
+        //        qCWarning(CONDUIT_PLUGIN_REMOTEKEYBOARD) << "Received keypress" << np;
         Q_EMIT keyPressReceived(np.get<QString>(QStringLiteral("key")),
                                 np.get<int>(QStringLiteral("specialKey"), 0),
                                 np.get<bool>(QStringLiteral("shift"), false),
@@ -73,7 +73,7 @@ void RemoteKeyboardPlugin::receivePacket(const NetworkPacket &np)
                                 np.get<bool>(QStringLiteral("alt"), false),
                                 np.get<bool>(QStringLiteral("super"), false));
     } else if (np.type() == PACKET_TYPE_MOUSEPAD_KEYBOARDSTATE) {
-        //        qCWarning(KDECONNECT_PLUGIN_REMOTEKEYBOARD) << "Received keyboardstate" << np;
+        //        qCWarning(CONDUIT_PLUGIN_REMOTEKEYBOARD) << "Received keyboardstate" << np;
         if (m_remoteState != np.get<bool>(QStringLiteral("state"))) {
             m_remoteState = np.get<bool>(QStringLiteral("state"));
             Q_EMIT remoteStateChanged(m_remoteState);

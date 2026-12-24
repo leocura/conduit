@@ -15,7 +15,7 @@ FormCard.FormCardPage {
 
 
     Kirigami.Icon {
-        source: "kdeconnect"
+        source: "conduit"
         implicitWidth: Kirigami.Units.iconSizes.huge
         implicitHeight: Kirigami.Units.iconSizes.huge
 
@@ -32,45 +32,10 @@ FormCard.FormCardPage {
     }
 
     Controls.Label {
-        text: i18nc("@info", "Make sure to install KDE Connect on your other devices.")
+        text: i18nc("@info", "Make sure to install Conduit on your other devices.")
         horizontalAlignment: Qt.AlignHCenter
         wrapMode: Text.WordWrap
 
         Layout.fillWidth: true
-    }
-
-    FormCard.FormHeader {
-        title: i18nc("@title:context", "KDE Connect Android App")
-
-        Layout.topMargin: Kirigami.Units.gridUnit
-    }
-
-    FormCard.FormCard {
-        FormCard.FormButtonDelegate {
-            text: i18nc("Android Application Store", "F-Droid")
-            onClicked: Qt.openUrlExternally("https://f-droid.org/repository/browse/?fdid=org.kde.kdeconnect_tp")
-        }
-
-        FormCard.FormDelegateSeparator {}
-
-        FormCard.FormButtonDelegate {
-            text: i18nc("Android Application Store", "Play Store")
-            onClicked: Qt.openUrlExternally("https://play.google.com/store/apps/details?id=org.kde.kdeconnect_tp")
-        }
-    }
-
-    FormCard.FormHeader {
-        title: i18nc("@title:context", "KDE Connect iOS App")
-    }
-
-    FormCard.FormCard {
-        FormCard.FormButtonDelegate {
-            text: i18n("Apple Store")
-            onClicked: Qt.openUrlExternally("https://apps.apple.com/us/app/kde-connect/id1580245991")
-        }
-    }
-
-    FormCard.FormSectionText {
-        text: i18n("If you are having problems, visit the <a href=\"https://userbase.kde.org/KDEConnect\"><span style=\" text-decoration: underline;\">KDE Connect Community wiki</span></a> for help.")
     }
 }

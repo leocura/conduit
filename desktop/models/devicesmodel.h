@@ -11,13 +11,13 @@
 #include <QList>
 #include <QPixmap>
 
-#include "kdeconnectmodels_export.h"
+#include "conduitmodels_export.h"
 
 class QDBusPendingCallWatcher;
 class DaemonDbusInterface;
 class DeviceDbusInterface;
 
-class KDECONNECTMODELS_EXPORT DevicesModel : public QAbstractListModel
+class CONDUITMODELS_EXPORT DevicesModel : public QAbstractListModel
 {
     Q_OBJECT
     Q_PROPERTY(int displayFilter READ displayFilter WRITE setDisplayFilter NOTIFY displayFilterChanged)

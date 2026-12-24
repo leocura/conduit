@@ -15,7 +15,7 @@
 
 class DeviceLink;
 
-class KDECONNECTCORE_EXPORT LinkProvider : public QObject
+class CONDUITCORE_EXPORT LinkProvider : public QObject
 {
     Q_OBJECT
 

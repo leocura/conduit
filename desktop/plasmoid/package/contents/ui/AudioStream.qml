@@ -8,16 +8,16 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-import io.github.leocura.conduit as KDEConnect
+import io.github.leocura.conduit as Conduit
 
 QtObject {
     id: root
 
-    required property KDEConnect.DeviceDbusInterface device
+    required property Conduit.DeviceDbusInterface device
 
     readonly property alias available: checker.available
 
-    readonly property KDEConnect.PluginChecker pluginChecker: KDEConnect.PluginChecker {
+    readonly property Conduit.PluginChecker pluginChecker: Conduit.PluginChecker {
         id: checker
         pluginName: "audiostream"
         device: root.device
@@ -82,7 +82,7 @@ QtObject {
 
     onAvailableChanged: {
         if (available) {
-            plugin = KDEConnect.AudioStreamDbusInterfaceFactory.create(device.id());
+            plugin = Conduit.AudioStreamDbusInterfaceFactory.create(device.id());
         } else {
             plugin = null;
         }

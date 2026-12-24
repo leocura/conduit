@@ -38,7 +38,7 @@ class DBusNotificationsListener : public NotificationsListener
     Q_OBJECT
 
 public:
-    explicit DBusNotificationsListener(KdeConnectPlugin *aPlugin);
+    explicit DBusNotificationsListener(ConduitPlugin *aPlugin);
     ~DBusNotificationsListener() override;
 
 private:

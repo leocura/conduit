@@ -16,10 +16,10 @@
 #include <core/device.h>
 #include <dbushelper.h>
 
-K_PLUGIN_CLASS_WITH_JSON(LockDevicePlugin, "kdeconnect_lockdevice.json")
+K_PLUGIN_CLASS_WITH_JSON(LockDevicePlugin, "conduit_lockdevice.json")
 
 LockDevicePlugin::LockDevicePlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
     , m_remoteLocked(false)
     , m_login1Interface(QStringLiteral("org.freedesktop.login1"), QStringLiteral("/org/freedesktop/login1/session/auto"), QDBusConnection::systemBus())
     // Connect on all paths since the PropertiesChanged signal is only emitted
@@ -27,11 +27,11 @@ LockDevicePlugin::LockDevicePlugin(QObject *parent, const QVariantList &args)
     , m_propertiesInterface(QStringLiteral("org.freedesktop.login1"), QString(), QDBusConnection::systemBus())
 {
     if (!m_login1Interface.isValid()) {
-        qCWarning(KDECONNECT_PLUGIN_LOCKDEVICE) << "Could not connect to logind interface" << m_login1Interface.lastError();
+        qCWarning(CONDUIT_PLUGIN_LOCKDEVICE) << "Could not connect to logind interface" << m_login1Interface.lastError();
     }
 
     if (!m_propertiesInterface.isValid()) {
-        qCWarning(KDECONNECT_PLUGIN_LOCKDEVICE) << "Could not connect to logind properties interface" << m_propertiesInterface.lastError();
+        qCWarning(CONDUIT_PLUGIN_LOCKDEVICE) << "Could not connect to logind properties interface" << m_propertiesInterface.lastError();
     }
 
     connect(&m_propertiesInterface,

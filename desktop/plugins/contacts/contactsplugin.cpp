@@ -18,10 +18,10 @@
 
 #include "plugin_contacts_debug.h"
 
-K_PLUGIN_CLASS_WITH_JSON(ContactsPlugin, "kdeconnect_contacts.json")
+K_PLUGIN_CLASS_WITH_JSON(ContactsPlugin, "conduit_contacts.json")
 
 ContactsPlugin::ContactsPlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
     , vcardsPath(QString(*vcardsLocation).append(QStringLiteral("/kdeconnect-").append(device()->id())))
 {
     // Register custom types with dbus
@@ -33,10 +33,10 @@ ContactsPlugin::ContactsPlugin(QObject *parent, const QVariantList &args)
 
     // Create the storage directory if it doesn't exist
     if (!QDir().mkpath(vcardsPath)) {
-        qCWarning(KDECONNECT_PLUGIN_CONTACTS) << "Unable to create VCard directory";
+        qCWarning(CONDUIT_PLUGIN_CONTACTS) << "Unable to create VCard directory";
     }
 
-    qCDebug(KDECONNECT_PLUGIN_CONTACTS) << "Contacts constructor for device " << device()->name();
+    qCDebug(CONDUIT_PLUGIN_CONTACTS) << "Contacts constructor for device " << device()->name();
 }
 
 void ContactsPlugin::connected()
@@ -46,8 +46,8 @@ void ContactsPlugin::connected()
 
 void ContactsPlugin::receivePacket(const NetworkPacket &np)
 {
-    // qCDebug(KDECONNECT_PLUGIN_CONTACTS) << "Packet Received for device " << device()->name();
-    // qCDebug(KDECONNECT_PLUGIN_CONTACTS) << np.body();
+    // qCDebug(CONDUIT_PLUGIN_CONTACTS) << "Packet Received for device " << device()->name();
+    // qCDebug(CONDUIT_PLUGIN_CONTACTS) << np.body();
 
     if (np.type() == PACKAGE_TYPE_CONTACTS_RESPONSE_UIDS_TIMESTAMPS) {
         handleResponseUIDsTimestamps(np);
@@ -64,7 +64,7 @@ void ContactsPlugin::synchronizeRemoteWithLocal()
 bool ContactsPlugin::handleResponseUIDsTimestamps(const NetworkPacket &np)
 {
     if (!np.has(QStringLiteral("uids"))) {
-        qCDebug(KDECONNECT_PLUGIN_CONTACTS) << "handleResponseUIDsTimestamps:"
+        qCDebug(CONDUIT_PLUGIN_CONTACTS) << "handleResponseUIDsTimestamps:"
                                             << "Malformed packet does not have uids key";
         return false;
     }
@@ -97,7 +97,7 @@ bool ContactsPlugin::handleResponseUIDsTimestamps(const NetworkPacket &np)
 
         // Check if the vcard needs to be updated
         if (!vcardFile.open(QIODevice::ReadOnly)) {
-            qCWarning(KDECONNECT_PLUGIN_CONTACTS) << "handleResponseUIDsTimestamps:"
+            qCWarning(CONDUIT_PLUGIN_CONTACTS) << "handleResponseUIDsTimestamps:"
                                                   << "Unable to open" << filename << "to read even though it was reported to exist";
             continue;
         }
@@ -136,7 +136,7 @@ bool ContactsPlugin::handleResponseUIDsTimestamps(const NetworkPacket &np)
 bool ContactsPlugin::handleResponseVCards(const NetworkPacket &np)
 {
     if (!np.has(QStringLiteral("uids"))) {
-        qCDebug(KDECONNECT_PLUGIN_CONTACTS) << "handleResponseVCards:"
+        qCDebug(CONDUIT_PLUGIN_CONTACTS) << "handleResponseVCards:"
                                             << "Malformed packet does not have uids key";
         return false;
     }
@@ -146,12 +146,12 @@ bool ContactsPlugin::handleResponseVCards(const NetworkPacket &np)
 
     // Loop over all IDs, extract the VCard from the packet and write the file
     for (const auto &ID : uIDs) {
-        // qCDebug(KDECONNECT_PLUGIN_CONTACTS) << "Got VCard:" << np.get<QString>(ID);
+        // qCDebug(CONDUIT_PLUGIN_CONTACTS) << "Got VCard:" << np.get<QString>(ID);
         QString filename = vcardsDir.filePath(ID + VCARD_EXTENSION);
         QFile vcardFile(filename);
         bool vcardFileOpened = vcardFile.open(QIODevice::WriteOnly); // Want to smash anything that might have already been there
         if (!vcardFileOpened) {
-            qCWarning(KDECONNECT_PLUGIN_CONTACTS) << "handleResponseVCards:"
+            qCWarning(CONDUIT_PLUGIN_CONTACTS) << "handleResponseVCards:"
                                                   << "Unable to open" << filename;
             continue;
         }
@@ -160,7 +160,7 @@ bool ContactsPlugin::handleResponseVCards(const NetworkPacket &np)
         const QString &vcard = np.get<QString>(ID);
         fileWriteStream << vcard;
     }
-    qCDebug(KDECONNECT_PLUGIN_CONTACTS) << "handleResponseVCards:"
+    qCDebug(CONDUIT_PLUGIN_CONTACTS) << "handleResponseVCards:"
                                         << "Got" << uIDs.size() << "VCards";
     Q_EMIT localCacheSynchronized(uIDs);
     return true;
@@ -170,7 +170,7 @@ bool ContactsPlugin::sendRequest(const QString &packetType)
 {
     NetworkPacket np(packetType);
     bool success = sendPacket(np);
-    qCDebug(KDECONNECT_PLUGIN_CONTACTS) << "sendRequest: Sending " << packetType << success;
+    qCDebug(CONDUIT_PLUGIN_CONTACTS) << "sendRequest: Sending " << packetType << success;
 
     return success;
 }

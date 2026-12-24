@@ -14,9 +14,9 @@
 
 #include "dbusinterfaces.h"
 
-#include "kdeconnectmodels_export.h"
+#include "conduitmodels_export.h"
 
-class KDECONNECTMODELS_EXPORT PluginModel : public QAbstractListModel
+class CONDUITMODELS_EXPORT PluginModel : public QAbstractListModel
 {
     Q_OBJECT
     Q_PROPERTY(QString deviceId READ deviceId WRITE setDeviceId)

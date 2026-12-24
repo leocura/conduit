@@ -59,7 +59,7 @@ public:
         }
         close(keymapFd);
         if (!m_xkbkeymap) {
-            qCWarning(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Failed to create keymap";
+            qCWarning(CONDUIT_PLUGIN_SHAREINPUTDEVICES) << "Failed to create keymap";
             m_xkbkeymap.reset(xkb_keymap_new_from_names(m_xkbcontext.get(), nullptr, XKB_KEYMAP_COMPILE_NO_FLAGS));
         }
         m_xkbstate.reset(xkb_state_new(m_xkbkeymap.get()));
@@ -99,7 +99,7 @@ InputCaptureSession::InputCaptureSession(QObject *parent)
     connect(m_inputCapturePortal, &OrgFreedesktopPortalInputCaptureInterface::Deactivated, this, &InputCaptureSession::deactivated);
     connect(m_inputCapturePortal, &OrgFreedesktopPortalInputCaptureInterface::ZonesChanged, this, &InputCaptureSession::zonesChanged);
 
-    const QString token = u"kdeconnect_shareinputdevices%1"_s.arg(QRandomGenerator::global()->generate());
+    const QString token = u"conduit_shareinputdevices%1"_s.arg(QRandomGenerator::global()->generate());
     auto request = new OrgFreedesktopPortalRequestInterface(portalName(), requestPath(token), QDBusConnection::sessionBus(), this);
     connect(request, &OrgFreedesktopPortalRequestInterface::Response, request, &QObject::deleteLater);
     connect(request, &OrgFreedesktopPortalRequestInterface::Response, this, &InputCaptureSession::sessionCreated);
@@ -107,7 +107,7 @@ InputCaptureSession::InputCaptureSession(QObject *parent)
     connect(new QDBusPendingCallWatcher(call, this), &QDBusPendingCallWatcher::finished, request, [request](QDBusPendingCallWatcher *watcher) {
         watcher->deleteLater();
         if (watcher->isError()) {
-            qCWarning(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Error creating input capture session" << watcher->error();
+            qCWarning(CONDUIT_PLUGIN_SHAREINPUTDEVICES) << "Error creating input capture session" << watcher->error();
             request->deleteLater();
         }
     });
@@ -126,7 +126,7 @@ InputCaptureSession::~InputCaptureSession()
 void InputCaptureSession::sessionCreated(uint response, const QVariantMap &results)
 {
     if (response != 0) {
-        qCWarning(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Couldn't create input capture session";
+        qCWarning(CONDUIT_PLUGIN_SHAREINPUTDEVICES) << "Couldn't create input capture session";
         return;
     }
     m_session = std::make_unique<OrgFreedesktopPortalSessionInterface>(portalName(),
@@ -139,10 +139,10 @@ void InputCaptureSession::sessionCreated(uint response, const QVariantMap &resul
         watcher->deleteLater();
         QDBusReply<QDBusUnixFileDescriptor> reply = *watcher;
         if (!reply.isValid()) {
-            qCWarning(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Error getting eis fd" << watcher->error();
+            qCWarning(CONDUIT_PLUGIN_SHAREINPUTDEVICES) << "Error getting eis fd" << watcher->error();
             return;
         }
-        qCDebug(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Received ei fd" << reply.value().fileDescriptor();
+        qCDebug(CONDUIT_PLUGIN_SHAREINPUTDEVICES) << "Received ei fd" << reply.value().fileDescriptor();
         setupEi(reply.value().takeFileDescriptor());
     });
     getZones();
@@ -150,7 +150,7 @@ void InputCaptureSession::sessionCreated(uint response, const QVariantMap &resul
 
 void InputCaptureSession::getZones()
 {
-    const QString token = u"kdeconnect_shareinputdevices%1"_s.arg(QRandomGenerator::global()->generate());
+    const QString token = u"conduit_shareinputdevices%1"_s.arg(QRandomGenerator::global()->generate());
     auto request = new OrgFreedesktopPortalRequestInterface(portalName(), requestPath(token), QDBusConnection::sessionBus(), this);
     connect(request, &OrgFreedesktopPortalRequestInterface::Response, request, &QObject::deleteLater);
     connect(request, &OrgFreedesktopPortalRequestInterface::Response, this, &InputCaptureSession::zonesReceived);
@@ -158,7 +158,7 @@ void InputCaptureSession::getZones()
     connect(new QDBusPendingCallWatcher(call, this), &QDBusPendingCallWatcher::finished, request, [request](QDBusPendingCallWatcher *watcher) {
         watcher->deleteLater();
         if (watcher->isError()) {
-            qCWarning(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Error getting zones" << watcher->error();
+            qCWarning(CONDUIT_PLUGIN_SHAREINPUTDEVICES) << "Error getting zones" << watcher->error();
             request->deleteLater();
         }
     });
@@ -167,7 +167,7 @@ void InputCaptureSession::getZones()
 void InputCaptureSession::zonesReceived(uint response, const QVariantMap &results)
 {
     if (response != 0) {
-        qCWarning(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Couldn't create input capture session";
+        qCWarning(CONDUIT_PLUGIN_SHAREINPUTDEVICES) << "Couldn't create input capture session";
         return;
     }
     m_currentZoneSet = results[u"zone_set"_s].toUInt();
@@ -220,7 +220,7 @@ void InputCaptureSession::setUpBarrier()
         m_barrier = {zone.x(), zone.y() + zone.height(), zone.right(), zone.y() + zone.height()};
     }
 
-    const QString token = u"kdeconnect_shareinputdevices%1"_s.arg(QRandomGenerator::global()->generate());
+    const QString token = u"conduit_shareinputdevices%1"_s.arg(QRandomGenerator::global()->generate());
     auto request = new OrgFreedesktopPortalRequestInterface(portalName(), requestPath(token), QDBusConnection::sessionBus(), this);
     connect(request, &OrgFreedesktopPortalRequestInterface::Response, request, &QObject::deleteLater);
     connect(request, &OrgFreedesktopPortalRequestInterface::Response, this, &InputCaptureSession::barriersSet);
@@ -232,7 +232,7 @@ void InputCaptureSession::setUpBarrier()
     connect(new QDBusPendingCallWatcher(call, this), &QDBusPendingCallWatcher::finished, request, [request](QDBusPendingCallWatcher *watcher) {
         watcher->deleteLater();
         if (watcher->isError()) {
-            qCWarning(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Error setting barriers" << watcher->error();
+            qCWarning(CONDUIT_PLUGIN_SHAREINPUTDEVICES) << "Error setting barriers" << watcher->error();
             request->deleteLater();
         }
     });
@@ -241,12 +241,12 @@ void InputCaptureSession::setUpBarrier()
 void InputCaptureSession::barriersSet(uint response, const QVariantMap &results)
 {
     if (response != 0) {
-        qCWarning(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Couldn't set barriers";
+        qCWarning(CONDUIT_PLUGIN_SHAREINPUTDEVICES) << "Couldn't set barriers";
         return;
     }
     auto failedBarriers = qdbus_cast<QList<uint>>(results[u"failed_barriers"_s].value<QDBusArgument>());
     if (!failedBarriers.empty()) {
-        qCDebug(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Failed barriers" << failedBarriers;
+        qCDebug(CONDUIT_PLUGIN_SHAREINPUTDEVICES) << "Failed barriers" << failedBarriers;
     }
     enable();
 }
@@ -257,7 +257,7 @@ void InputCaptureSession::enable()
     connect(new QDBusPendingCallWatcher(call, this), &QDBusPendingCallWatcher::finished, this, [](QDBusPendingCallWatcher *watcher) {
         watcher->deleteLater();
         if (watcher->isError()) {
-            qCWarning(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Failed enabling input capture session" << watcher->error();
+            qCWarning(CONDUIT_PLUGIN_SHAREINPUTDEVICES) << "Failed enabling input capture session" << watcher->error();
         }
     });
 }
@@ -280,7 +280,7 @@ void InputCaptureSession::release(const QPointF &position)
 
 void InputCaptureSession::sessionClosed()
 {
-    qCCritical(KDECONNECT_PLUGIN_SHAREINPUTDEVICES()) << "input capture session was closed";
+    qCCritical(CONDUIT_PLUGIN_SHAREINPUTDEVICES()) << "input capture session was closed";
     m_session.reset();
     m_eiNotifier.reset();
 }
@@ -367,10 +367,10 @@ void InputCaptureSession::handleEiEvent(ei_event *event)
 
     switch (type) {
     case EI_EVENT_CONNECT:
-        qCDebug(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Connected to ei";
+        qCDebug(CONDUIT_PLUGIN_SHAREINPUTDEVICES) << "Connected to ei";
         break;
     case EI_EVENT_DISCONNECT:
-        qCWarning(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Disconnected from ei";
+        qCWarning(CONDUIT_PLUGIN_SHAREINPUTDEVICES) << "Disconnected from ei";
         break;
     case EI_EVENT_SEAT_ADDED: {
         auto seat = ei_event_get_seat(event);
@@ -443,7 +443,7 @@ void InputCaptureSession::handleEiEvent(ei_event *event)
     case EI_EVENT_TOUCH_UP:
     case EI_EVENT_DEVICE_PAUSED:
     case EI_EVENT_DEVICE_RESUMED:
-        qCDebug(KDECONNECT_PLUGIN_SHAREINPUTDEVICES) << "Unexpected event of type" << ei_event_get_type(event);
+        qCDebug(CONDUIT_PLUGIN_SHAREINPUTDEVICES) << "Unexpected event of type" << ei_event_get_type(event);
         break;
     }
     ei_event_unref(event);

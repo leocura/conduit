@@ -21,8 +21,8 @@
 #include "core_debug.h"
 #include "daemon.h"
 #include "dbushelper.h"
-#include "kdeconnectconfig.h"
-#include "kdeconnectplugin.h"
+#include "conduitconfig.h"
+#include "conduitplugin.h"
 #include "networkpacket.h"
 #include "pluginloader.h"
 
@@ -46,15 +46,15 @@ public:
     PairingHandler *m_pairingHandler;
 
     QVector<DeviceLink *> m_deviceLinks;
-    QHash<QString, KdeConnectPlugin *> m_plugins;
+    QHash<QString, ConduitPlugin *> m_plugins;
 
-    QMultiMap<QString, KdeConnectPlugin *> m_pluginsByIncomingCapability;
+    QMultiMap<QString, ConduitPlugin *> m_pluginsByIncomingCapability;
     QSet<QString> m_supportedPlugins;
 };
 
 Device::Device(QObject *parent, const QString &id)
     : QObject(parent)
-    , d(new Device::DevicePrivate(KdeConnectConfig::instance().getTrustedDevice(id), new PairingHandler(this, PairState::Paired)))
+    , d(new Device::DevicePrivate(ConduitConfig::instance().getTrustedDevice(id), new PairingHandler(this, PairState::Paired)))
 {
     init();
 }
@@ -69,7 +69,7 @@ Device::Device(QObject *parent, DeviceLink *dl)
 
     int protocolVersion = dl->deviceInfo().protocolVersion;
     if (protocolVersion != NetworkPacket::s_protocolVersion) {
-        qCWarning(KDECONNECT_CORE) << name() << "uses a different protocol version" << protocolVersion << "expected" << NetworkPacket::s_protocolVersion;
+        qCWarning(CONDUIT_CORE) << name() << "uses a different protocol version" << protocolVersion << "expected" << NetworkPacket::s_protocolVersion;
     }
 }
 
@@ -152,10 +152,10 @@ QStringList Device::loadedPlugins() const
 
 void Device::reloadPlugins()
 {
-    qCDebug(KDECONNECT_CORE) << name() << "- reload plugins";
+    qCDebug(CONDUIT_CORE) << name() << "- reload plugins";
 
-    QHash<QString, KdeConnectPlugin *> newPluginMap, oldPluginMap = d->m_plugins;
-    QMultiMap<QString, KdeConnectPlugin *> newPluginsByIncomingCapability;
+    QHash<QString, ConduitPlugin *> newPluginMap, oldPluginMap = d->m_plugins;
+    QMultiMap<QString, ConduitPlugin *> newPluginsByIncomingCapability;
 
     if (isPaired() && isReachable()) { // Do not load any plugin for unpaired devices, nor useless loading them for unreachable devices
 
@@ -165,10 +165,10 @@ void Device::reloadPlugins()
             const KPluginMetaData service = loader->getPluginInfo(pluginName);
 
             const bool pluginEnabled = isPluginEnabled(pluginName);
-            const QStringList incomingCapabilities = service.rawData().value(QStringLiteral("X-KdeConnect-SupportedPacketType")).toVariant().toStringList();
+            const QStringList incomingCapabilities = service.rawData().value(QStringLiteral("X-Conduit-SupportedPacketType")).toVariant().toStringList();
 
             if (pluginEnabled) {
-                KdeConnectPlugin *plugin = d->m_plugins.take(pluginName);
+                ConduitPlugin *plugin = d->m_plugins.take(pluginName);
 
                 if (!plugin) {
                     plugin = loader->instantiatePluginForDevice(pluginName, this);
@@ -196,7 +196,7 @@ void Device::reloadPlugins()
 
     // Recreate dbus paths for all plugins (new and existing)
     QDBusConnection bus = QDBusConnection::sessionBus();
-    for (KdeConnectPlugin *plugin : std::as_const(d->m_plugins)) {
+    for (ConduitPlugin *plugin : std::as_const(d->m_plugins)) {
         const QString dbusPath = plugin->dbusPath();
         if (!dbusPath.isEmpty()) {
             bus.registerObject(dbusPath,
@@ -212,31 +212,31 @@ void Device::reloadPlugins()
 
 QString Device::pluginsConfigFile() const
 {
-    return KdeConnectConfig::instance().deviceConfigDir(id()).absoluteFilePath(QStringLiteral("config"));
+    return ConduitConfig::instance().deviceConfigDir(id()).absoluteFilePath(QStringLiteral("config"));
 }
 
 void Device::requestPairing()
 {
-    qCDebug(KDECONNECT_CORE) << "Request pairing";
+    qCDebug(CONDUIT_CORE) << "Request pairing";
     d->m_pairingHandler->requestPairing();
     Q_EMIT pairStateChanged(pairStateAsInt());
 }
 
 void Device::unpair()
 {
-    qCDebug(KDECONNECT_CORE) << "Request unpairing";
+    qCDebug(CONDUIT_CORE) << "Request unpairing";
     d->m_pairingHandler->unpair();
 }
 
 void Device::acceptPairing()
 {
-    qCDebug(KDECONNECT_CORE) << "Accept pairing";
+    qCDebug(CONDUIT_CORE) << "Accept pairing";
     d->m_pairingHandler->acceptPairing();
 }
 
 void Device::cancelPairing()
 {
-    qCDebug(KDECONNECT_CORE) << "Cancel pairing";
+    qCDebug(CONDUIT_CORE) << "Cancel pairing";
     d->m_pairingHandler->cancelPairing();
 }
 
@@ -249,7 +249,7 @@ void Device::pairingHandler_incomingPairRequest()
 void Device::pairingHandler_pairingSuccessful()
 {
     Q_ASSERT(d->m_pairingHandler->pairState() == PairState::Paired);
-    KdeConnectConfig::instance().addTrustedDevice(d->m_deviceInfo);
+    ConduitConfig::instance().addTrustedDevice(d->m_deviceInfo);
     reloadPlugins(); // Will load/unload plugins
     Q_EMIT pairStateChanged(pairStateAsInt());
 }
@@ -257,7 +257,7 @@ void Device::pairingHandler_pairingSuccessful()
 void Device::pairingHandler_pairingFailed(const QString &errorMessage)
 {
     Q_ASSERT(d->m_pairingHandler->pairState() == PairState::NotPaired);
-    qCWarning(KDECONNECT_CORE) << "Device pairing error" << errorMessage;
+    qCWarning(CONDUIT_CORE) << "Device pairing error" << errorMessage;
     Q_EMIT pairingFailed(errorMessage);
     Q_EMIT pairStateChanged(pairStateAsInt());
 }
@@ -265,8 +265,8 @@ void Device::pairingHandler_pairingFailed(const QString &errorMessage)
 void Device::pairingHandler_unpaired()
 {
     Q_ASSERT(d->m_pairingHandler->pairState() == PairState::NotPaired);
-    qCDebug(KDECONNECT_CORE) << "Unpaired";
-    KdeConnectConfig::instance().removeTrustedDevice(id());
+    qCDebug(CONDUIT_CORE) << "Unpaired";
+    ConduitConfig::instance().removeTrustedDevice(id());
     reloadPlugins(); // Will load/unload plugins
     Q_EMIT pairStateChanged(pairStateAsInt());
 }
@@ -312,7 +312,7 @@ bool Device::updateDeviceInfo(const DeviceInfo &newDeviceInfo)
         Q_EMIT typeChanged(d->m_deviceInfo.type.toString());
         Q_EMIT nameChanged(d->m_deviceInfo.name);
         if (isPaired()) {
-            KdeConnectConfig::instance().updateTrustedDeviceInfo(d->m_deviceInfo);
+            ConduitConfig::instance().updateTrustedDeviceInfo(d->m_deviceInfo);
         }
     }
 
@@ -343,7 +343,7 @@ void Device::removeLink(DeviceLink *link)
 {
     d->m_deviceLinks.removeAll(link);
 
-    // qCDebug(KDECONNECT_CORE) << "RemoveLink" << m_deviceLinks.size() << "links remaining";
+    // qCDebug(CONDUIT_CORE) << "RemoveLink" << m_deviceLinks.size() << "links remaining";
 
     if (d->m_deviceLinks.isEmpty()) {
         reloadPlugins();
@@ -358,7 +358,7 @@ bool Device::sendPacket(NetworkPacket &np)
     Q_ASSERT(isPaired() || np.type() == PACKET_TYPE_PAIR);
 
     if (!(np.isProtocolPacket() || d->m_deviceInfo.incomingCapabilities.contains(np.type()))) {
-        qCDebug(KDECONNECT_CORE) << metaObject()->className() << "Tried to send an unsupported packet type" << np.type() << "to:" << d->m_deviceInfo.name;
+        qCDebug(CONDUIT_CORE) << metaObject()->className() << "Tried to send an unsupported packet type" << np.type() << "to:" << d->m_deviceInfo.name;
         return false;
     }
 
@@ -376,7 +376,7 @@ void Device::privateReceivedPacket(const NetworkPacket &np)
     if (np.type() == PACKET_TYPE_PAIR) {
         d->m_pairingHandler->packetReceived(np);
     } else if (isPaired()) {
-        const QList<KdeConnectPlugin *> plugins = d->m_pluginsByIncomingCapability.values(np.type());
+        const QList<ConduitPlugin *> plugins = d->m_pluginsByIncomingCapability.values(np.type());
         if (plugins.isEmpty()) {
             qWarning() << "discarding unsupported packet" << np.type() << "for" << name();
 
@@ -385,11 +385,11 @@ void Device::privateReceivedPacket(const NetworkPacket &np)
                 np.payload()->close();
             }
         }
-        for (KdeConnectPlugin *plugin : plugins) {
+        for (ConduitPlugin *plugin : plugins) {
             plugin->receivePacket(np);
         }
     } else {
-        qCDebug(KDECONNECT_CORE) << "device" << name() << "not paired, ignoring packet" << np.type();
+        qCDebug(CONDUIT_CORE) << "device" << name() << "not paired, ignoring packet" << np.type();
         unpair();
     }
 }
@@ -440,7 +440,7 @@ QString Device::statusIconName() const
     return d->m_deviceInfo.type.iconForStatus(isReachable(), isPaired());
 }
 
-KdeConnectPlugin *Device::plugin(const QString &pluginName) const
+ConduitPlugin *Device::plugin(const QString &pluginName) const
 {
     return d->m_plugins[pluginName];
 }
@@ -473,7 +473,7 @@ QString Device::encryptionInfo() const
     QString result;
     const QCryptographicHash::Algorithm digestAlgorithm = QCryptographicHash::Algorithm::Sha256;
 
-    QString localChecksum = QString::fromLatin1(KdeConnectConfig::instance().certificate().digest(digestAlgorithm).toHex());
+    QString localChecksum = QString::fromLatin1(ConduitConfig::instance().certificate().digest(digestAlgorithm).toHex());
     for (int i = 2; i < localChecksum.size(); i += 3) {
         localChecksum.insert(i, QLatin1Char(':')); // Improve readability
     }

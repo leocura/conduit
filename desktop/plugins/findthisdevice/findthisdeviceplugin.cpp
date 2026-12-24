@@ -24,7 +24,7 @@
 
 #include "findthisdevicehelper.h"
 
-K_PLUGIN_CLASS_WITH_JSON(FindThisDevicePlugin, "kdeconnect_findthisdevice.json")
+K_PLUGIN_CLASS_WITH_JSON(FindThisDevicePlugin, "conduit_findthisdevice.json")
 
 void FindThisDevicePlugin::receivePacket(const NetworkPacket & /*np*/)
 {
@@ -32,7 +32,7 @@ void FindThisDevicePlugin::receivePacket(const NetworkPacket & /*np*/)
     const QUrl soundURL = QUrl::fromLocalFile(soundFile);
 
     if (soundURL.isEmpty()) {
-        qCWarning(KDECONNECT_PLUGIN_FINDTHISDEVICE) << "Not playing sound, no valid ring tone specified.";
+        qCWarning(CONDUIT_PLUGIN_FINDTHISDEVICE) << "Not playing sound, no valid ring tone specified.";
         return;
     }
 

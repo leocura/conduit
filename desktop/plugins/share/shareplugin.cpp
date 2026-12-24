@@ -30,10 +30,10 @@
 #include "core/notificationserverinfo.h"
 #include "plugin_share_debug.h"
 
-K_PLUGIN_CLASS_WITH_JSON(SharePlugin, "kdeconnect_share.json")
+K_PLUGIN_CLASS_WITH_JSON(SharePlugin, "conduit_share.json")
 
 SharePlugin::SharePlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
     , m_compositeJob()
 {
 }
@@ -100,7 +100,7 @@ void SharePlugin::receivePacket(const NetworkPacket &np)
         //TODO: Write a test like this
         if (np.type() == PACKET_TYPE_PING) {
 
-            qCDebug(KDECONNECT_PLUGIN_SHARE) << "sending file" << (QDesktopServices::storageLocation(QDesktopServices::HomeLocation) + "/.bashrc");
+            qCDebug(CONDUIT_PLUGIN_SHARE) << "sending file" << (QDesktopServices::storageLocation(QDesktopServices::HomeLocation) + "/.bashrc");
 
             NetworkPacket out(PACKET_TYPE_SHARE_REQUEST);
             out.set("filename", mDestinationDir + "itworks.txt");
@@ -114,10 +114,10 @@ void SharePlugin::receivePacket(const NetworkPacket &np)
         }
     */
 
-    qCDebug(KDECONNECT_PLUGIN_SHARE) << "File transfer";
+    qCDebug(CONDUIT_PLUGIN_SHARE) << "File transfer";
 
     if (np.hasPayload() || np.has(QStringLiteral("filename"))) {
-        //         qCDebug(KDECONNECT_PLUGIN_SHARE) << "receiving file" << filename << "in" << dir << "into" << destination;
+        //         qCDebug(CONDUIT_PLUGIN_SHARE) << "receiving file" << filename << "in" << dir << "into" << destination;
         const QString filename = cleanFilename(np.get<QString>(QStringLiteral("filename"), QString::number(QDateTime::currentMSecsSinceEpoch())));
         QUrl destination = getFileDestination(filename);
         const qint64 dateCreated = np.get<qint64>(QStringLiteral("creationTime"), QDateTime::currentMSecsSinceEpoch());
@@ -188,7 +188,7 @@ void SharePlugin::receivePacket(const NetworkPacket &np)
                 proc->closeWriteChannel();
             } else {
                 QTemporaryFile tmpFile;
-                tmpFile.setFileTemplate(QStringLiteral("kdeconnect-XXXXXX.txt"));
+                tmpFile.setFileTemplate(QStringLiteral("conduit-XXXXXX.txt"));
                 tmpFile.setAutoRemove(false);
                 tmpFile.open();
                 tmpFile.write(text.toUtf8());
@@ -223,7 +223,7 @@ void SharePlugin::receivePacket(const NetworkPacket &np)
         QDesktopServices::openUrl(url);
         Q_EMIT shareReceived(url.toString());
     } else {
-        qCDebug(KDECONNECT_PLUGIN_SHARE) << "Error: Nothing attached!";
+        qCDebug(CONDUIT_PLUGIN_SHARE) << "Error: Nothing attached!";
     }
 }
 
@@ -234,12 +234,12 @@ void SharePlugin::finished(KJob *job, const qint64 dateCreated, const qint64 dat
         setDateCreated(ftjob->destination(), dateCreated);
         setDateModified(ftjob->destination(), dateModified);
         Q_EMIT shareReceived(ftjob->destination().toString());
-        qCDebug(KDECONNECT_PLUGIN_SHARE) << "File transfer finished." << ftjob->destination();
+        qCDebug(CONDUIT_PLUGIN_SHARE) << "File transfer finished." << ftjob->destination();
         if (open) {
             QDesktopServices::openUrl(ftjob->destination());
         }
     } else {
-        qCDebug(KDECONNECT_PLUGIN_SHARE) << "File transfer failed." << (ftjob ? ftjob->destination() : QUrl());
+        qCDebug(CONDUIT_PLUGIN_SHARE) << "File transfer failed." << (ftjob ? ftjob->destination() : QUrl());
     }
 }
 

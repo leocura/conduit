@@ -18,7 +18,7 @@ class ConnectionMultiplexer;
 class MultiplexChannel;
 class BluetoothLinkProvider;
 
-class KDECONNECTCORE_EXPORT BluetoothDeviceLink : public DeviceLink
+class CONDUITCORE_EXPORT BluetoothDeviceLink : public DeviceLink
 {
     Q_OBJECT
 

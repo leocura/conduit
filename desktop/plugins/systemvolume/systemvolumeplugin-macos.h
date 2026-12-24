@@ -9,7 +9,7 @@
 #include <QMap>
 #include <QObject>
 
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 #import <CoreAudio/CoreAudio.h>
 
@@ -18,7 +18,7 @@
 
 class MacOSCoreAudioDevice;
 
-class SystemvolumePlugin : public KdeConnectPlugin
+class SystemvolumePlugin : public ConduitPlugin
 {
     Q_OBJECT
 

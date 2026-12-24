@@ -15,10 +15,10 @@
 
 #define PACKET_TYPE_RUNCOMMAND_REQUEST QLatin1String("kdeconnect.runcommand.request")
 
-K_PLUGIN_CLASS_WITH_JSON(RemoteCommandsPlugin, "kdeconnect_remotecommands.json")
+K_PLUGIN_CLASS_WITH_JSON(RemoteCommandsPlugin, "conduit_remotecommands.json")
 
 RemoteCommandsPlugin::RemoteCommandsPlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
     , m_commands("{}")
     , m_canAddCommand(false)
 {

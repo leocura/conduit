@@ -28,7 +28,7 @@ ConversationListModel::ConversationListModel(QObject *parent)
     : QStandardItemModel(parent)
     , m_conversationsInterface(nullptr)
 {
-    // qCDebug(KDECONNECT_SMS_CONVERSATIONS_LIST_MODEL) << "Constructing" << this;
+    // qCDebug(CONDUIT_SMS_CONVERSATIONS_LIST_MODEL) << "Constructing" << this;
     auto roles = roleNames();
     roles.insert(Qt::DisplayRole, "displayNames");
     roles.insert(FromMeRole, "fromMe");
@@ -57,7 +57,7 @@ void ConversationListModel::setDeviceId(const QString &deviceId)
         return;
     }
 
-    qCDebug(KDECONNECT_SMS_CONVERSATIONS_LIST_MODEL) << "setDeviceId" << deviceId << "of" << this;
+    qCDebug(CONDUIT_SMS_CONVERSATIONS_LIST_MODEL) << "setDeviceId" << deviceId << "of" << this;
 
     if (m_conversationsInterface) {
         disconnect(m_conversationsInterface, &DeviceConversationsDbusInterface::conversationCreated, this, &ConversationListModel::handleCreatedConversation);
@@ -104,7 +104,7 @@ void ConversationListModel::refresh()
 void ConversationListModel::prepareConversationsList()
 {
     if (!m_conversationsInterface->isValid()) {
-        qCWarning(KDECONNECT_SMS_CONVERSATIONS_LIST_MODEL) << "Tried to prepareConversationsList with an invalid interface!";
+        qCWarning(CONDUIT_SMS_CONVERSATIONS_LIST_MODEL) << "Tried to prepareConversationsList with an invalid interface!";
         return;
     }
     const QDBusPendingReply<QVariantList> validThreadIDsReply = m_conversationsInterface->activeConversations();
@@ -138,7 +138,7 @@ void ConversationListModel::handleConversationUpdated(const QDBusVariant &msg)
 
 void ConversationListModel::printDBusError(const QDBusError &error)
 {
-    qCWarning(KDECONNECT_SMS_CONVERSATIONS_LIST_MODEL) << error;
+    qCWarning(CONDUIT_SMS_CONVERSATIONS_LIST_MODEL) << error;
 }
 
 QStandardItem *ConversationListModel::conversationForThreadId(qint32 threadId)

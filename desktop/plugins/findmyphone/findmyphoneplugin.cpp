@@ -12,7 +12,7 @@
 
 #include <KPluginFactory>
 
-K_PLUGIN_CLASS_WITH_JSON(FindMyPhonePlugin, "kdeconnect_findmyphone.json")
+K_PLUGIN_CLASS_WITH_JSON(FindMyPhonePlugin, "conduit_findmyphone.json")
 
 void FindMyPhonePlugin::ring()
 {

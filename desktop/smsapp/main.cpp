@@ -9,7 +9,7 @@
 #include "conversationlistmodel.h"
 #include "conversationmodel.h"
 #include "conversationssortfilterproxymodel.h"
-#include "kdeconnect-version.h"
+#include "conduit-version.h"
 #include "thumbnailsprovider.h"
 
 #include <KAboutData>
@@ -78,14 +78,14 @@ private:
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
-    KLocalizedString::setApplicationDomain("kdeconnect-sms");
-    app.setWindowIcon(QIcon::fromTheme(QStringLiteral("kdeconnect")));
+    KLocalizedString::setApplicationDomain("conduit-sms");
+    app.setWindowIcon(QIcon::fromTheme(QStringLiteral("conduit")));
     KAboutData aboutData(QStringLiteral("kdeconnect.sms"),
-                         i18n("KDE Connect SMS"),
-                         QStringLiteral(KDECONNECT_VERSION_STRING),
+                         i18n("Conduit SMS"),
+                         QStringLiteral(CONDUIT_VERSION_STRING),
                          i18n("SMS Instant Messaging"),
                          KAboutLicense::GPL,
-                         i18n("© 2018–2025 KDE Connect Team"));
+                         i18n("© 2018–2025 Conduit Team"));
     aboutData.addAuthor(i18n("Simon Redman"), {}, QStringLiteral("simon@ergotech.com"));
     aboutData.addAuthor(i18n("Aleix Pol Gonzalez"), {}, QStringLiteral("aleixpol@kde.org"));
     aboutData.addAuthor(i18n("Nicolas Fella"), {}, QStringLiteral("nicolas.fella@gmx.de"));

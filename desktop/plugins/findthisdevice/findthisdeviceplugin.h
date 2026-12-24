@@ -7,17 +7,17 @@
 
 #pragma once
 
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 #define PACKET_TYPE_FINDMYPHONE_REQUEST QStringLiteral("kdeconnect.findmyphone.request")
 
-class FindThisDevicePlugin : public KdeConnectPlugin
+class FindThisDevicePlugin : public ConduitPlugin
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.findthisdevice")
 
 public:
-    using KdeConnectPlugin::KdeConnectPlugin;
+    using ConduitPlugin::ConduitPlugin;
 
     QString dbusPath() const override;
     void receivePacket(const NetworkPacket &np) override;

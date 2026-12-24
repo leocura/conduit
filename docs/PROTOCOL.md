@@ -42,8 +42,8 @@ head-of-line blocking turns one lost frame into a multi-hundred-ms gap.
 
 ## Control plane
 
-Two packet types, and **both go in both arrays** (`X-KdeConnect-OutgoingPacketType` and
-`X-KdeConnect-SupportedPacketType`, or the Kotlin `outgoingPacketTypes`/`supportedPacketTypes`):
+Two packet types, and **both go in both arrays** (`X-Conduit-OutgoingPacketType` and
+`X-Conduit-SupportedPacketType`, or the Kotlin `outgoingPacketTypes`/`supportedPacketTypes`):
 
 - `kdeconnect.audiostream` - `capabilities`, `answer`, `stats`
 - `kdeconnect.audiostream.request` - `offer`, `update`, `bye`

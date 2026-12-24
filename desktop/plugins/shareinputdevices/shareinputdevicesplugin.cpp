@@ -62,10 +62,10 @@ QMap<int, int> specialKeysMap = {
     {Qt::Key_F12, 32},
 };
 
-K_PLUGIN_CLASS_WITH_JSON(ShareInputDevicesPlugin, "kdeconnect_shareinputdevices.json")
+K_PLUGIN_CLASS_WITH_JSON(ShareInputDevicesPlugin, "conduit_shareinputdevices.json")
 
 ShareInputDevicesPlugin::ShareInputDevicesPlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
     , m_inputCaptureSession(new InputCaptureSession(this))
 {
     connect(m_inputCaptureSession, &InputCaptureSession::started, this, [this](const QLine &barrier, const QPointF &delta) {
@@ -116,7 +116,7 @@ ShareInputDevicesPlugin::ShareInputDevicesPlugin(QObject *parent, const QVariant
     });
 
     m_inputCaptureSession->setBarrierEdge(configuredEdge());
-    connect(config(), &KdeConnectPluginConfig::configChanged, this, [this] {
+    connect(config(), &ConduitPluginConfig::configChanged, this, [this] {
         m_inputCaptureSession->setBarrierEdge(configuredEdge());
     });
 }

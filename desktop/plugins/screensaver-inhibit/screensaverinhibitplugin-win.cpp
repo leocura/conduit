@@ -9,10 +9,10 @@
 #include <KPluginFactory>
 #include <Windows.h>
 
-K_PLUGIN_CLASS_WITH_JSON(ScreensaverInhibitPlugin, "kdeconnect_screensaver_inhibit.json")
+K_PLUGIN_CLASS_WITH_JSON(ScreensaverInhibitPlugin, "conduit_screensaver_inhibit.json")
 
 ScreensaverInhibitPlugin::ScreensaverInhibitPlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
 {
     SetThreadExecutionState(ES_CONTINUOUS | ES_DISPLAY_REQUIRED);
 }

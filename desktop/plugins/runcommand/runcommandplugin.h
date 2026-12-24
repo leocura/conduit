@@ -14,9 +14,9 @@
 #include <QPair>
 #include <QProcess>
 #include <QString>
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
-class RunCommandPlugin : public KdeConnectPlugin
+class RunCommandPlugin : public ConduitPlugin
 {
     Q_OBJECT
 

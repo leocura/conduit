@@ -20,7 +20,7 @@
 #include "PolicyConfig.h"
 #include "plugin_systemvolume_debug.h"
 
-K_PLUGIN_CLASS_WITH_JSON(SystemvolumePlugin, "kdeconnect_systemvolume.json")
+K_PLUGIN_CLASS_WITH_JSON(SystemvolumePlugin, "conduit_systemvolume.json")
 
 // Private classes of SystemvolumePlugin
 
@@ -215,7 +215,7 @@ private:
 };
 
 SystemvolumePlugin::SystemvolumePlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
     , sinkList()
 {
     CoInitialize(nullptr);

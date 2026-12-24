@@ -72,7 +72,7 @@ bool CompositeFileTransferJob::addSubjob(KJob *job)
 
         return KCompositeJob::addSubjob(job);
     } else {
-        qCDebug(KDECONNECT_CORE) << "CompositeFileTransferJob::addSubjob() - you can only add FileTransferJob's, ignoring";
+        qCDebug(CONDUIT_CORE) << "CompositeFileTransferJob::addSubjob() - you can only add FileTransferJob's, ignoring";
         return false;
     }
 }

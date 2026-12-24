@@ -8,7 +8,7 @@
 
 #include <QDBusInterface>
 #include <QVariantMap>
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 struct FakeKey;
 
@@ -16,7 +16,7 @@ struct FakeKey;
 #define PACKET_TYPE_MOUSEPAD_ECHO QLatin1String("kdeconnect.mousepad.echo")
 #define PACKET_TYPE_MOUSEPAD_KEYBOARDSTATE QLatin1String("kdeconnect.mousepad.keyboardstate")
 
-class RemoteKeyboardPlugin : public KdeConnectPlugin
+class RemoteKeyboardPlugin : public ConduitPlugin
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.remotekeyboard")

@@ -55,7 +55,7 @@ def log(*parts):
 
 
 # --------------------------------------------------------------------------------------------
-# Identity: a KDE Connect device is a 32-character id and a self-signed certificate whose common
+# Identity: a Conduit device is a 32-character id and a self-signed certificate whose common
 # name is that id. The desktop pins the certificate at pairing and checks the name against the id,
 # so the two cannot be chosen independently.
 # --------------------------------------------------------------------------------------------
@@ -115,7 +115,7 @@ def fingerprint(der):
 
 
 class Link:
-    """The KDE Connect control socket: one JSON object per line, over TLS."""
+    """The Conduit control socket: one JSON object per line, over TLS."""
 
     def __init__(self, sock):
         self.sock = sock

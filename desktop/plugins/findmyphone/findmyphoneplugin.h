@@ -8,17 +8,17 @@
 
 #include <QObject>
 
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 #define PACKET_TYPE_FINDMYPHONE_REQUEST QStringLiteral("kdeconnect.findmyphone.request")
 
-class FindMyPhonePlugin : public KdeConnectPlugin
+class FindMyPhonePlugin : public ConduitPlugin
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.findmyphone")
 
 public:
-    using KdeConnectPlugin::KdeConnectPlugin;
+    using ConduitPlugin::ConduitPlugin;
 
     Q_SCRIPTABLE void ring();
 

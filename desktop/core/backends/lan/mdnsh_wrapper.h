@@ -14,7 +14,7 @@
 #include <QString>
 #include <QVector>
 
-#include "kdeconnectcore_export.h"
+#include "conduitcore_export.h"
 
 /**
  * A Qt wrapper for the mdns.h header-only library
@@ -22,7 +22,7 @@
  */
 namespace MdnshWrapper
 {
-class KDECONNECTCORE_EXPORT Discoverer : public QObject
+class CONDUITCORE_EXPORT Discoverer : public QObject
 {
     Q_OBJECT
 
@@ -50,7 +50,7 @@ private:
     QVector<QSocketNotifier *> responseSocketNotifiers;
 };
 
-class KDECONNECTCORE_EXPORT Announcer : public QObject
+class CONDUITCORE_EXPORT Announcer : public QObject
 {
     Q_OBJECT
 

@@ -9,7 +9,7 @@
 
 #include <QObject>
 
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 #include "conversationsdbusinterface.h"
 #include "models/conversationmessage.h"
@@ -131,9 +131,9 @@
  */
 #define PACKET_TYPE_SMS_ATTACHMENT_FILE QStringLiteral("kdeconnect.sms.attachment_file")
 
-Q_DECLARE_LOGGING_CATEGORY(KDECONNECT_PLUGIN_SMS)
+Q_DECLARE_LOGGING_CATEGORY(CONDUIT_PLUGIN_SMS)
 
-class SmsPlugin : public KdeConnectPlugin
+class SmsPlugin : public ConduitPlugin
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.sms")

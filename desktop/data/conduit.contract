@@ -1,0 +1,7 @@
+[Contractor Entry]
+Name=Send via Conduit
+Icon=conduit
+Description=Send files via Conduit
+MimeType=!inode;
+Exec=conduit-handler %F
+Gettext-Domain=conduit

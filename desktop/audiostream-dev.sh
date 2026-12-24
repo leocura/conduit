@@ -3,7 +3,7 @@
 #
 # SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #
-# Drive the locally built KDE Connect daemon for audiostream testing.
+# Drive the locally built Conduit daemon for audiostream testing.
 # There is no system kdeconnect on this machine; this build is the only one.
 
 set -u

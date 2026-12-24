@@ -14,11 +14,11 @@
 
 #include "core_debug.h"
 #include "dbushelper.h"
-#include "kdeconnectconfig.h"
+#include "conduitconfig.h"
 #include "networkpacket.h"
 #include "notificationserverinfo.h"
 
-#ifdef KDECONNECT_BLUETOOTH
+#ifdef CONDUIT_BLUETOOTH
 #include "backends/bluetooth/bluetoothlinkprovider.h"
 #endif
 
@@ -60,7 +60,7 @@ Daemon::Daemon(QObject *parent, bool testMode)
 
 void Daemon::init()
 {
-    qCDebug(KDECONNECT_CORE) << "Daemon starting";
+    qCDebug(CONDUIT_CORE) << "Daemon starting";
 
     // Register on DBus
     // This must happen as early as possible in the process startup to ensure
@@ -71,46 +71,46 @@ void Daemon::init()
     QDBusConnection::sessionBus().registerService(QStringLiteral("io.github.leocura.conduit"));
     QDBusConnection::sessionBus().registerObject(QStringLiteral("/modules/conduit"), this, QDBusConnection::ExportScriptableContents);
 
-    qCDebug(KDECONNECT_CORE) << "DBus registration complete";
+    qCDebug(CONDUIT_CORE) << "DBus registration complete";
 
-    auto configInstance = KdeConnectConfig::instance();
+    auto configInstance = ConduitConfig::instance();
     const auto disabledLinkProviders = configInstance.disabledLinkProviders();
 
-    qCDebug(KDECONNECT_CORE) << "Constructing Backends";
+    qCDebug(CONDUIT_CORE) << "Constructing Backends";
     // Load backends
     if (d->m_testMode) {
         d->m_linkProviders.insert(new LoopbackLinkProvider(false));
-        qCDebug(KDECONNECT_CORE) << "Constructed LoopbackLink Backend";
+        qCDebug(CONDUIT_CORE) << "Constructed LoopbackLink Backend";
     } else {
         d->m_linkProviders.insert(new LanLinkProvider(false, disabledLinkProviders.contains(QStringLiteral("lan"))));
-        qCDebug(KDECONNECT_CORE) << "Constructed LanLinkProvider Backend";
-#ifdef KDECONNECT_BLUETOOTH
+        qCDebug(CONDUIT_CORE) << "Constructed LanLinkProvider Backend";
+#ifdef CONDUIT_BLUETOOTH
         d->m_linkProviders.insert(new BluetoothLinkProvider(disabledLinkProviders.contains(QStringLiteral("bluetooth"))));
-        qCDebug(KDECONNECT_CORE) << "Constructed BluetoothLinkProvider Backend";
+        qCDebug(CONDUIT_CORE) << "Constructed BluetoothLinkProvider Backend";
 #endif
-#ifdef KDECONNECT_LOOPBACK
+#ifdef CONDUIT_LOOPBACK
         d->m_linkProviders.insert(new LoopbackLinkProvider(disabledLinkProviders.contains(QStringLiteral("loopback"))));
-        qCDebug(KDECONNECT_CORE) << "Constructed LoopbackLinkProvider Backend";
+        qCDebug(CONDUIT_CORE) << "Constructed LoopbackLinkProvider Backend";
 #endif
     }
     Q_EMIT linkProvidersChanged(linkProviders());
 
-    qCDebug(KDECONNECT_CORE) << "Backends loaded";
+    qCDebug(CONDUIT_CORE) << "Backends loaded";
 
     // Read remembered paired devices
-    const QStringList &list = KdeConnectConfig::instance().trustedDevices();
+    const QStringList &list = ConduitConfig::instance().trustedDevices();
     for (const QString &id : list) {
         Device *d = new Device(this, id);
         // prune away devices with malformed certificates
         if (d->hasInvalidCertificate()) {
-            qCDebug(KDECONNECT_CORE) << "Certificate for device " << id << "invalid, deleting the device";
-            KdeConnectConfig::instance().removeTrustedDevice(id);
+            qCDebug(CONDUIT_CORE) << "Certificate for device " << id << "invalid, deleting the device";
+            ConduitConfig::instance().removeTrustedDevice(id);
         } else {
             addDevice(d);
         }
     }
 
-    qCDebug(KDECONNECT_CORE) << "Paired devices added";
+    qCDebug(CONDUIT_CORE) << "Paired devices added";
 
     // Listen to new devices
     for (LinkProvider *a : std::as_const(d->m_linkProviders)) {
@@ -118,11 +118,11 @@ void Daemon::init()
         a->onStart();
     }
 
-    qCDebug(KDECONNECT_CORE) << "Link providers started";
+    qCDebug(CONDUIT_CORE) << "Link providers started";
 
     NotificationServerInfo::instance().init();
 
-    qCDebug(KDECONNECT_CORE) << "Daemon start completed";
+    qCDebug(CONDUIT_CORE) << "Daemon start completed";
 }
 
 void Daemon::removeDevice(Device *device)
@@ -135,9 +135,9 @@ void Daemon::removeDevice(Device *device)
 
 void Daemon::forceOnNetworkChange()
 {
-    qCDebug(KDECONNECT_CORE) << "Sending onNetworkChange to" << d->m_linkProviders.size() << "LinkProviders";
+    qCDebug(CONDUIT_CORE) << "Sending onNetworkChange to" << d->m_linkProviders.size() << "LinkProviders";
     for (LinkProvider *a : std::as_const(d->m_linkProviders)) {
-        qCDebug(KDECONNECT_CORE) << "Sending onNetworkChange to:" << a->id();
+        qCDebug(CONDUIT_CORE) << "Sending onNetworkChange to:" << a->id();
         a->onNetworkChange();
     }
 }
@@ -159,7 +159,7 @@ QSet<LinkProvider *> Daemon::getLinkProviders() const
 
 QStringList Daemon::linkProviders() const
 {
-    auto configInstance = KdeConnectConfig::instance();
+    auto configInstance = ConduitConfig::instance();
     const auto disabledLinkProviders = configInstance.disabledLinkProviders();
     QStringList returnValue;
 
@@ -180,9 +180,9 @@ QStringList Daemon::linkProviders() const
 
 void Daemon::setLinkProviderState(const QString &linkProviderName, bool enabled)
 {
-    qCDebug(KDECONNECT_CORE) << "setLinkProviderState called" << linkProviderName << enabled;
+    qCDebug(CONDUIT_CORE) << "setLinkProviderState called" << linkProviderName << enabled;
 
-    KdeConnectConfig configInstance = KdeConnectConfig::instance();
+    ConduitConfig configInstance = ConduitConfig::instance();
     LinkProvider *providerByName = nullptr;
     const auto allLinkProviders = getLinkProviders();
     for (LinkProvider *provider : allLinkProviders) {
@@ -195,15 +195,15 @@ void Daemon::setLinkProviderState(const QString &linkProviderName, bool enabled)
 
     auto disabledLinkProviders = configInstance.disabledLinkProviders();
     if (!enabled && !disabledLinkProviders.contains(providerByName->id())) {
-        qCDebug(KDECONNECT_CORE) << "disabling" << providerByName->id();
+        qCDebug(CONDUIT_CORE) << "disabling" << providerByName->id();
         disabledLinkProviders.append(providerByName->id());
         providerByName->disable();
     } else if (enabled && disabledLinkProviders.contains(providerByName->id())) {
-        qCDebug(KDECONNECT_CORE) << "enabling " << providerByName->id();
+        qCDebug(CONDUIT_CORE) << "enabling " << providerByName->id();
         disabledLinkProviders.removeAll(providerByName->id());
         providerByName->enable();
     } else {
-        qCDebug(KDECONNECT_CORE) << "No changes to the disabledLinkProviders have been made, returning";
+        qCDebug(CONDUIT_CORE) << "No changes to the disabledLinkProviders have been made, returning";
         return;
     }
 
@@ -241,10 +241,10 @@ void Daemon::onNewDeviceLink(DeviceLink *link)
 {
     QString id = link->deviceId();
 
-    qCDebug(KDECONNECT_CORE) << "Device discovered" << id << "via link with priority" << link->priority();
+    qCDebug(CONDUIT_CORE) << "Device discovered" << id << "via link with priority" << link->priority();
 
     if (d->m_devices.contains(id)) {
-        qCDebug(KDECONNECT_CORE) << "It is a known device" << link->deviceInfo().name;
+        qCDebug(CONDUIT_CORE) << "It is a known device" << link->deviceInfo().name;
         Device *device = d->m_devices[id];
         bool wasReachable = device->isReachable();
         device->addLink(link);
@@ -253,7 +253,7 @@ void Daemon::onNewDeviceLink(DeviceLink *link)
             Q_EMIT deviceListChanged();
         }
     } else {
-        qCDebug(KDECONNECT_CORE) << "It is a new device" << link->deviceInfo().name;
+        qCDebug(CONDUIT_CORE) << "It is a new device" << link->deviceInfo().name;
         Device *device = new Device(this, link);
         addDevice(device);
     }
@@ -263,10 +263,10 @@ void Daemon::onDeviceStatusChanged()
 {
     Device *device = (Device *)sender();
 
-    qCDebug(KDECONNECT_CORE) << "Device" << device->name() << "status changed. Reachable:" << device->isReachable() << ". Paired: " << device->isPaired();
+    qCDebug(CONDUIT_CORE) << "Device" << device->name() << "status changed. Reachable:" << device->isReachable() << ". Paired: " << device->isPaired();
 
     if (!device->isReachable() && !device->isPaired()) {
-        qCDebug(KDECONNECT_CORE) << "Destroying device" << device->name();
+        qCDebug(CONDUIT_CORE) << "Destroying device" << device->name();
         removeDevice(device);
     } else {
         Q_EMIT deviceVisibilityChanged(device->id(), device->isReachable());
@@ -277,19 +277,19 @@ void Daemon::onDeviceStatusChanged()
 void Daemon::setAnnouncedName(const QString &name)
 {
     QString filteredName = DeviceInfo::filterName(name);
-    qCDebug(KDECONNECT_CORE) << "Announcing name";
-    KdeConnectConfig::instance().setName(filteredName);
+    qCDebug(CONDUIT_CORE) << "Announcing name";
+    ConduitConfig::instance().setName(filteredName);
     forceOnNetworkChange();
     Q_EMIT announcedNameChanged(filteredName);
 }
 
 void Daemon::setCustomDevices(const QStringList &addresses)
 {
-    auto &config = KdeConnectConfig::instance();
+    auto &config = ConduitConfig::instance();
 
     auto customDevices = config.customDevices();
     if (customDevices != addresses) {
-        qCDebug(KDECONNECT_CORE) << "Changed list of custom device addresses:" << addresses;
+        qCDebug(CONDUIT_CORE) << "Changed list of custom device addresses:" << addresses;
         config.setCustomDevices(addresses);
         Q_EMIT customDevicesChanged(addresses);
 
@@ -299,12 +299,12 @@ void Daemon::setCustomDevices(const QStringList &addresses)
 
 QStringList Daemon::customDevices() const
 {
-    return KdeConnectConfig::instance().customDevices();
+    return ConduitConfig::instance().customDevices();
 }
 
 QString Daemon::announcedName()
 {
-    return KdeConnectConfig::instance().name();
+    return ConduitConfig::instance().name();
 }
 
 QNetworkAccessManager *Daemon::networkAccessManager()
@@ -359,7 +359,7 @@ Daemon::~Daemon()
 
 QString Daemon::selfId() const
 {
-    return KdeConnectConfig::instance().deviceId();
+    return ConduitConfig::instance().deviceId();
 }
 
 #include "moc_daemon.cpp"

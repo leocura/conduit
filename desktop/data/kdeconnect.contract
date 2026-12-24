@@ -1,7 +1,0 @@
-[Contractor Entry]
-Name=Send via KDE Connect
-Icon=conduit
-Description=Send files via KDE Connect
-MimeType=!inode;
-Exec=conduit-handler %F
-Gettext-Domain=kdeconnect

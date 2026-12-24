@@ -33,7 +33,7 @@ void NotificationServerInfo::init()
         watcher->deleteLater();
 
         if (reply.isError()) {
-            qCWarning(KDECONNECT_CORE) << "Could not query capabilities from notifications server";
+            qCWarning(CONDUIT_CORE) << "Could not query capabilities from notifications server";
             return;
         }
 

@@ -6,11 +6,11 @@
 
 #include "loopbackdevicelink.h"
 
-#include "kdeconnectconfig.h"
+#include "conduitconfig.h"
 #include "loopbacklinkprovider.h"
 
 LoopbackDeviceLink::LoopbackDeviceLink(LoopbackLinkProvider *parent)
-    : DeviceLink(KdeConnectConfig::instance().deviceId(), parent)
+    : DeviceLink(ConduitConfig::instance().deviceId(), parent)
 {
 }
 
@@ -33,7 +33,7 @@ bool LoopbackDeviceLink::sendPacket(NetworkPacket &input)
 
 DeviceInfo LoopbackDeviceLink::deviceInfo() const
 {
-    return KdeConnectConfig::instance().deviceInfo();
+    return ConduitConfig::instance().deviceInfo();
 }
 
 #include "moc_loopbackdevicelink.cpp"

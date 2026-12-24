@@ -46,12 +46,12 @@
 			<key>NSMenuItem</key>
 			<dict>
 				<key>default</key>
-				<string>Send File via KDE Connect</string>
+				<string>Send File via Conduit</string>
 			</dict>
 			<key>NSMessage</key>
-			<string>sendViaKDEConnect</string>
+			<string>sendViaConduit</string>
             <key>NSPortName</key>
-            <string>SendViaKDEConnect</string>
+            <string>SendViaConduit</string>
 			<key>NSRequiredContext</key>
 			<dict>
 				<key>NSApplicationIdentifier</key>

@@ -28,10 +28,10 @@ LinkProvider::LinkProvider()
 void LinkProvider::suspend(bool suspend)
 {
     if (suspend) {
-        qCDebug(KDECONNECT_CORE) << "Stopping connection for suspension";
+        qCDebug(CONDUIT_CORE) << "Stopping connection for suspension";
         onStop();
     } else {
-        qCDebug(KDECONNECT_CORE) << "Restarting connection after suspension";
+        qCDebug(CONDUIT_CORE) << "Restarting connection after suspension";
         onStart();
     }
 }

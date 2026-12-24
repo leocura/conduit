@@ -11,7 +11,7 @@
 #include <QSharedPointer>
 #include <QString>
 
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 class OrgFreedesktopDBusPropertiesInterface;
 class OrgMprisMediaPlayer2PlayerInterface;
@@ -44,7 +44,7 @@ private:
 
 #define PACKET_TYPE_MPRIS QStringLiteral("kdeconnect.mpris")
 
-class MprisControlPlugin : public KdeConnectPlugin
+class MprisControlPlugin : public ConduitPlugin
 {
     Q_OBJECT
 

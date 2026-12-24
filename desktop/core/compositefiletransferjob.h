@@ -7,14 +7,14 @@
 #ifndef COMPOSITEFILETRANSFERJOB_H
 #define COMPOSITEFILETRANSFERJOB_H
 
-#include "kdeconnectcore_export.h"
+#include "conduitcore_export.h"
 #include <KCompositeJob>
 #include <QElapsedTimer>
 
 class Device;
 class FileTransferJob;
 
-class KDECONNECTCORE_EXPORT CompositeFileTransferJob : public KCompositeJob
+class CONDUITCORE_EXPORT CompositeFileTransferJob : public KCompositeJob
 {
     Q_OBJECT
 

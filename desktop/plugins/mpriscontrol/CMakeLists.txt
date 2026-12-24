@@ -1,17 +1,17 @@
 if(WIN32)
-    set(kdeconnect_mpriscontrol_SRCS
+    set(conduit_mpriscontrol_SRCS
         mpriscontrolplugin-win.cpp
     )
 else()
-   set(kdeconnect_mpriscontrol_SRCS
+   set(conduit_mpriscontrol_SRCS
        mpriscontrolplugin.cpp
    )
 endif()
 
-kdeconnect_add_plugin(kdeconnect_mpriscontrol SOURCES  ${kdeconnect_mpriscontrol_SRCS})
+conduit_add_plugin(conduit_mpriscontrol SOURCES  ${conduit_mpriscontrol_SRCS})
 
 if(WIN32)
-   target_link_libraries(kdeconnect_mpriscontrol kdeconnectcore windowsapp KF6::I18n)
+   target_link_libraries(conduit_mpriscontrol conduitcore windowsapp KF6::I18n)
 else()
-   target_link_libraries(kdeconnect_mpriscontrol Qt::DBus kdeconnectcore kdeconnectdbusinterfaces  kdeconnectmodels)
+   target_link_libraries(conduit_mpriscontrol Qt::DBus conduitcore conduitdbusinterfaces  conduitmodels)
 endif()

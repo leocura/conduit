@@ -1,6 +1,6 @@
-kdeconnect_add_plugin(kdeconnect_virtualmonitor SOURCES virtualmonitorplugin.cpp)
-target_link_libraries(kdeconnect_virtualmonitor
-    kdeconnectcore
+conduit_add_plugin(conduit_virtualmonitor SOURCES virtualmonitorplugin.cpp)
+target_link_libraries(conduit_virtualmonitor
+    conduitcore
     Qt::Core
     Qt::Multimedia
     Qt::DBus

@@ -1,5 +1,5 @@
-kdeconnect_add_plugin(kdeconnect_remotecommands SOURCES remotecommandsplugin.cpp)
-target_link_libraries(kdeconnect_remotecommands
-    kdeconnectcore
+conduit_add_plugin(conduit_remotecommands SOURCES remotecommandsplugin.cpp)
+target_link_libraries(conduit_remotecommands
+    conduitcore
     Qt::DBus
 )

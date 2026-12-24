@@ -12,7 +12,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 
 import org.kde.config as KConfig
-import io.github.leocura.conduit as KDEConnect
+import io.github.leocura.conduit as Conduit
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.plasma.extras as PlasmaExtras
@@ -24,13 +24,13 @@ PlasmaExtras.Representation {
 
     collapseMarginsHint: true
 
-    KDEConnect.DevicesModel {
+    Conduit.DevicesModel {
         id: allDevicesModel
     }
 
-    KDEConnect.DevicesModel {
+    Conduit.DevicesModel {
         id: pairedDevicesModel
-        displayFilter: KDEConnect.DevicesModel.Paired
+        displayFilter: Conduit.DevicesModel.Paired
     }
 
     PlasmaComponents3.ScrollView {
@@ -60,41 +60,21 @@ PlasmaExtras.Representation {
                     if (pairedDevicesModel.count >= 0) {
                         return pairedDevicesModel.count === 0 ? "edit-none" : "network-disconnect";
                     }
-                    return "kdeconnect";
+                    return "conduit";
                 }
 
                 text: {
                     if (pairedDevicesModel.count >= 0) {
                         return pairedDevicesModel.count === 0 ? i18n("No paired devices") : i18np("Paired device is unavailable", "All paired devices are unavailable", pairedDevicesModel.count)
                     } else if (allDevicesModel.count === 0) {
-                        return i18n("Install KDE Connect on your Android device to integrate it with Plasma!")
+                        return i18n("Install Conduit on your Android device to integrate it with Plasma!")
                     }
                 }
                 helpfulAction: QQC2.Action {
                     text: i18n("Pair a Device…")
                     icon.name: "list-add"
-                    onTriggered: KDEConnect.OpenConfig.openConfiguration()
+                    onTriggered: Conduit.OpenConfig.openConfiguration()
                     enabled: pairedDevicesModel.count === 0
-                }
-
-                PlasmaComponents3.Button {
-                    Layout.leftMargin: Kirigami.Units.gridUnit * 3
-                    Layout.rightMargin: Kirigami.Units.gridUnit * 3
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.fillWidth: true
-                    visible: allDevicesModel.count === 0
-                    text: i18n("Install from Google Play")
-                    onClicked: Qt.openUrlExternally("https://play.google.com/store/apps/details?id=org.kde.kdeconnect_tp")
-                }
-
-                PlasmaComponents3.Button {
-                    Layout.leftMargin: Kirigami.Units.gridUnit * 3
-                    Layout.rightMargin: Kirigami.Units.gridUnit * 3
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.fillWidth: true
-                    visible: allDevicesModel.count === 0
-                    text: i18n("Install from F-Droid")
-                    onClicked: Qt.openUrlExternally("https://f-droid.org/en/packages/org.kde.kdeconnect_tp/")
                 }
             }
         }

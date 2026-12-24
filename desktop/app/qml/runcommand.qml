@@ -13,17 +13,17 @@ import io.github.leocura.conduit
 Kirigami.ScrollablePage
 {
     id: root
-    title: i18nd("kdeconnect-app", "Run command")
+    title: i18nd("conduit-app", "Run command")
     property QtObject pluginInterface
     property QtObject device
 
     actions: [
         Kirigami.Action {
             icon.name: "document-edit"
-            text: i18nd("kdeconnect-app", "Edit commands")
+            text: i18nd("conduit-app", "Edit commands")
             onTriggered: {
                 pluginInterface.editCommands();
-                showPassiveNotification(i18nd("kdeconnect-app", "You can edit commands on the connected device"));
+                showPassiveNotification(i18nd("conduit-app", "You can edit commands on the connected device"));
             }
         }
     ]
@@ -50,7 +50,7 @@ Kirigami.ScrollablePage
             // FIXME: not accessible. screen readers won't read this.
             //        https://invent.kde.org/frameworks/kirigami/-/merge_requests/1482
             visible: commandsList.count === 0
-            text: i18nd("kdeconnect-app", "No commands defined")
+            text: i18nd("conduit-app", "No commands defined")
             anchors.centerIn: parent
         }
     }

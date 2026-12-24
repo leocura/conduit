@@ -1,4 +1,4 @@
-# Instructions for KDE Connect
+# Instructions for Conduit
 
 > [!IMPORTANT]
 > This project does **not** accept merge requests that are fully or predominantly AI-engineered. AI tools may only be used to execute a design which has been planned by a human.

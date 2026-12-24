@@ -126,7 +126,7 @@ QString Notification::Private::sanitize(const QString &text)
     out.writeEndDocument();
 
     if (r.hasError()) {
-        qCWarning(KDECONNECT_PLUGIN_SENDNOTIFICATIONS)
+        qCWarning(CONDUIT_PLUGIN_SENDNOTIFICATIONS)
             << "Notification to send to backend contains invalid XML: " << r.errorString() << "line" << r.lineNumber() << "col" << r.columnNumber();
     }
 
@@ -153,7 +153,7 @@ QImage Notification::Private::decodeNotificationSpecImageHint(const QDBusArgumen
 
 #define SANITY_CHECK(condition)                                                                                                                                \
     if (!(condition)) {                                                                                                                                        \
-        qCWarning(KDECONNECT_PLUGIN_SENDNOTIFICATIONS) << "Image decoding sanity check failed on" << #condition;                                               \
+        qCWarning(CONDUIT_PLUGIN_SENDNOTIFICATIONS) << "Image decoding sanity check failed on" << #condition;                                               \
         return QImage();                                                                                                                                       \
     }
 
@@ -191,7 +191,7 @@ QImage Notification::Private::decodeNotificationSpecImageHint(const QDBusArgumen
         }
     }
     if (format == QImage::Format_Invalid) {
-        qCWarning(KDECONNECT_PLUGIN_SENDNOTIFICATIONS)
+        qCWarning(CONDUIT_PLUGIN_SENDNOTIFICATIONS)
             << "Unsupported image format (hasAlpha:" << hasAlpha << "bitsPerSample:" << bitsPerSample << "channels:" << channels << ")";
         return QImage();
     }
@@ -201,7 +201,7 @@ QImage Notification::Private::decodeNotificationSpecImageHint(const QDBusArgumen
     end = ptr + pixels.length();
     for (int y = 0; y < height; ++y, ptr += rowStride) {
         if (ptr + channels * width > end) {
-            qCWarning(KDECONNECT_PLUGIN_SENDNOTIFICATIONS) << "Image data is incomplete. y:" << y << "height:" << height;
+            qCWarning(CONDUIT_PLUGIN_SENDNOTIFICATIONS) << "Image data is incomplete. y:" << y << "height:" << height;
             break;
         }
         fcn((QRgb *)image.scanLine(y), ptr, width);
@@ -237,7 +237,7 @@ void Notification::Private::loadImagePath(const QString &path)
         imageUrl = QUrl(path);
 
         if (!imageUrl.isLocalFile()) {
-            qCDebug(KDECONNECT_PLUGIN_SENDNOTIFICATIONS) << "Refused to load image from" << path << "which isn't a valid local location.";
+            qCDebug(CONDUIT_PLUGIN_SENDNOTIFICATIONS) << "Refused to load image from" << path << "which isn't a valid local location.";
             return;
         }
     }
@@ -379,7 +379,7 @@ void Notification::Private::processHints(const QVariantMap &hints)
 
     setDesktopEntry(hints.value(QStringLiteral("desktop-entry")).toString());
 
-    // Special override for KDE Connect since the notification is sent by kdeconnectd
+    // Special override for Conduit since the notification is sent by conduitd
     // but actually comes from a different app on the phone
     const QString applicationDisplayName = hints.value(QStringLiteral("x-kde-display-appname")).toString();
     if (!applicationDisplayName.isEmpty()) {
@@ -672,7 +672,7 @@ QString Notification::defaultActionLabel() const
 void Notification::setActions(const QStringList &actions)
 {
     if (actions.count() % 2 != 0) {
-        qCWarning(KDECONNECT_PLUGIN_SENDNOTIFICATIONS) << "List of actions must contain an even number of items, tried to set actions to" << actions;
+        qCWarning(CONDUIT_PLUGIN_SENDNOTIFICATIONS) << "List of actions must contain an even number of items, tried to set actions to" << actions;
         return;
     }
 

@@ -9,7 +9,7 @@ pragma ComponentBehavior: Bound
 
 import QtQml
 
-import io.github.leocura.conduit as KDEConnect
+import io.github.leocura.conduit as Conduit
 
 QtObject {
     id: prop
@@ -45,7 +45,7 @@ QtObject {
     property var _value: defaultValue
     readonly property var value: _value
 
-    readonly property KDEConnect.DBusAsyncResponse __response: KDEConnect.DBusAsyncResponse {
+    readonly property Conduit.DBusAsyncResponse __response: Conduit.DBusAsyncResponse {
         id: response
 
         autoDelete: false

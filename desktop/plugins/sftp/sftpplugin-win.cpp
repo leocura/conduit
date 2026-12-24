@@ -18,10 +18,10 @@
 #include "daemon.h"
 #include "plugin_sftp_debug.h"
 
-K_PLUGIN_CLASS_WITH_JSON(SftpPlugin, "kdeconnect_sftp.json")
+K_PLUGIN_CLASS_WITH_JSON(SftpPlugin, "conduit_sftp.json")
 
 SftpPlugin::SftpPlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
     , deviceId(device()->id())
 {
 }
@@ -37,7 +37,7 @@ void SftpPlugin::receivePacket(const NetworkPacket &np)
 {
     if (np.has(QStringLiteral("errorMessage"))) {
         QString message = np.get<QString>(QStringLiteral("errorMessage"));
-        qCWarning(KDECONNECT_PLUGIN_SFTP) << message;
+        qCWarning(CONDUIT_PLUGIN_SFTP) << message;
         Daemon::instance()->reportError(device()->name(), message);
         return;
     }
@@ -46,7 +46,7 @@ void SftpPlugin::receivePacket(const NetworkPacket &np)
     const QStringList receivedFieldsList = np.body().keys();
     const QSet<QString> receivedFields(receivedFieldsList.begin(), receivedFieldsList.end());
     if (!(expectedFields - receivedFields).isEmpty()) {
-        qCWarning(KDECONNECT_PLUGIN_SFTP) << "Invalid packet received.";
+        qCWarning(CONDUIT_PLUGIN_SFTP) << "Invalid packet received.";
         return;
     }
 
@@ -67,7 +67,7 @@ void SftpPlugin::receivePacket(const NetworkPacket &np)
 
     QHostAddress addr = device()->getLocalIpAddress();
     if (addr == QHostAddress::Null) {
-        qCDebug(KDECONNECT_PLUGIN_SFTP) << "Device doesn't have a LanDeviceLink, unable to get IP address";
+        qCDebug(CONDUIT_PLUGIN_SFTP) << "Device doesn't have a LanDeviceLink, unable to get IP address";
         return;
     }
     QString ip = addr.toString();
@@ -85,12 +85,12 @@ void SftpPlugin::receivePacket(const NetworkPacket &np)
     // clang-format on
     static QRegularExpression uriRegex(QStringLiteral("^sftp://kdeconnect:\\w+@\\d+.\\d+.\\d+.\\d+:17[3-6][0-9]/$"));
     if (!uriRegex.match(url_string).hasMatch()) {
-        qCWarning(KDECONNECT_PLUGIN_SFTP) << "Invalid URL invoked. If the problem persists, contact the developers.";
+        qCWarning(CONDUIT_PLUGIN_SFTP) << "Invalid URL invoked. If the problem persists, contact the developers.";
     }
 
     if (!QDesktopServices::openUrl(QUrl(url_string))) {
         QMessageBox::critical(nullptr,
-                              i18n("KDE Connect"),
+                              i18n("Conduit"),
                               i18n("Cannot handle SFTP protocol. Apologies for the inconvenience"),
                               QMessageBox::Abort,
                               QMessageBox::Abort);

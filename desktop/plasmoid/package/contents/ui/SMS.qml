@@ -9,21 +9,21 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-import io.github.leocura.conduit as KDEConnect
+import io.github.leocura.conduit as Conduit
 
 QtObject {
     id: root
 
-    required property KDEConnect.DeviceDbusInterface device
+    required property Conduit.DeviceDbusInterface device
 
     readonly property alias available: checker.available
 
-    readonly property KDEConnect.PluginChecker pluginChecker: KDEConnect.PluginChecker {
+    readonly property Conduit.PluginChecker pluginChecker: Conduit.PluginChecker {
         id: checker
         pluginName: "sms"
         device: root.device
     }
 
-    readonly property KDEConnect.SmsDbusInterface plugin:
-        available ? KDEConnect.SmsDbusInterfaceFactory.create(device.id()) : null
+    readonly property Conduit.SmsDbusInterface plugin:
+        available ? Conduit.SmsDbusInterfaceFactory.create(device.id()) : null
 }

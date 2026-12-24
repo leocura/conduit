@@ -13,7 +13,7 @@ import io.github.leocura.conduit
 Kirigami.ScrollablePage
 {
     id: root
-    title: i18nd("kdeconnect-app", "Audio stream")
+    title: i18nd("conduit-app", "Audio stream")
     property QtObject pluginInterface
     property QtObject device
 
@@ -41,14 +41,14 @@ Kirigami.ScrollablePage
                 {
                     sending: true,
                     direction: "to-peer",
-                    title: i18nd("kdeconnect-app", "Play this computer's audio on the device"),
-                    hint: i18nd("kdeconnect-app", "Route individual applications to it from the volume mixer.")
+                    title: i18nd("conduit-app", "Play this computer's audio on the device"),
+                    hint: i18nd("conduit-app", "Route individual applications to it from the volume mixer.")
                 },
                 {
                     sending: false,
                     direction: "from-peer",
-                    title: i18nd("kdeconnect-app", "Use the device as a microphone"),
-                    hint: i18nd("kdeconnect-app", "The device's audio appears as an ordinary recording device.")
+                    title: i18nd("conduit-app", "Use the device as a microphone"),
+                    hint: i18nd("conduit-app", "The device's audio appears as an ordinary recording device.")
                 }
             ]
 
@@ -78,21 +78,21 @@ Kirigami.ScrollablePage
                         return "";
                     }
                     if (!session.mediaReady) {
-                        return i18nd("kdeconnect-app", "Connecting...");
+                        return i18nd("conduit-app", "Connecting...");
                     }
                     if (session.localSends) {
-                        return i18nd("kdeconnect-app", "Sending");
+                        return i18nd("conduit-app", "Sending");
                     }
                     if (session.packetsReceived === undefined || session.packetsReceived === 0) {
-                        return i18nd("kdeconnect-app", "Waiting for audio...");
+                        return i18nd("conduit-app", "Waiting for audio...");
                     }
                     if (lossRatio > 0.15) {
-                        return i18nd("kdeconnect-app", "Poor connection, you may hear this");
+                        return i18nd("conduit-app", "Poor connection, you may hear this");
                     }
                     if (lossRatio > 0.05) {
-                        return i18nd("kdeconnect-app", "Losing some audio, filling the gaps in");
+                        return i18nd("conduit-app", "Losing some audio, filling the gaps in");
                     }
-                    return i18nd("kdeconnect-app", "Playing normally");
+                    return i18nd("conduit-app", "Playing normally");
                 }
 
                 readonly property color qualityColor: {
@@ -140,7 +140,7 @@ Kirigami.ScrollablePage
                         }
 
                         Button {
-                            text: card.session ? i18nd("kdeconnect-app", "Stop") : i18nd("kdeconnect-app", "Start")
+                            text: card.session ? i18nd("conduit-app", "Stop") : i18nd("conduit-app", "Start")
                             icon.name: card.session ? "media-playback-stop" : "media-playback-start"
                             onClicked: {
                                 if (card.session) {
@@ -181,8 +181,8 @@ Kirigami.ScrollablePage
                             icon.name: card.session && card.session.muted ? "player-volume-muted" : "player-volume"
                             display: AbstractButton.IconOnly
                             text: card.session && card.session.muted
-                                ? i18nd("kdeconnect-app", "Unmute")
-                                : i18nd("kdeconnect-app", "Mute")
+                                ? i18nd("conduit-app", "Unmute")
+                                : i18nd("conduit-app", "Mute")
                             ToolTip.visible: hovered
                             ToolTip.text: text
                             onClicked: root.pluginInterface.setMuted(card.session.sessionId, !card.session.muted)
@@ -204,7 +204,7 @@ Kirigami.ScrollablePage
                         visible: card.session !== null
                         flat: true
                         checkable: true
-                        text: i18nd("kdeconnect-app", "Details")
+                        text: i18nd("conduit-app", "Details")
                         icon.name: checked ? "arrow-up" : "arrow-down"
                         Layout.topMargin: Kirigami.Units.smallSpacing
                     }
@@ -229,47 +229,47 @@ Kirigami.ScrollablePage
                                 const rows = [];
                                 if (s.localSends) {
                                     rows.push({
-                                        label: i18nd("kdeconnect-app", "Sent"),
-                                        value: i18nd("kdeconnect-app", "%1 packets", s.packetsSent !== undefined ? s.packetsSent : 0),
-                                        hint: i18nd("kdeconnect-app", "Encoded frames handed to the transport.")
+                                        label: i18nd("conduit-app", "Sent"),
+                                        value: i18nd("conduit-app", "%1 packets", s.packetsSent !== undefined ? s.packetsSent : 0),
+                                        hint: i18nd("conduit-app", "Encoded frames handed to the transport.")
                                     });
                                     rows.push({
-                                        label: i18nd("kdeconnect-app", "Bitrate"),
-                                        value: i18nd("kdeconnect-app", "%1 kbit/s", Math.round((s.bitrate !== undefined ? s.bitrate : 0) / 1000)),
-                                        hint: i18nd("kdeconnect-app", "Backed off automatically when the link cannot keep up.")
+                                        label: i18nd("conduit-app", "Bitrate"),
+                                        value: i18nd("conduit-app", "%1 kbit/s", Math.round((s.bitrate !== undefined ? s.bitrate : 0) / 1000)),
+                                        hint: i18nd("conduit-app", "Backed off automatically when the link cannot keep up.")
                                     });
                                 } else {
                                     rows.push({
-                                        label: i18nd("kdeconnect-app", "Buffer"),
-                                        value: i18nd("kdeconnect-app", "%1 / %2 ms", Math.round(s.bufferMs), Math.round(s.targetMs)),
-                                        hint: i18nd("kdeconnect-app", "Audio held back to absorb network hiccups, against the target it aims for.")
+                                        label: i18nd("conduit-app", "Buffer"),
+                                        value: i18nd("conduit-app", "%1 / %2 ms", Math.round(s.bufferMs), Math.round(s.targetMs)),
+                                        hint: i18nd("conduit-app", "Audio held back to absorb network hiccups, against the target it aims for.")
                                     });
                                     rows.push({
-                                        label: i18nd("kdeconnect-app", "Lost"),
-                                        value: i18nd("kdeconnect-app", "%1% (%2)", (card.lossRatio * 100).toFixed(2), s.packetsLost),
-                                        hint: i18nd("kdeconnect-app", "Never arrived. Missing audio is reconstructed, so a few percent is inaudible.")
+                                        label: i18nd("conduit-app", "Lost"),
+                                        value: i18nd("conduit-app", "%1% (%2)", (card.lossRatio * 100).toFixed(2), s.packetsLost),
+                                        hint: i18nd("conduit-app", "Never arrived. Missing audio is reconstructed, so a few percent is inaudible.")
                                     });
                                     rows.push({
-                                        label: i18nd("kdeconnect-app", "Late"),
+                                        label: i18nd("conduit-app", "Late"),
                                         value: String(s.packetsLate),
-                                        hint: i18nd("kdeconnect-app", "Arrived after their moment to play had passed, and were discarded.")
+                                        hint: i18nd("conduit-app", "Arrived after their moment to play had passed, and were discarded.")
                                     });
                                     rows.push({
-                                        label: i18nd("kdeconnect-app", "Jitter"),
-                                        value: i18nd("kdeconnect-app", "%1 ms", s.jitterMs.toFixed(1)),
-                                        hint: i18nd("kdeconnect-app", "How unevenly packets arrive. The buffer grows to cover this.")
+                                        label: i18nd("conduit-app", "Jitter"),
+                                        value: i18nd("conduit-app", "%1 ms", s.jitterMs.toFixed(1)),
+                                        hint: i18nd("conduit-app", "How unevenly packets arrive. The buffer grows to cover this.")
                                     });
                                     rows.push({
-                                        label: i18nd("kdeconnect-app", "Clock drift"),
-                                        value: i18nd("kdeconnect-app", "%1 ppm", Math.round(s.clockDriftPpm)),
-                                        hint: i18nd("kdeconnect-app", "How far the two audio clocks run apart. Corrected by resampling.")
+                                        label: i18nd("conduit-app", "Clock drift"),
+                                        value: i18nd("conduit-app", "%1 ppm", Math.round(s.clockDriftPpm)),
+                                        hint: i18nd("conduit-app", "How far the two audio clocks run apart. Corrected by resampling.")
                                     });
                                 }
                                 rows.push({
-                                    label: i18nd("kdeconnect-app", "Format"),
-                                    value: i18nd("kdeconnect-app", "%1 %2 kHz, %3 ch, %4 ms",
+                                    label: i18nd("conduit-app", "Format"),
+                                    value: i18nd("conduit-app", "%1 %2 kHz, %3 ch, %4 ms",
                                                  s.codec, s.sampleRate / 1000, s.channels, s.frameMs),
-                                    hint: i18nd("kdeconnect-app", "Carried over %1 on the %2 latency profile.",
+                                    hint: i18nd("conduit-app", "Carried over %1 on the %2 latency profile.",
                                                 s.transport, s.latencyProfile)
                                 });
                                 return rows;

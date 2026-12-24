@@ -1,6 +1,6 @@
 
-set(backends_kdeconnect_SRCS
-    ${backends_kdeconnect_SRCS}
+set(backends_conduit_SRCS
+    ${backends_conduit_SRCS}
     backends/lan/server.cpp
     backends/lan/lanlinkprovider.cpp
     backends/lan/landevicelink.cpp
@@ -11,13 +11,13 @@ set(backends_kdeconnect_SRCS
 )
 
 if(NOT APPLE AND NOT WIN32)
-    set(backends_kdeconnect_SRCS
-        ${backends_kdeconnect_SRCS}
+    set(backends_conduit_SRCS
+        ${backends_conduit_SRCS}
         backends/lan/avahidiscovery.cpp
     )
 endif()
 
-set(backends_kdeconnect_SRCS
-    ${backends_kdeconnect_SRCS}
+set(backends_conduit_SRCS
+    ${backends_conduit_SRCS}
     PARENT_SCOPE
 )

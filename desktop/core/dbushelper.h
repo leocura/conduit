@@ -9,12 +9,12 @@
 #include <QDBusConnection>
 #include <QString>
 
-#include "kdeconnectcore_export.h"
+#include "conduitcore_export.h"
 
 namespace DBusHelper
 {
-void KDECONNECTCORE_EXPORT filterNonExportableCharacters(QString &s);
+void CONDUITCORE_EXPORT filterNonExportableCharacters(QString &s);
 #ifdef Q_OS_MAC
-int KDECONNECTCORE_EXPORT startDBusDaemon();
+int CONDUITCORE_EXPORT startDBusDaemon();
 #endif
 }

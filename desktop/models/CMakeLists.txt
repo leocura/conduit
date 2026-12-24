@@ -1,4 +1,4 @@
-add_definitions(-DTRANSLATION_DOMAIN=\"kdeconnect-interfaces\")
+add_definitions(-DTRANSLATION_DOMAIN=\"conduit-interfaces\")
 
 set(models_SRC
     devicesmodel.cpp
@@ -12,34 +12,34 @@ set(models_SRC
     commandsmodel.cpp
 )
 
-add_library(kdeconnectmodels STATIC)
-set_property(TARGET kdeconnectmodels PROPERTY POSITION_INDEPENDENT_CODE ON)
+add_library(conduitmodels STATIC)
+set_property(TARGET conduitmodels PROPERTY POSITION_INDEPENDENT_CODE ON)
 
-qt_extract_metatypes(kdeconnectmodels)
+qt_extract_metatypes(conduitmodels)
 
-target_sources(kdeconnectmodels PRIVATE ${models_SRC})
+target_sources(conduitmodels PRIVATE ${models_SRC})
 
-ecm_qt_declare_logging_category(kdeconnectmodels
+ecm_qt_declare_logging_category(conduitmodels
     HEADER models_debug.h
-    IDENTIFIER KDECONNECT_MODELS CATEGORY_NAME kdeconnect.models
-    EXPORT kdeconnect-kde DESCRIPTION "kdeconnect (models)")
+    IDENTIFIER CONDUIT_MODELS CATEGORY_NAME conduit.models
+    EXPORT conduit DESCRIPTION "conduit (models)")
 
 
-set_target_properties(kdeconnectmodels PROPERTIES
-    VERSION ${KDECONNECT_VERSION}
-    SOVERSION ${KDECONNECT_VERSION_MAJOR}
+set_target_properties(conduitmodels PROPERTIES
+    VERSION ${CONDUIT_VERSION}
+    SOVERSION ${CONDUIT_VERSION_MAJOR}
 )
 
-generate_export_header(kdeconnectmodels EXPORT_FILE_NAME ${CMAKE_CURRENT_BINARY_DIR}/kdeconnectmodels_export.h BASE_NAME kdeconnectmodels)
+generate_export_header(conduitmodels EXPORT_FILE_NAME ${CMAKE_CURRENT_BINARY_DIR}/conduitmodels_export.h BASE_NAME conduitmodels)
 
-target_link_libraries(kdeconnectmodels
+target_link_libraries(conduitmodels
 LINK_PUBLIC
     Qt::Gui
     Qt::DBus
     KF6::ConfigCore
 LINK_PRIVATE
     KF6::I18n
-    kdeconnectcore
-    kdeconnectdbusinterfaces
+    conduitcore
+    conduitdbusinterfaces
     KF6::CoreAddons
 )

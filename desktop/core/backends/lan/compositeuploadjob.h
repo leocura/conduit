@@ -7,7 +7,7 @@
 #ifndef COMPOSITEUPLOADJOB_H
 #define COMPOSITEUPLOADJOB_H
 
-#include "kdeconnectcore_export.h"
+#include "conduitcore_export.h"
 #include "server.h"
 #include "uploadjob.h"
 #include <KCompositeJob>
@@ -15,7 +15,7 @@
 
 class Device;
 
-class KDECONNECTCORE_EXPORT CompositeUploadJob : public KCompositeJob
+class CONDUITCORE_EXPORT CompositeUploadJob : public KCompositeJob
 {
     Q_OBJECT
 

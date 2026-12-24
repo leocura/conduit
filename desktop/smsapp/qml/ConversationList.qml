@@ -21,7 +21,7 @@ Kirigami.ScrollablePage
     ToolTip {
         visible: !deviceConnected
         timeout: -1
-        text: "⚠️ " + i18nd("kdeconnect-sms", "No devices available") + " ⚠️"
+        text: "⚠️ " + i18nd("conduit-sms", "No devices available") + " ⚠️"
 
         MouseArea {
             // Detect mouseover and show another tooltip with more information
@@ -30,7 +30,7 @@ Kirigami.ScrollablePage
 
             ToolTip.visible: containsMouse
             ToolTip.delay: Qt.styleHints.mousePressAndHoldInterval
-            ToolTip.text: i18nd("kdeconnect-sms", "No new messages can be sent or received, but you can browse cached content")
+            ToolTip.text: i18nd("conduit-sms", "No new messages can be sent or received, but you can browse cached content")
         }
     }
 
@@ -46,7 +46,7 @@ Kirigami.ScrollablePage
         }
 
         Label {
-            text: i18nd("kdeconnect-sms", "Loading conversations from device. If this takes a long time, please wake up your device and then click Refresh.")
+            text: i18nd("conduit-sms", "Loading conversations from device. If this takes a long time, please wake up your device and then click Refresh.")
             Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
             Layout.preferredWidth: page.width / 2
             horizontalAlignment: Text.AlignHCenter
@@ -54,7 +54,7 @@ Kirigami.ScrollablePage
         }
 
         Label {
-            text: i18nd("kdeconnect-sms", "Tip: If you plug in your device, it should not go into doze mode and should load quickly.")
+            text: i18nd("conduit-sms", "Tip: If you plug in your device, it should not go into doze mode and should load quickly.")
             Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
             Layout.preferredWidth: page.width / 2
             horizontalAlignment: Text.AlignHCenter
@@ -62,7 +62,7 @@ Kirigami.ScrollablePage
         }
 
         Button {
-            text: i18nd("kdeconnect-sms", "Refresh")
+            text: i18nd("conduit-sms", "Refresh")
             icon.name: "view-refresh"
             Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
             onClicked: {
@@ -81,12 +81,12 @@ Kirigami.ScrollablePage
         Layout.fillWidth: true
         position: Kirigami.InlineMessage.Header
         visible: page.initialMessage.length > 0
-        text: i18nd("kdeconnect-sms", "Choose recipient")
+        text: i18nd("conduit-sms", "Choose recipient")
 
         actions: [
           Kirigami.Action {
               icon.name: "dialog-cancel"
-              text: i18nd("kdeconnect-sms", "Cancel")
+              text: i18nd("conduit-sms", "Cancel")
               onTriggered: initialMessage = ""
             }
         ]
@@ -105,7 +105,7 @@ Kirigami.ScrollablePage
              */
             id: filter
             Layout.fillWidth: true
-            placeholderText: i18nd("kdeconnect-sms", "Search or start a conversation")
+            placeholderText: i18nd("conduit-sms", "Search or start a conversation")
             enabled: deviceConnected
             onTextChanged: {
                 currentSearchText = filter.text;
@@ -141,7 +141,7 @@ Kirigami.ScrollablePage
 
             ToolTip.visible: hovered
             ToolTip.delay: Qt.styleHints.mousePressAndHoldInterval
-            ToolTip.text: i18nd("kdeconnect-sms", "Start new conversation")
+            ToolTip.text: i18nd("conduit-sms", "Start new conversation")
 
             onClicked: {
                 // We have to disable the filter temporarily in order to avoid getting key inputs accidentally while processing the request
@@ -191,7 +191,7 @@ Kirigami.ScrollablePage
             width: parent.width - (Kirigami.Units.largeSpacing * 4)
             visible: deviceConnected && view.count === 0 && currentSearchText.length !== 0
             icon.name: "search"
-            text: i18ndc("kdeconnect-sms", "Placeholder message text when no messages are found", "No Matches")
+            text: i18ndc("conduit-sms", "Placeholder message text when no messages are found", "No Matches")
         }
 
         Kirigami.PlaceholderMessage {
@@ -201,7 +201,7 @@ Kirigami.ScrollablePage
             visible: view.count === 0 && currentSearchText.length === 0
 
             icon.name: "view-conversation-balloon"
-            text: i18ndc("kdeconnect-sms", "@info:placeholder", "No Conversations")
+            text: i18ndc("conduit-sms", "@info:placeholder", "No Conversations")
         }
 
         Keys.forwardTo: [headerItem]

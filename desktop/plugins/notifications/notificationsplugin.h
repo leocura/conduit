@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 #include "config-X11.h"
 #include "notification.h"
@@ -15,13 +15,13 @@
 #define PACKET_TYPE_NOTIFICATION_REPLY QStringLiteral("kdeconnect.notification.reply")
 #define PACKET_TYPE_NOTIFICATION_ACTION QStringLiteral("kdeconnect.notification.action")
 
-class NotificationsPlugin : public KdeConnectPlugin
+class NotificationsPlugin : public ConduitPlugin
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.notifications")
 
 public:
-    using KdeConnectPlugin::KdeConnectPlugin;
+    using ConduitPlugin::ConduitPlugin;
 
     void receivePacket(const NetworkPacket &np) override;
     void connected() override;

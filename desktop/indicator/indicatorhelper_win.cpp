@@ -31,10 +31,10 @@ IndicatorHelper::IndicatorHelper()
 IndicatorHelper::~IndicatorHelper()
 {
     this->terminateProcess(processes::dbus_daemon, m_indicatorUrl);
-    this->terminateProcess(processes::kdeconnect_app, m_indicatorUrl);
-    this->terminateProcess(processes::kdeconnect_handler, m_indicatorUrl);
-    this->terminateProcess(processes::kdeconnect_sms, m_indicatorUrl);
-    this->terminateProcess(processes::kdeconnect_daemon, m_indicatorUrl);
+    this->terminateProcess(processes::conduit_app, m_indicatorUrl);
+    this->terminateProcess(processes::conduit_handler, m_indicatorUrl);
+    this->terminateProcess(processes::conduit_sms, m_indicatorUrl);
+    this->terminateProcess(processes::conduit_daemon, m_indicatorUrl);
 }
 
 void IndicatorHelper::iconPathHook()
@@ -43,7 +43,7 @@ void IndicatorHelper::iconPathHook()
 
 int IndicatorHelper::startDaemon()
 {
-    kdeconnectd.start(processes::kdeconnect_daemon, QStringList());
+    conduitd.start(processes::conduit_daemon, QStringList());
     return 0;
 }
 
@@ -77,7 +77,7 @@ bool IndicatorHelper::terminateProcess(const QString &processName, const QUrl &i
 
     hProcessSnap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     if (hProcessSnap == INVALID_HANDLE_VALUE) {
-        qCWarning(KDECONNECT_INDICATOR) << "Failed to get snapshot of processes.";
+        qCWarning(CONDUIT_INDICATOR) << "Failed to get snapshot of processes.";
         return FALSE;
     }
 
@@ -85,7 +85,7 @@ bool IndicatorHelper::terminateProcess(const QString &processName, const QUrl &i
     pe32.dwSize = sizeof(PROCESSENTRY32);
 
     if (!Process32First(hProcessSnap, &pe32)) {
-        qCWarning(KDECONNECT_INDICATOR) << "Failed to get handle for the first process.";
+        qCWarning(CONDUIT_INDICATOR) << "Failed to get handle for the first process.";
         CloseHandle(hProcessSnap);
         return FALSE;
     }
@@ -95,7 +95,7 @@ bool IndicatorHelper::terminateProcess(const QString &processName, const QUrl &i
             hProcess = OpenProcess(PROCESS_ALL_ACCESS, FALSE, pe32.th32ProcessID);
 
             if (hProcess == NULL) {
-                qCWarning(KDECONNECT_INDICATOR) << "Failed to get handle for the process:" << processName;
+                qCWarning(CONDUIT_INDICATOR) << "Failed to get handle for the process:" << processName;
                 return FALSE;
             } else {
                 const DWORD processPathSize = 4096;
@@ -108,7 +108,7 @@ bool IndicatorHelper::terminateProcess(const QString &processName, const QUrl &i
                     if (indicatorUrl.isParentOf(processUrl)) {
                         BOOL terminateSuccess = TerminateProcess(hProcess, 0);
                         if (!terminateSuccess) {
-                            qCWarning(KDECONNECT_INDICATOR) << "Failed to terminate process:" << processName;
+                            qCWarning(CONDUIT_INDICATOR) << "Failed to terminate process:" << processName;
                             return FALSE;
                         }
                     }

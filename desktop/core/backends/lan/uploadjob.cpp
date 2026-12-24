@@ -9,7 +9,7 @@
 #include <KLocalizedString>
 
 #include "core_debug.h"
-#include "kdeconnectconfig.h"
+#include "conduitconfig.h"
 #include "lanlinkprovider.h"
 #include <daemon.h>
 
@@ -66,7 +66,7 @@ void UploadJob::start()
  */
 void UploadJob::failLater(int code, const QString &text)
 {
-    qCWarning(KDECONNECT_CORE) << "upload failed:" << text;
+    qCWarning(CONDUIT_CORE) << "upload failed:" << text;
 
     setError(code);
     setErrorText(text);

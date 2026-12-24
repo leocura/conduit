@@ -12,7 +12,7 @@
 #include <QQmlParserStatus>
 #include <QSortFilterProxyModel>
 
-Q_DECLARE_LOGGING_CATEGORY(KDECONNECT_SMS_CONVERSATIONS_SORT_FILTER_PROXY_MODEL)
+Q_DECLARE_LOGGING_CATEGORY(CONDUIT_SMS_CONVERSATIONS_SORT_FILTER_PROXY_MODEL)
 
 class ConversationsSortFilterProxyModel : public QSortFilterProxyModel, public QQmlParserStatus
 {

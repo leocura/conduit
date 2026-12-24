@@ -16,7 +16,7 @@
 #include <QVariantMap>
 #include <networkpacket.h>
 
-class KDECONNECTCORE_EXPORT UploadJob : public KJob
+class CONDUITCORE_EXPORT UploadJob : public KJob
 {
     Q_OBJECT
 public:

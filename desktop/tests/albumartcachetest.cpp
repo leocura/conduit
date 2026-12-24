@@ -46,7 +46,7 @@ private Q_SLOTS:
         m_device = new TestDevice(nullptr, QStringLiteral("albumarttestdevice"));
         m_plugin = new MprisRemotePlugin(this,
                                          {QVariant::fromValue<Device *>(m_device),
-                                          QStringLiteral("kdeconnect_mprisremote"),
+                                          QStringLiteral("conduit_mprisremote"),
                                           QStringList{PACKET_TYPE_MPRIS_REQUEST},
                                           QString()});
     }

@@ -207,7 +207,7 @@ QSharedPointer<KPeople::PersonData> SmsHelper::lookupPersonByAddress(const QStri
             bool matchingPhoneNumber = SmsHelper::isPhoneNumberMatchCanonicalized(canonicalAddress, phoneNumber);
 
             if (matchingPhoneNumber) {
-                // qCDebug(KDECONNECT_SMS_CONVERSATIONS_LIST_MODEL) << "Matched" << address << "to" << person->name();
+                // qCDebug(CONDUIT_SMS_CONVERSATIONS_LIST_MODEL) << "Matched" << address << "to" << person->name();
                 return person;
             }
         }

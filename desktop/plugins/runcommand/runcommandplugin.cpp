@@ -36,15 +36,15 @@
 #define ARGS "-c"
 #endif
 
-K_PLUGIN_CLASS_WITH_JSON(RunCommandPlugin, "kdeconnect_runcommand.json")
+K_PLUGIN_CLASS_WITH_JSON(RunCommandPlugin, "conduit_runcommand.json")
 
 QMetaObject::Connection stderrConn;
 QMetaObject::Connection stdoutConn;
 
 RunCommandPlugin::RunCommandPlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
 {
-    connect(config(), &KdeConnectPluginConfig::configChanged, this, &RunCommandPlugin::sendConfig);
+    connect(config(), &ConduitPluginConfig::configChanged, this, &RunCommandPlugin::sendConfig);
 }
 
 RunCommandPlugin::~RunCommandPlugin()
@@ -63,7 +63,7 @@ void RunCommandPlugin::receivePacket(const NetworkPacket &np)
         startCommand(np);
     } else if (np.has(QStringLiteral("setup"))) {
         OpenConfig oc;
-        oc.openConfiguration(device()->id(), QStringLiteral("kdeconnect_runcommand"));
+        oc.openConfiguration(device()->id(), QStringLiteral("conduit_runcommand"));
     } else if (np.has(QStringLiteral("stop"))) {
         for (QProcess *process : std::as_const(currentProcesses)) {
             process->terminate(); // will trigger onProcessFinished
@@ -84,11 +84,11 @@ void RunCommandPlugin::startCommand(const NetworkPacket &np)
     QString key = np.get<QString>(QStringLiteral("key"));
     QJsonValue value = commands[key];
     if (value == QJsonValue::Undefined) {
-        qCWarning(KDECONNECT_PLUGIN_RUNCOMMAND) << key << "is not a configured command";
+        qCWarning(CONDUIT_PLUGIN_RUNCOMMAND) << key << "is not a configured command";
     }
     const QJsonObject commandJson = value.toObject();
 
-    qCDebug(KDECONNECT_PLUGIN_RUNCOMMAND) << "Running:" << COMMAND << ARGS << commandJson[QStringLiteral("command")].toString();
+    qCDebug(CONDUIT_PLUGIN_RUNCOMMAND) << "Running:" << COMMAND << ARGS << commandJson[QStringLiteral("command")].toString();
     auto *process = new QProcess(this);
     process->setProcessChannelMode(QProcess::SeparateChannels);
 
@@ -118,7 +118,7 @@ void RunCommandPlugin::startCommand(const NetworkPacket &np)
 
 void RunCommandPlugin::onProcessFinished(unsigned int id, int exitCode, QProcess::ExitStatus exitStatus)
 {
-    qCDebug(KDECONNECT_PLUGIN_RUNCOMMAND) << "Finished with exit code: " << exitCode << " and status " << exitStatus;
+    qCDebug(CONDUIT_PLUGIN_RUNCOMMAND) << "Finished with exit code: " << exitCode << " and status " << exitStatus;
     NetworkPacket npOutput(PACKET_TYPE_RUNCOMMAND_OUTPUT,
                            {
                                {QStringLiteral("commandFinished"), true},
@@ -169,7 +169,7 @@ void RunCommandPlugin::onProcessReadyReadState(unsigned int id, const bool isErr
 
 void RunCommandPlugin::sendOutput(unsigned int id, const QStringList &standard, const QStringList &error) const
 {
-    qCDebug(KDECONNECT_PLUGIN_RUNCOMMAND) << "Sending stdout: " << standard << " and stderr: " << error;
+    qCDebug(CONDUIT_PLUGIN_RUNCOMMAND) << "Sending stdout: " << standard << " and stderr: " << error;
     NetworkPacket npOutput(PACKET_TYPE_RUNCOMMAND_OUTPUT,
                            {
                                {QStringLiteral("commandOutput"), true},

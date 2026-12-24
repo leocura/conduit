@@ -7,7 +7,7 @@
 #include "pairinghandler.h"
 
 #include "core_debug.h"
-#include "kdeconnectconfig.h"
+#include "conduitconfig.h"
 
 #include <QSsl>
 
@@ -35,7 +35,7 @@ void PairingHandler::packetReceived(const NetworkPacket &np)
             pairingDone();
             break;
         case PairState::RequestedByPeer:
-            qCDebug(KDECONNECT_CORE) << "Ignoring second pairing request before the first one timed out";
+            qCDebug(CONDUIT_CORE) << "Ignoring second pairing request before the first one timed out";
             break;
         case PairState::Paired:
         case PairState::NotPaired:
@@ -69,10 +69,10 @@ void PairingHandler::packetReceived(const NetworkPacket &np)
             break;
         }
     } else { // wantsPair == false
-        qCDebug(KDECONNECT_CORE) << "Unpair request received";
+        qCDebug(CONDUIT_CORE) << "Unpair request received";
         switch (m_pairState) {
         case PairState::NotPaired:
-            qCDebug(KDECONNECT_CORE) << "Ignoring unpair request for already unpaired device";
+            qCDebug(CONDUIT_CORE) << "Ignoring unpair request for already unpaired device";
             break;
         case PairState::Requested: // We started pairing and got rejected
         case PairState::RequestedByPeer: // They stared pairing, then cancelled
@@ -168,14 +168,14 @@ void PairingHandler::pairingTimeout()
 
 void PairingHandler::pairingDone()
 {
-    qCDebug(KDECONNECT_CORE) << "Pairing done";
+    qCDebug(CONDUIT_CORE) << "Pairing done";
     m_pairState = PairState::Paired;
     Q_EMIT pairingSuccessful();
 }
 
 QString PairingHandler::verificationKey() const
 {
-    auto a = KdeConnectConfig::instance().certificate().publicKey().toDer();
+    auto a = ConduitConfig::instance().certificate().publicKey().toDer();
     auto b = m_device->certificate().publicKey().toDer();
     if (a < b) {
         std::swap(a, b);

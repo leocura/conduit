@@ -16,7 +16,7 @@ PluginModel::PluginModel(QObject *parent)
 {
     connect(this, &QAbstractItemModel::rowsInserted, this, &PluginModel::rowsChanged);
     connect(this, &QAbstractItemModel::rowsRemoved, this, &PluginModel::rowsChanged);
-    m_plugins = KPluginMetaData::findPlugins(QStringLiteral("kdeconnect"), std::not_fn(&KPluginMetaData::isHidden));
+    m_plugins = KPluginMetaData::findPlugins(QStringLiteral("conduit"), std::not_fn(&KPluginMetaData::isHidden));
 }
 
 PluginModel::~PluginModel()
@@ -37,12 +37,12 @@ void PluginModel::setDeviceId(const QString &deviceId)
 
 QString PluginModel::pluginDisplayName(const QString &pluginId) const
 {
-    return KPluginMetaData::findPluginById(QStringLiteral("kdeconnect"), pluginId).name();
+    return KPluginMetaData::findPluginById(QStringLiteral("conduit"), pluginId).name();
 }
 
 QUrl PluginModel::pluginSource(const QString &pluginId) const
 {
-    const QString configFile = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("kdeconnect/%1_config.qml").arg(pluginId));
+    const QString configFile = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("conduit/%1_config.qml").arg(pluginId));
     if (configFile.isEmpty())
         return {};
 

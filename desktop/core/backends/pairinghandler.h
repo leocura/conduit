@@ -13,7 +13,7 @@
 
 #include <QTimer>
 
-class KDECONNECTCORE_EXPORT PairingHandler : public QObject
+class CONDUITCORE_EXPORT PairingHandler : public QObject
 {
     Q_OBJECT
 public:

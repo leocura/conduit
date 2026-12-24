@@ -48,7 +48,7 @@ Kirigami.ApplicationWindow
 
         model: DevicesPluginFilterProxyModel {
             id: devicesModel
-            pluginFilter: "kdeconnect_sms"
+            pluginFilter: "conduit_sms"
             sourceModel: DevicesModel { displayFilter: DevicesModel.Paired | DevicesModel.Reachable }
         }
 
@@ -70,7 +70,7 @@ Kirigami.ApplicationWindow
     }
 
     pageStack.initialPage: ConversationList {
-        title: i18nd("kdeconnect-sms", "KDE Connect SMS")
+        title: i18nd("conduit-sms", "Conduit SMS")
         devicesCount: root.devicesCount;
     }
 
@@ -90,12 +90,12 @@ Kirigami.ApplicationWindow
 
         actions: [
             Kirigami.Action {
-                text: i18nd("kdeconnect-sms", "Devices")
+                text: i18nd("conduit-sms", "Devices")
                 icon.name: "phone"
                 visible: devicesCount > 1
             },
             Kirigami.Action {
-                text: i18nd("kdeconnect-sms", "Refresh")
+                text: i18nd("conduit-sms", "Refresh")
                 icon.name: "view-refresh"
                 enabled: devicesCount > 0
                 onTriggered: {
@@ -103,7 +103,7 @@ Kirigami.ApplicationWindow
                 }
             },
             Kirigami.Action {
-                text: i18nd("kdeconnect-sms", "About")
+                text: i18nd("conduit-sms", "About")
                 icon.name: "help-about"
                 onTriggered: {
                     if (applicationWindow().pageStack.layers.depth < 2) {
@@ -112,7 +112,7 @@ Kirigami.ApplicationWindow
                 }
             },
             Kirigami.Action {
-                text: i18nd("kdeconnect-sms", "About KDE")
+                text: i18nd("conduit-sms", "About KDE")
                 icon.name: "kde-symbolic"
                 onTriggered: {
                     if (applicationWindow().pageStack.layers.depth < 2) {

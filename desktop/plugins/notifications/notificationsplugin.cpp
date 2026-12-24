@@ -22,7 +22,7 @@
 
 #include <QMimeData>
 
-K_PLUGIN_CLASS_WITH_JSON(NotificationsPlugin, "kdeconnect_notifications.json")
+K_PLUGIN_CLASS_WITH_JSON(NotificationsPlugin, "conduit_notifications.json")
 
 void NotificationsPlugin::connected()
 {
@@ -33,13 +33,13 @@ void NotificationsPlugin::connected()
 void NotificationsPlugin::receivePacket(const NetworkPacket &np)
 {
     if (np.get<bool>(QStringLiteral("request"))) {
-        qCWarning(KDECONNECT_PLUGIN_NOTIFICATIONS) << "Unexpected notification request. Maybe the paired client is very old?";
+        qCWarning(CONDUIT_PLUGIN_NOTIFICATIONS) << "Unexpected notification request. Maybe the paired client is very old?";
     }
 
     if (np.get<bool>(QStringLiteral("isCancel"))) {
         QString id = np.get<QString>(QStringLiteral("id"));
         // cut off kdeconnect-android's prefix if there:
-        if (id.startsWith(QLatin1String("org.kde.kdeconnect_tp::")))
+        if (id.startsWith(QLatin1String("org.kde.conduit_tp::")))
             id = id.mid(id.indexOf(QLatin1String("::")) + 2);
         removeNotification(id);
         return;
@@ -91,7 +91,7 @@ void NotificationsPlugin::addNotification(Notification *noti)
         removeNotification(internalId);
     }
 
-    // qCDebug(KDECONNECT_PLUGIN_NOTIFICATIONS) << "addNotification" << internalId;
+    // qCDebug(CONDUIT_PLUGIN_NOTIFICATIONS) << "addNotification" << internalId;
 
     connect(noti, &Notification::dismissRequested, this, &NotificationsPlugin::dismissRequested);
 
@@ -116,10 +116,10 @@ void NotificationsPlugin::addNotification(Notification *noti)
 
 void NotificationsPlugin::removeNotification(const QString &internalId)
 {
-    // qCDebug(KDECONNECT_PLUGIN_NOTIFICATIONS) << "removeNotification" << internalId;
+    // qCDebug(CONDUIT_PLUGIN_NOTIFICATIONS) << "removeNotification" << internalId;
 
     if (!m_internalIdToPublicId.contains(internalId)) {
-        qCDebug(KDECONNECT_PLUGIN_NOTIFICATIONS) << "Not found noti by internal Id: " << internalId;
+        qCDebug(CONDUIT_PLUGIN_NOTIFICATIONS) << "Not found noti by internal Id: " << internalId;
         return;
     }
 
@@ -127,7 +127,7 @@ void NotificationsPlugin::removeNotification(const QString &internalId)
 
     Notification *noti = m_notifications.take(publicId);
     if (!noti) {
-        qCDebug(KDECONNECT_PLUGIN_NOTIFICATIONS) << "Not found noti by public Id: " << publicId;
+        qCDebug(CONDUIT_PLUGIN_NOTIFICATIONS) << "Not found noti by public Id: " << publicId;
         return;
     }
 

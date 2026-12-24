@@ -16,11 +16,11 @@
 #include <QUrl>
 #include <QVariant>
 
-#include "kdeconnectcore_export.h"
+#include "conduitcore_export.h"
 
 class FileTransferJob;
 
-class KDECONNECTCORE_EXPORT NetworkPacket
+class CONDUITCORE_EXPORT NetworkPacket
 {
     Q_GADGET
     Q_PROPERTY(QString type READ type MEMBER m_type)
@@ -113,7 +113,7 @@ private:
     QVariantMap m_payloadTransferInfo;
 };
 
-KDECONNECTCORE_EXPORT QDebug operator<<(QDebug s, const NetworkPacket &pkg);
+CONDUITCORE_EXPORT QDebug operator<<(QDebug s, const NetworkPacket &pkg);
 Q_DECLARE_METATYPE(NetworkPacket)
 
 #endif // NETWORKPACKET_H

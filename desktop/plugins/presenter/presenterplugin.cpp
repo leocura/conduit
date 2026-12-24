@@ -21,7 +21,7 @@
 #include <core/daemon.h>
 #include <core/device.h>
 
-K_PLUGIN_CLASS_WITH_JSON(PresenterPlugin, "kdeconnect_presenter.json")
+K_PLUGIN_CLASS_WITH_JSON(PresenterPlugin, "conduit_presenter.json")
 
 class PresenterView : public QQuickView
 {
@@ -42,7 +42,7 @@ public:
 
         const auto ourErrors = errors();
         for (const auto &error : ourErrors) {
-            qCWarning(KDECONNECT_PLUGIN_PRESENTER) << "error" << error.description() << error.url() << error.line() << error.column();
+            qCWarning(CONDUIT_PLUGIN_PRESENTER) << "error" << error.description() << error.url() << error.line() << error.column();
         }
     }
 
@@ -56,7 +56,7 @@ private:
 };
 
 PresenterPlugin::PresenterPlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
     , m_view(nullptr)
     , m_timer(new QTimer(this))
 {

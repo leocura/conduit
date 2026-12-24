@@ -1,7 +1,7 @@
-kdeconnect_add_plugin(kdeconnect_runcommand SOURCES runcommandplugin.cpp)
-target_link_libraries(kdeconnect_runcommand
-    kdeconnectcore
+conduit_add_plugin(conduit_runcommand SOURCES runcommandplugin.cpp)
+target_link_libraries(conduit_runcommand
+    conduitcore
     Qt::DBus
     KF6::I18n)
 
-install(FILES "kdeconnect_runcommand_config.qml" DESTINATION ${KDE_INSTALL_DATADIR}/kdeconnect)
+install(FILES "conduit_runcommand_config.qml" DESTINATION ${KDE_INSTALL_DATADIR}/conduit)

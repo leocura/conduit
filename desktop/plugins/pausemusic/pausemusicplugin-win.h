@@ -16,7 +16,7 @@
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Media.Control.h>
 
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 #include <endpointvolume.h>
 #include <mmdeviceapi.h>
@@ -25,7 +25,7 @@ using namespace winrt;
 using namespace Windows::Media::Control;
 using namespace Windows::ApplicationModel;
 
-class PauseMusicPlugin : public KdeConnectPlugin
+class PauseMusicPlugin : public ConduitPlugin
 {
     Q_OBJECT
 

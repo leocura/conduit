@@ -19,10 +19,10 @@
 namespace processes
 {
 const QString dbus_daemon = QStringLiteral("dbus-daemon.exe");
-const QString kdeconnect_daemon = QStringLiteral("conduitd.exe");
-const QString kdeconnect_app = QStringLiteral("conduit-app.exe");
-const QString kdeconnect_handler = QStringLiteral("conduit-handler.exe");
-const QString kdeconnect_sms = QStringLiteral("conduit-sms.exe");
+const QString conduit_daemon = QStringLiteral("conduitd.exe");
+const QString conduit_app = QStringLiteral("conduit-app.exe");
+const QString conduit_handler = QStringLiteral("conduit-handler.exe");
+const QString conduit_sms = QStringLiteral("conduit-sms.exe");
 };
 #endif
 
@@ -44,10 +44,10 @@ public:
 
 private:
 #ifdef Q_OS_WIN
-    QProcess kdeconnectd;
+    QProcess conduitd;
 
     /**
-     * Terminate processes of KDE Connect like kdeconnectd.exe and dbus-daemon.exe
+     * Terminate processes of Conduit like conduitd.exe and dbus-daemon.exe
      *
      * @return True if termination was successful, false otherwise
      */

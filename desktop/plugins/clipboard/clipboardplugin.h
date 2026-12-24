@@ -8,7 +8,7 @@
 
 #include <QClipboard>
 #include <QObject>
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 #include "clipboardlistener.h"
 
@@ -54,7 +54,7 @@
 // File extension when sending clipboard picture
 #define CLIPBOARD_IMAGE_EXTENSION QStringLiteral(".") + QStringLiteral(CLIPBOARD_IMAGE_FORMAT)
 
-class ClipboardPlugin : public KdeConnectPlugin
+class ClipboardPlugin : public ConduitPlugin
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.clipboard")

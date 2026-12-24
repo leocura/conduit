@@ -17,7 +17,7 @@ CommandsModel::CommandsModel(QObject *parent)
     : QAbstractListModel(parent)
     , m_config()
 {
-    m_config.setPluginName(QStringLiteral("kdeconnect_runcommand"));
+    m_config.setPluginName(QStringLiteral("conduit_runcommand"));
     connect(this, &QAbstractItemModel::rowsInserted, this, &CommandsModel::rowsChanged);
     connect(this, &QAbstractItemModel::rowsRemoved, this, &CommandsModel::rowsChanged);
 }

@@ -8,9 +8,9 @@
 
 #include <QObject>
 
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
-class ScreensaverInhibitPlugin : public KdeConnectPlugin
+class ScreensaverInhibitPlugin : public ConduitPlugin
 {
     Q_OBJECT
 

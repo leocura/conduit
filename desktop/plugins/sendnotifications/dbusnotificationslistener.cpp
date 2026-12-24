@@ -17,8 +17,8 @@
 #include <kicontheme.h>
 
 #include "plugin_sendnotifications_debug.h"
-#include <core/kdeconnectplugin.h>
-#include <core/kdeconnectpluginconfig.h>
+#include <core/conduitplugin.h>
+#include <core/conduitpluginconfig.h>
 
 namespace
 {
@@ -149,7 +149,7 @@ QVariant nextVariant(DBusMessageIter *iter)
         }
     }
 
-    qCWarning(KDECONNECT_PLUGIN_SENDNOTIFICATIONS) << "Unimplemented conversation of type" << QChar(type) << type;
+    qCWarning(CONDUIT_PLUGIN_SENDNOTIFICATIONS) << "Unimplemented conversation of type" << QChar(type) << type;
 
     return QVariant();
 }
@@ -178,7 +178,7 @@ void DBusNotificationsListenerThread::run()
     DBusError err = DBUS_ERROR_INIT;
     m_connection = dbus_bus_get_private(DBUS_BUS_SESSION, &err);
     if (dbus_error_is_set(&err)) {
-        qCWarning(KDECONNECT_PLUGIN_SENDNOTIFICATIONS) << "D-Bus connection failed" << err.message;
+        qCWarning(CONDUIT_PLUGIN_SENDNOTIFICATIONS) << "D-Bus connection failed" << err.message;
         dbus_error_free(&err);
         return;
     }
@@ -194,7 +194,7 @@ void DBusNotificationsListenerThread::run()
                                   "member='Notify'");
 
     if (!error.isEmpty()) {
-        qCWarning(KDECONNECT_PLUGIN_SENDNOTIFICATIONS).noquote() << "Failed to become a DBus monitor."
+        qCWarning(CONDUIT_PLUGIN_SENDNOTIFICATIONS).noquote() << "Failed to become a DBus monitor."
                                                                  << "No notifications will be sent. Error:" << error;
     }
 
@@ -221,7 +221,7 @@ void DBusNotificationsListenerThread::handleNotifyCall(DBusMessage *message)
     dbus_message_iter_init(message, &iter);
 
     if (!dbus_message_has_signature(message, NOTIFY_SIGNATURE)) {
-        qCWarning(KDECONNECT_PLUGIN_SENDNOTIFICATIONS).nospace()
+        qCWarning(CONDUIT_PLUGIN_SENDNOTIFICATIONS).nospace()
             << "Call to Notify has wrong signature. Expected " << NOTIFY_SIGNATURE << ", got " << dbus_message_get_signature(message);
         return;
     }
@@ -247,7 +247,7 @@ void DBusNotificationsListenerThread::handleNotifyCall(DBusMessage *message)
     Q_EMIT notificationReceived(notification);
 }
 
-DBusNotificationsListener::DBusNotificationsListener(KdeConnectPlugin *aPlugin)
+DBusNotificationsListener::DBusNotificationsListener(ConduitPlugin *aPlugin)
     : NotificationsListener(aPlugin)
     , m_thread(new DBusNotificationsListenerThread)
 {
@@ -263,7 +263,7 @@ DBusNotificationsListener::~DBusNotificationsListener()
 
 void DBusNotificationsListener::onNotify(const NotificationManager::Notification &notification)
 {
-    qCDebug(KDECONNECT_PLUGIN_SENDNOTIFICATIONS) << "Got notification from " << notification.applicationName() << " with id " << notification.id();
+    qCDebug(CONDUIT_PLUGIN_SENDNOTIFICATIONS) << "Got notification from " << notification.applicationName() << " with id " << notification.id();
 
     // Drop notifications that the notifications plugin created from a remote device, to avoid echoing them back
     if (notification.hints().contains(QStringLiteral("x-kdeconnect-source-device"))) {
@@ -307,7 +307,7 @@ void DBusNotificationsListener::onNotify(const NotificationManager::Notification
         return;
     }
 
-    qCDebug(KDECONNECT_PLUGIN_SENDNOTIFICATIONS) << "Sending notification from" << notification.applicationName() << " with id " << notification.id()
+    qCDebug(CONDUIT_PLUGIN_SENDNOTIFICATIONS) << "Sending notification from" << notification.applicationName() << " with id " << notification.id()
                                                  << " summary: " << notification.summary() << " body: " << notification.body();
 
     static unsigned id = 0;

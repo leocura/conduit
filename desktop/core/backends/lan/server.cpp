@@ -6,7 +6,7 @@
 
 #include "server.h"
 
-#include "kdeconnectconfig.h"
+#include "conduitconfig.h"
 #include "lanlinkprovider.h"
 
 #include <QSslError>

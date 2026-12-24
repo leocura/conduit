@@ -30,7 +30,7 @@
 #include <dbushelper.h>
 
 #include "dbusinterfaces/dbushelpers.h"
-#include "kdeconnect-version.h"
+#include "conduit-version.h"
 #include "models/devicesmodel.h"
 #include "models/devicespluginfilterproxymodel.h"
 #include "ui_dialog.h"
@@ -48,17 +48,17 @@ enum class HandlerMode {
 int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
-    app.setWindowIcon(QIcon::fromTheme(QStringLiteral("kdeconnect")));
-    const QString description = i18n("KDE Connect URL handler");
+    app.setWindowIcon(QIcon::fromTheme(QStringLiteral("conduit")));
+    const QString description = i18n("Conduit URL handler");
     KAboutData aboutData(QStringLiteral("kdeconnect.handler"),
                          description,
-                         QStringLiteral(KDECONNECT_VERSION_STRING),
+                         QStringLiteral(CONDUIT_VERSION_STRING),
                          description,
                          KAboutLicense::GPL,
-                         i18n("© 2015–2025 KDE Connect Team"));
+                         i18n("© 2015–2025 Conduit Team"));
     aboutData.addAuthor(i18n("Aleix Pol Gonzalez"), {}, QStringLiteral("aleixpol@kde.org"));
     aboutData.addAuthor(i18n("Albert Vaca Cintora"), {}, QStringLiteral("albertvaka@gmail.org"));
-    aboutData.setProgramLogo(QIcon::fromTheme(QStringLiteral("kdeconnect")));
+    aboutData.setProgramLogo(QIcon::fromTheme(QStringLiteral("conduit")));
     KAboutData::setApplicationData(aboutData);
 
 #if defined(Q_OS_WIN) || defined(Q_OS_MAC)
@@ -113,7 +113,7 @@ int main(int argc, char **argv)
     DevicesModel model;
     model.setDisplayFilter(DevicesModel::Paired | DevicesModel::Reachable);
     DevicesPluginFilterProxyModel proxyModel;
-    proxyModel.setPluginFilter(QStringLiteral("kdeconnect_share"));
+    proxyModel.setPluginFilter(QStringLiteral("conduit_share"));
     proxyModel.setSourceModel(&model);
 
     QDialog dialog;

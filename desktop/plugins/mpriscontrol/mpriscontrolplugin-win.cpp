@@ -18,7 +18,7 @@
 #include <ppltasks.h>
 #include <windows.h>
 
-K_PLUGIN_CLASS_WITH_JSON(MprisControlPlugin, "kdeconnect_mpriscontrol.json")
+K_PLUGIN_CLASS_WITH_JSON(MprisControlPlugin, "conduit_mpriscontrol.json")
 
 namespace
 {
@@ -27,7 +27,7 @@ const QString DEFAULT_PLAYER =
 }
 
 MprisControlPlugin::MprisControlPlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
     , sessionManager(NULL)
 {
     try {
@@ -37,10 +37,10 @@ MprisControlPlugin::MprisControlPlugin(QObject *parent, const QVariantList &args
                 this->updatePlayerList();
             });
         } else {
-            qCWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "Failed to obtain Session Manager.";
+            qCWarning(CONDUIT_PLUGIN_MPRISCONTROL) << "Failed to obtain Session Manager.";
         }
     } catch (winrt::hresult_error e) {
-        qCWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "Failed to register mediaSessionsChanged listener";
+        qCWarning(CONDUIT_PLUGIN_MPRISCONTROL) << "Failed to register mediaSessionsChanged listener";
     }
     this->updatePlayerList();
 }
@@ -50,7 +50,7 @@ std::optional<QString> MprisControlPlugin::getPlayerName(const GlobalSystemMedia
     auto entry = std::find(this->playerList.constBegin(), this->playerList.constEnd(), player);
 
     if (entry == this->playerList.constEnd()) {
-        qCWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "PlaybackInfoChanged received for no longer tracked session" << player.SourceAppUserModelId().c_str();
+        qCWarning(CONDUIT_PLUGIN_MPRISCONTROL) << "PlaybackInfoChanged received for no longer tracked session" << player.SourceAppUserModelId().c_str();
         return std::nullopt;
     }
 
@@ -102,7 +102,7 @@ void MprisControlPlugin::sendMediaProperties(const std::variant<NetworkPacket, Q
         artist = QString::fromWCharArray(mediaProperties.Artist().c_str());
         album = QString::fromWCharArray(mediaProperties.AlbumTitle().c_str());
     } catch (winrt::hresult_error e) {
-        qCDebug(KDECONNECT_PLUGIN_MPRISCONTROL) << "Failed to get media properties";
+        qCDebug(CONDUIT_PLUGIN_MPRISCONTROL) << "Failed to get media properties";
     }
 
     np.set(QStringLiteral("title"), title);
@@ -211,7 +211,7 @@ void MprisControlPlugin::updatePlayerList()
             try {
                 playerName = AppInfo::GetFromAppUserModelId(playerName).DisplayInfo().DisplayName();
             } catch (winrt::hresult_error e) {
-                qCDebug(KDECONNECT_PLUGIN_MPRISCONTROL)
+                qCDebug(CONDUIT_PLUGIN_MPRISCONTROL)
                     << QString::fromWCharArray(playerName.c_str()) << "doesn\'t have a valid AppUserModelID! Sending as-is..";
             }
 #endif
@@ -271,7 +271,7 @@ void MprisControlPlugin::updatePlayerList()
             });
         }
     } catch (winrt::hresult_error e) {
-        qCDebug(KDECONNECT_PLUGIN_MPRISCONTROL) << "Failed to update player list";
+        qCDebug(CONDUIT_PLUGIN_MPRISCONTROL) << "Failed to update player list";
     }
 
     sendPlayerList();
@@ -305,7 +305,7 @@ void MprisControlPlugin::getThumbnail(const std::variant<NetworkPacket, QString>
             }
         }
     } catch (const winrt::hresult_error &ex) {
-        qWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "Unable to get thumbnails: " << QString::fromWCharArray(ex.message().c_str());
+        qWarning(CONDUIT_PLUGIN_MPRISCONTROL) << "Unable to get thumbnails: " << QString::fromWCharArray(ex.message().c_str());
         return;
     }
 
@@ -323,7 +323,7 @@ void MprisControlPlugin::getThumbnail(const std::variant<NetworkPacket, QString>
 
 bool MprisControlPlugin::sendAlbumArt(const std::variant<NetworkPacket, QString> &packetOrName, const QSharedPointer<QBuffer> qdata, const QString artUrl)
 {
-    qWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "Sending Album Art";
+    qWarning(CONDUIT_PLUGIN_MPRISCONTROL) << "Sending Album Art";
     NetworkPacket np = packetOrName.index() == 0 ? std::get<0>(packetOrName) : NetworkPacket(PACKET_TYPE_MPRIS);
     if (packetOrName.index() == 1)
         np.set(QStringLiteral("player"), std::get<1>(packetOrName));
@@ -447,11 +447,11 @@ void MprisControlPlugin::receivePacket(const NetworkPacket &np)
         }
     }
     if (np.has(QStringLiteral("setVolume"))) {
-        qWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "Setting volume is not supported";
+        qWarning(CONDUIT_PLUGIN_MPRISCONTROL) << "Setting volume is not supported";
     }
     if (np.has(QStringLiteral("Seek"))) {
         TimeSpan offset = std::chrono::microseconds(np.get<int>(QStringLiteral("Seek")));
-        qWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "Seeking" << offset.count() << "ns to" << name;
+        qWarning(CONDUIT_PLUGIN_MPRISCONTROL) << "Seeking" << offset.count() << "ns to" << name;
         player.TryChangePlaybackPositionAsync((getPlayerPosition(player) + offset).count()).get();
     }
 

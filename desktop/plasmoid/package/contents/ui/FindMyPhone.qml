@@ -9,22 +9,22 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-import io.github.leocura.conduit as KDEConnect
+import io.github.leocura.conduit as Conduit
 
 QtObject {
     id: root
 
-    required property KDEConnect.DeviceDbusInterface device
+    required property Conduit.DeviceDbusInterface device
 
     readonly property alias available: checker.available
 
-    readonly property KDEConnect.PluginChecker pluginChecker: KDEConnect.PluginChecker {
+    readonly property Conduit.PluginChecker pluginChecker: Conduit.PluginChecker {
         id: checker
         pluginName: "findmyphone"
         device: root.device
     }
 
-    property KDEConnect.FindMyPhoneDbusInterface findMyPhone
+    property Conduit.FindMyPhoneDbusInterface findMyPhone
 
     function ring(): void {
         if (findMyPhone) {
@@ -34,7 +34,7 @@ QtObject {
 
     onAvailableChanged: {
         if (available) {
-            findMyPhone = KDEConnect.FindMyPhoneDbusInterfaceFactory.create(device.id());
+            findMyPhone = Conduit.FindMyPhoneDbusInterfaceFactory.create(device.id());
         } else {
             findMyPhone = null;
         }

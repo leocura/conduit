@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
-    <share-target android:targetClass="org.kde.kdeconnect.plugins.share.ShareActivity">
+    <share-target android:targetClass="io.github.leocura.conduit.plugins.share.ShareActivity">
         <data android:mimeType="*/*" />
-        <category android:name="org.kde.kdeconnect.category.SHARE_TARGET" />
+        <category android:name="io.github.leocura.conduit.category.SHARE_TARGET" />
     </share-target>
     <shortcut
         android:shortcutId="quit"
@@ -12,6 +12,6 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="io.github.leocura.conduit.debug"
-            android:targetClass="org.kde.kdeconnect.QuitActivity" />
+            android:targetClass="io.github.leocura.conduit.QuitActivity" />
     </shortcut>
 </shortcuts>

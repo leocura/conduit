@@ -17,10 +17,10 @@
 #endif
 #include <KPluginFactory>
 
-K_PLUGIN_CLASS_WITH_JSON(SendNotificationsPlugin, "kdeconnect_sendnotifications.json")
+K_PLUGIN_CLASS_WITH_JSON(SendNotificationsPlugin, "conduit_sendnotifications.json")
 
 SendNotificationsPlugin::SendNotificationsPlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
 {
     qRegisterMetaType<NotifyingApplication>("NotifyingApplication");
 #if defined(Q_OS_UNIX) && !defined(Q_OS_DARWIN)

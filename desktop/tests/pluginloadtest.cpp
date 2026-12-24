@@ -13,8 +13,8 @@
 
 #include "core/daemon.h"
 #include "core/device.h"
-#include "core/kdeconnectplugin.h"
-#include "kdeconnect-version.h"
+#include "core/conduitplugin.h"
+#include "conduit-version.h"
 #include "testdaemon.h"
 #include <backends/pairinghandler.h>
 
@@ -49,21 +49,21 @@ private Q_SLOTS:
             QFAIL("Unable to determine device");
         }
 
-        if (!device->loadedPlugins().contains(QStringLiteral("kdeconnect_remotecontrol"))) {
-            QSKIP("kdeconnect_remotecontrol is required for this test");
+        if (!device->loadedPlugins().contains(QStringLiteral("conduit_remotecontrol"))) {
+            QSKIP("conduit_remotecontrol is required for this test");
         }
 
         QVERIFY(device);
         QVERIFY(device->isPaired());
         QVERIFY(device->isReachable());
 
-        device->setPluginEnabled(QStringLiteral("kdeconnect_mousepad"), false);
-        QCOMPARE(device->isPluginEnabled(QStringLiteral("kdeconnect_mousepad")), false);
-        QVERIFY(device->supportedPlugins().contains(QStringLiteral("kdeconnect_remotecontrol")));
+        device->setPluginEnabled(QStringLiteral("conduit_mousepad"), false);
+        QCOMPARE(device->isPluginEnabled(QStringLiteral("conduit_mousepad")), false);
+        QVERIFY(device->supportedPlugins().contains(QStringLiteral("conduit_remotecontrol")));
 
-        device->setPluginEnabled(QStringLiteral("kdeconnect_mousepad"), true);
-        QCOMPARE(device->isPluginEnabled(QStringLiteral("kdeconnect_mousepad")), true);
-        QVERIFY(device->supportedPlugins().contains(QStringLiteral("kdeconnect_remotecontrol")));
+        device->setPluginEnabled(QStringLiteral("conduit_mousepad"), true);
+        QCOMPARE(device->isPluginEnabled(QStringLiteral("conduit_mousepad")), true);
+        QVERIFY(device->supportedPlugins().contains(QStringLiteral("conduit_remotecontrol")));
     }
 
 private:

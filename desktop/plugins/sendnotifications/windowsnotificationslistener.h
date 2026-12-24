@@ -17,7 +17,7 @@ class WindowsNotificationsListener : public NotificationsListener
     Q_OBJECT
 
 public:
-    explicit WindowsNotificationsListener(KdeConnectPlugin *aPlugin);
+    explicit WindowsNotificationsListener(ConduitPlugin *aPlugin);
     ~WindowsNotificationsListener() override;
 
 private:

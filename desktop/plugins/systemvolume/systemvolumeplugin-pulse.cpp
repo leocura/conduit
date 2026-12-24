@@ -20,10 +20,10 @@
 #include <PulseAudioQt/Context>
 #include <PulseAudioQt/Sink>
 
-K_PLUGIN_CLASS_WITH_JSON(SystemvolumePlugin, "kdeconnect_systemvolume.json")
+K_PLUGIN_CLASS_WITH_JSON(SystemvolumePlugin, "conduit_systemvolume.json")
 
 SystemvolumePlugin::SystemvolumePlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
     , sinksMap()
 {
 }

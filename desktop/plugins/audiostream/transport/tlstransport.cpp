@@ -13,7 +13,7 @@
 #include <QSslConfiguration>
 #include <QSslServer>
 
-#include <core/kdeconnectconfig.h>
+#include <core/conduitconfig.h>
 
 #include "codec/rtp.h"
 #include "plugin_audiostream_debug.h"
@@ -35,8 +35,8 @@ TlsTransport::~TlsTransport() = default;
 QSslConfiguration TlsTransport::configuration() const
 {
     QSslConfiguration configuration = QSslConfiguration::defaultConfiguration();
-    configuration.setLocalCertificate(KdeConnectConfig::instance().certificate());
-    configuration.setPrivateKey(KdeConnectConfig::instance().privateKey());
+    configuration.setLocalCertificate(ConduitConfig::instance().certificate());
+    configuration.setPrivateKey(ConduitConfig::instance().privateKey());
     configuration.setCaCertificates({m_peerCertificate});
     configuration.setPeerVerifyMode(QSslSocket::VerifyPeer);
     return configuration;
@@ -57,7 +57,7 @@ bool TlsTransport::listen(const QHostAddress &local, const QHostAddress &peer)
         bound = m_server->listen(local, port);
     }
     if (!bound) {
-        qCWarning(KDECONNECT_PLUGIN_AUDIOSTREAM) << "no free media port in" << firstPort << "-" << lastPort;
+        qCWarning(CONDUIT_PLUGIN_AUDIOSTREAM) << "no free media port in" << firstPort << "-" << lastPort;
         delete m_server;
         m_server = nullptr;
         return false;
@@ -134,7 +134,7 @@ void TlsTransport::encrypted()
 #endif
 
     m_ready = true;
-    qCDebug(KDECONNECT_PLUGIN_AUDIOSTREAM) << "tls media connection established with" << m_socket->peerAddress() << m_socket->peerPort();
+    qCDebug(CONDUIT_PLUGIN_AUDIOSTREAM) << "tls media connection established with" << m_socket->peerAddress() << m_socket->peerPort();
     Q_EMIT ready();
 }
 
@@ -185,7 +185,7 @@ void TlsTransport::fail(const QString &reason)
     }
     m_failed = true;
     m_ready = false;
-    qCWarning(KDECONNECT_PLUGIN_AUDIOSTREAM) << "tls media transport failed:" << reason;
+    qCWarning(CONDUIT_PLUGIN_AUDIOSTREAM) << "tls media transport failed:" << reason;
     Q_EMIT failed(reason);
 }
 

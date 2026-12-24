@@ -10,7 +10,7 @@
 #include <QSslCipher>
 #include <QSslConfiguration>
 
-#include <core/kdeconnectconfig.h>
+#include <core/conduitconfig.h>
 
 #include "plugin_audiostream_debug.h"
 
@@ -49,7 +49,7 @@ bool DtlsTransport::bindLocal(const QHostAddress &local)
         }
     }
 
-    qCWarning(KDECONNECT_PLUGIN_AUDIOSTREAM) << "no free media port in" << firstPort << "-" << lastPort;
+    qCWarning(CONDUIT_PLUGIN_AUDIOSTREAM) << "no free media port in" << firstPort << "-" << lastPort;
     delete m_socket;
     m_socket = nullptr;
     return false;
@@ -58,8 +58,8 @@ bool DtlsTransport::bindLocal(const QHostAddress &local)
 bool DtlsTransport::startDtls(QSslSocket::SslMode mode)
 {
     QSslConfiguration configuration = QSslConfiguration::defaultDtlsConfiguration();
-    configuration.setLocalCertificate(KdeConnectConfig::instance().certificate());
-    configuration.setPrivateKey(KdeConnectConfig::instance().privateKey());
+    configuration.setLocalCertificate(ConduitConfig::instance().certificate());
+    configuration.setPrivateKey(ConduitConfig::instance().privateKey());
     configuration.setCaCertificates({m_peerCertificate});
     configuration.setPeerVerifyMode(QSslSocket::VerifyPeer);
     // We filter datagrams by source address instead, and a cookie exchange would only add a round
@@ -108,7 +108,7 @@ bool DtlsTransport::connectToPeer(const QHostAddress &local, const QHostAddress 
 
     m_dtls->setPeer(peer, peerPort, m_peerId);
     if (!m_dtls->doHandshake(m_socket)) {
-        qCWarning(KDECONNECT_PLUGIN_AUDIOSTREAM) << "could not start the dtls handshake:" << m_dtls->dtlsErrorString();
+        qCWarning(CONDUIT_PLUGIN_AUDIOSTREAM) << "could not start the dtls handshake:" << m_dtls->dtlsErrorString();
         return false;
     }
     return true;
@@ -184,7 +184,7 @@ void DtlsTransport::continueHandshake(const QByteArray &datagram)
 
         m_deadline.stop();
         m_ready = true;
-        qCDebug(KDECONNECT_PLUGIN_AUDIOSTREAM) << "dtls established with" << m_peerAddress << m_peerPort << m_dtls->sessionCipher().name();
+        qCDebug(CONDUIT_PLUGIN_AUDIOSTREAM) << "dtls established with" << m_peerAddress << m_peerPort << m_dtls->sessionCipher().name();
         Q_EMIT ready();
         return;
     }
@@ -202,7 +202,7 @@ void DtlsTransport::fail(const QString &reason)
     m_failed = true;
     m_deadline.stop();
     m_ready = false;
-    qCWarning(KDECONNECT_PLUGIN_AUDIOSTREAM) << "dtls transport failed:" << reason;
+    qCWarning(CONDUIT_PLUGIN_AUDIOSTREAM) << "dtls transport failed:" << reason;
     Q_EMIT failed(reason);
 }
 

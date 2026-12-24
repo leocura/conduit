@@ -8,14 +8,14 @@
 
 #pragma once
 
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 #include "abstractremoteinput.h"
 #include "config-X11.h"
 
 #define PACKET_TYPE_MOUSEPAD_KEYBOARDSTATE QLatin1String("kdeconnect.mousepad.keyboardstate")
 
-class MousepadPlugin : public KdeConnectPlugin
+class MousepadPlugin : public ConduitPlugin
 {
     Q_OBJECT
 

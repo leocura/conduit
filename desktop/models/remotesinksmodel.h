@@ -11,7 +11,7 @@
 
 #include "dbusinterfaces.h"
 
-#include "kdeconnectmodels_export.h"
+#include "conduitmodels_export.h"
 
 struct Sink {
     QString name;
@@ -21,7 +21,7 @@ struct Sink {
     bool muted;
 };
 
-class KDECONNECTMODELS_EXPORT RemoteSinksModel : public QAbstractListModel
+class CONDUITMODELS_EXPORT RemoteSinksModel : public QAbstractListModel
 {
     Q_OBJECT
     Q_PROPERTY(QString deviceId READ deviceId WRITE setDeviceId NOTIFY deviceIdChanged)

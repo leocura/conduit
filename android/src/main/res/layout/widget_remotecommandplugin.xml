@@ -9,7 +9,7 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:orientation="vertical"
-    android:theme="@style/KdeConnectTheme"
+    android:theme="@style/ConduitTheme"
     android:layout_height="match_parent"
     android:layout_width="match_parent"
     android:background="?colorSurface"

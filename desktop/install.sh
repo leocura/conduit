@@ -134,7 +134,9 @@ do_install() {
         -DCMAKE_BUILD_TYPE="${CONDUIT_BUILD_TYPE:-Release}" \
         -DBUILD_TESTING="${CONDUIT_BUILD_TESTING:-OFF}" \
         -DCMAKE_INSTALL_PREFIX="$PREFIX" \
+        -DCMAKE_INSTALL_RPATH="$PREFIX/lib" \
         -DKDE_INSTALL_USE_QT_SYS_PATHS=OFF \
+        -DKDE_INSTALL_LIBDIR=lib \
         -DKDE_INSTALL_AUTOSTARTDIR="$AUTOSTART" >/dev/null
 
     say "building with -j$JOBS"

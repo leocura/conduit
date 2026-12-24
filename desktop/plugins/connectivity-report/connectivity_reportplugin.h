@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 /**
  * Packet used to report the current connectivity state
@@ -31,7 +31,7 @@
  */
 #define PACKET_TYPE_CONNECTIVITY_REPORT QStringLiteral("kdeconnect.connectivity_report")
 
-class ConnectivityReportPlugin : public KdeConnectPlugin
+class ConnectivityReportPlugin : public ConduitPlugin
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.connectivity_report")
@@ -40,7 +40,7 @@ class ConnectivityReportPlugin : public KdeConnectPlugin
     Q_PROPERTY(QString iconName READ iconName NOTIFY refreshed)
 
 public:
-    using KdeConnectPlugin::KdeConnectPlugin;
+    using ConduitPlugin::ConduitPlugin;
 
     void receivePacket(const NetworkPacket &np) override;
     QString dbusPath() const override;

@@ -6,11 +6,11 @@
 
 #pragma once
 
-#include "kdeconnectcore_export.h"
+#include "conduitcore_export.h"
 
 class LanLinkProvider;
 
-class KDECONNECTCORE_EXPORT MdnsDiscovery
+class CONDUITCORE_EXPORT MdnsDiscovery
 {
 public:
     virtual ~MdnsDiscovery() = default;

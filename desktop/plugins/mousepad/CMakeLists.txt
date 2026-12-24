@@ -1,12 +1,12 @@
-kdeconnect_add_plugin(kdeconnect_mousepad SOURCES mousepadplugin.cpp abstractremoteinput.cpp)
+conduit_add_plugin(conduit_mousepad SOURCES mousepadplugin.cpp abstractremoteinput.cpp)
 
-target_include_directories(kdeconnect_mousepad PRIVATE ${CMAKE_BINARY_DIR})
+target_include_directories(conduit_mousepad PRIVATE ${CMAKE_BINARY_DIR})
 
 if(UNIX AND NOT APPLE)
     pkg_check_modules(PKG_libei REQUIRED IMPORTED_TARGET libei-1.0)
-    target_sources(kdeconnect_mousepad PUBLIC waylandremoteinput.cpp ${SRCS})
-    target_sources(kdeconnect_mousepad PRIVATE ${wayland_SRCS})
-    target_link_libraries(kdeconnect_mousepad Wayland::Client Qt::WaylandClient PkgConfig::XkbCommon PkgConfig::PKG_libei)
+    target_sources(conduit_mousepad PUBLIC waylandremoteinput.cpp ${SRCS})
+    target_sources(conduit_mousepad PRIVATE ${wayland_SRCS})
+    target_link_libraries(conduit_mousepad Wayland::Client Qt::WaylandClient PkgConfig::XkbCommon PkgConfig::PKG_libei)
 
 
     if (WITH_X11)
@@ -19,22 +19,22 @@ if(UNIX AND NOT APPLE)
 
         find_package(XTest REQUIRED)
         find_package(X11 REQUIRED)
-        target_include_directories(kdeconnect_mousepad PRIVATE ${XTEST_INCLUDE_DIRS} ${X11_INCLUDE_DIR} ${LibFakeKey_INCLUDE_DIRS})
+        target_include_directories(conduit_mousepad PRIVATE ${XTEST_INCLUDE_DIRS} ${X11_INCLUDE_DIR} ${LibFakeKey_INCLUDE_DIRS})
     endif()
 endif()
 
-target_link_libraries(kdeconnect_mousepad kdeconnectcore kdeconnectdbusinterfaces Qt::Gui KF6::I18n)
+target_link_libraries(conduit_mousepad conduitcore conduitdbusinterfaces Qt::Gui KF6::I18n)
 
 if (WIN32)
-    target_sources(kdeconnect_mousepad PUBLIC windowsremoteinput.cpp)
+    target_sources(conduit_mousepad PUBLIC windowsremoteinput.cpp)
 endif()
 
 if(WITH_X11)
-    target_sources(kdeconnect_mousepad PUBLIC x11remoteinput.cpp)
-    target_link_libraries(kdeconnect_mousepad Qt6::GuiPrivate ${X11_LIBRARIES} ${XTEST_LIBRARIES} ${LibFakeKey_LIBRARIES})
+    target_sources(conduit_mousepad PUBLIC x11remoteinput.cpp)
+    target_link_libraries(conduit_mousepad Qt6::GuiPrivate ${X11_LIBRARIES} ${XTEST_LIBRARIES} ${LibFakeKey_LIBRARIES})
 endif()
 
 if (APPLE)
-    target_sources(kdeconnect_mousepad PUBLIC macosremoteinput.mm)
-    target_link_libraries(kdeconnect_mousepad "-framework CoreGraphics" "-framework ApplicationServices" "-framework Cocoa")
+    target_sources(conduit_mousepad PUBLIC macosremoteinput.mm)
+    target_link_libraries(conduit_mousepad "-framework CoreGraphics" "-framework ApplicationServices" "-framework Cocoa")
 endif()

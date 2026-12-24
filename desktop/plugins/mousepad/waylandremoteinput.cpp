@@ -82,7 +82,7 @@ public:
         }
         close(keymapFd);
         if (!m_xkbkeymap) {
-            qCWarning(KDECONNECT_PLUGIN_MOUSEPAD) << "Failed to create keymap";
+            qCWarning(CONDUIT_PLUGIN_MOUSEPAD) << "Failed to create keymap";
             m_xkbkeymap.reset(xkb_keymap_new_from_names(m_xkbcontext.get(), nullptr, XKB_KEYMAP_COMPILE_NO_FLAGS));
         }
         m_xkbstate.reset(xkb_state_new(m_xkbkeymap.get()));
@@ -129,7 +129,7 @@ RemoteDesktopSession::RemoteDesktopSession()
 void RemoteDesktopSession::createSession()
 {
     if (isValid()) {
-        qCDebug(KDECONNECT_PLUGIN_MOUSEPAD) << "pass, already created";
+        qCDebug(CONDUIT_PLUGIN_MOUSEPAD) << "pass, already created";
         return;
     }
 
@@ -143,7 +143,7 @@ void RemoteDesktopSession::createSession()
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, sessionReply](QDBusPendingCallWatcher *self) {
         self->deleteLater();
         if (sessionReply.isError()) {
-            qCWarning(KDECONNECT_PLUGIN_MOUSEPAD) << "Could not create the remote control session" << sessionReply.error();
+            qCWarning(CONDUIT_PLUGIN_MOUSEPAD) << "Could not create the remote control session" << sessionReply.error();
             m_connecting = false;
             return;
         }
@@ -156,14 +156,14 @@ void RemoteDesktopSession::createSession()
                                                        SLOT(handleXdpSessionCreated(uint, QVariantMap)));
         Q_ASSERT(b);
 
-        qCDebug(KDECONNECT_PLUGIN_MOUSEPAD) << "authenticating" << sessionReply.value().path();
+        qCDebug(CONDUIT_PLUGIN_MOUSEPAD) << "authenticating" << sessionReply.value().path();
     });
 }
 
 void RemoteDesktopSession::handleXdpSessionCreated(uint code, const QVariantMap &results)
 {
     if (code != 0) {
-        qCWarning(KDECONNECT_PLUGIN_MOUSEPAD) << "Failed to create session with code" << code << results;
+        qCWarning(CONDUIT_PLUGIN_MOUSEPAD) << "Failed to create session with code" << code << results;
         return;
     }
 
@@ -193,7 +193,7 @@ void RemoteDesktopSession::handleXdpSessionCreated(uint code, const QVariantMap 
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, reply](QDBusPendingCallWatcher *self) {
         self->deleteLater();
         if (reply.isError()) {
-            qCWarning(KDECONNECT_PLUGIN_MOUSEPAD) << "Could not start the remote control session" << reply.error();
+            qCWarning(CONDUIT_PLUGIN_MOUSEPAD) << "Could not start the remote control session" << reply.error();
             m_connecting = false;
             return;
         }
@@ -205,14 +205,14 @@ void RemoteDesktopSession::handleXdpSessionCreated(uint code, const QVariantMap 
                                                        this,
                                                        SLOT(handleXdpSessionConfigured(uint, QVariantMap)));
         Q_ASSERT(b);
-        qCDebug(KDECONNECT_PLUGIN_MOUSEPAD) << "configuring" << reply.value().path();
+        qCDebug(CONDUIT_PLUGIN_MOUSEPAD) << "configuring" << reply.value().path();
     });
 }
 
 void RemoteDesktopSession::handleXdpSessionConfigured(uint code, const QVariantMap &results)
 {
     if (code != 0) {
-        qCWarning(KDECONNECT_PLUGIN_MOUSEPAD) << "Failed to configure session with code" << code << results;
+        qCWarning(CONDUIT_PLUGIN_MOUSEPAD) << "Failed to configure session with code" << code << results;
         m_connecting = false;
         return;
     }
@@ -224,7 +224,7 @@ void RemoteDesktopSession::handleXdpSessionConfigured(uint code, const QVariantM
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, reply](QDBusPendingCallWatcher *self) {
         self->deleteLater();
         if (reply.isError()) {
-            qCWarning(KDECONNECT_PLUGIN_MOUSEPAD) << "Could not start the remote control session" << reply.error();
+            qCWarning(CONDUIT_PLUGIN_MOUSEPAD) << "Could not start the remote control session" << reply.error();
             m_connecting = false;
             return;
         }
@@ -236,7 +236,7 @@ void RemoteDesktopSession::handleXdpSessionConfigured(uint code, const QVariantM
                                                        this,
                                                        SLOT(handleXdpSessionStarted(uint, QVariantMap)));
         Q_ASSERT(b);
-        qCDebug(KDECONNECT_PLUGIN_MOUSEPAD) << "starting" << reply.value().path();
+        qCDebug(CONDUIT_PLUGIN_MOUSEPAD) << "starting" << reply.value().path();
     });
 }
 
@@ -251,7 +251,7 @@ void RemoteDesktopSession::handleXdpSessionStarted(uint code, const QVariantMap 
         watcher->deleteLater();
         QDBusReply<QDBusUnixFileDescriptor> reply = *watcher;
         if (!reply.isValid()) {
-            qCWarning(KDECONNECT_PLUGIN_MOUSEPAD) << "Error connecting to eis" << reply.error();
+            qCWarning(CONDUIT_PLUGIN_MOUSEPAD) << "Error connecting to eis" << reply.error();
             return;
         }
         connectToEi(reply.value().takeFileDescriptor());
@@ -274,10 +274,10 @@ void RemoteDesktopSession::handleEiEvents()
         const auto type = ei_event_get_type(event);
         switch (type) {
         case EI_EVENT_CONNECT:
-            qCDebug(KDECONNECT_PLUGIN_MOUSEPAD) << "Connected to ei";
+            qCDebug(CONDUIT_PLUGIN_MOUSEPAD) << "Connected to ei";
             break;
         case EI_EVENT_DISCONNECT:
-            qCWarning(KDECONNECT_PLUGIN_MOUSEPAD) << "Disconnected from ei";
+            qCWarning(CONDUIT_PLUGIN_MOUSEPAD) << "Disconnected from ei";
             break;
         case EI_EVENT_SEAT_ADDED: {
             auto seat = ei_event_get_seat(event);
@@ -343,7 +343,7 @@ void RemoteDesktopSession::handleEiEvents()
         case EI_EVENT_TOUCH_DOWN:
         case EI_EVENT_TOUCH_MOTION:
         case EI_EVENT_TOUCH_UP:
-            qCDebug(KDECONNECT_PLUGIN_MOUSEPAD) << "Unexpected event of type" << ei_event_get_type(event);
+            qCDebug(CONDUIT_PLUGIN_MOUSEPAD) << "Unexpected event of type" << ei_event_get_type(event);
             break;
         }
         ei_event_unref(event);
@@ -419,7 +419,7 @@ void RemoteDesktopSession::keyboardKeysym(int sym, bool press)
             ei_device_keyboard_key(m_keyboard, *code, press);
             ei_device_frame(m_keyboard, ei_now(m_ei));
         } else {
-            qCWarning(KDECONNECT_PLUGIN_MOUSEPAD) << "failed to convert keysym" << sym;
+            qCWarning(CONDUIT_PLUGIN_MOUSEPAD) << "failed to convert keysym" << sym;
         }
     } else {
         iface->NotifyKeyboardKeysym(m_xdpPath, {}, sym, press).waitForFinished();
@@ -434,7 +434,7 @@ WaylandRemoteInput::WaylandRemoteInput(QObject *parent)
 bool WaylandRemoteInput::handlePacket(const NetworkPacket &np)
 {
     if (!s_session->isValid()) {
-        qCWarning(KDECONNECT_PLUGIN_MOUSEPAD) << "Unable to handle remote input. RemoteDesktop portal not authenticated";
+        qCWarning(CONDUIT_PLUGIN_MOUSEPAD) << "Unable to handle remote input. RemoteDesktop portal not authenticated";
         s_session->createSession();
         return false;
     }
@@ -503,7 +503,7 @@ bool WaylandRemoteInput::handlePacket(const NetworkPacket &np)
                         s_session->keyboardKeysym(keysym, true);
                         s_session->keyboardKeysym(keysym, false);
                     } else {
-                        qCDebug(KDECONNECT_PLUGIN_MOUSEPAD) << "Cannot send character" << character;
+                        qCDebug(CONDUIT_PLUGIN_MOUSEPAD) << "Cannot send character" << character;
                     }
                 }
             }

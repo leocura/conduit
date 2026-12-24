@@ -15,21 +15,21 @@
 
 #include "notifyingapplication.h"
 #include "plugin_sendnotifications_debug.h"
-#include <core/kdeconnectplugin.h>
-#include <core/kdeconnectpluginconfig.h>
+#include <core/conduitplugin.h>
+#include <core/conduitpluginconfig.h>
 
-NotificationsListener::NotificationsListener(KdeConnectPlugin *aPlugin)
+NotificationsListener::NotificationsListener(ConduitPlugin *aPlugin)
     : QObject(aPlugin)
     , m_plugin(aPlugin)
 {
     loadApplications();
 
-    connect(m_plugin->config(), &KdeConnectPluginConfig::configChanged, this, &NotificationsListener::loadApplications);
+    connect(m_plugin->config(), &ConduitPluginConfig::configChanged, this, &NotificationsListener::loadApplications);
 }
 
 NotificationsListener::~NotificationsListener()
 {
-    qCDebug(KDECONNECT_PLUGIN_SENDNOTIFICATIONS) << "Destroying NotificationsListener";
+    qCDebug(CONDUIT_PLUGIN_SENDNOTIFICATIONS) << "Destroying NotificationsListener";
 }
 
 void NotificationsListener::loadApplications()
@@ -41,7 +41,7 @@ void NotificationsListener::loadApplications()
         if (!m_applications.contains(app.name))
             m_applications.insert(app.name, app);
     }
-    // qCDebug(KDECONNECT_PLUGIN_SENDNOTIFICATIONS) << "Loaded" << m_applications.size() << " applications";
+    // qCDebug(CONDUIT_PLUGIN_SENDNOTIFICATIONS) << "Loaded" << m_applications.size() << " applications";
 }
 
 bool NotificationsListener::checkApplicationName(const QString &appName, const QString iconName)
@@ -77,7 +77,7 @@ QSharedPointer<QIODevice> NotificationsListener::iconFromQImage(const QImage &im
 {
     QSharedPointer<QBuffer> buffer = QSharedPointer<QBuffer>(new QBuffer);
     if (!buffer->open(QIODevice::WriteOnly) && !image.save(buffer.data(), "PNG")) {
-        qCWarning(KDECONNECT_PLUGIN_SENDNOTIFICATIONS) << "Could not initialize image buffer";
+        qCWarning(CONDUIT_PLUGIN_SENDNOTIFICATIONS) << "Could not initialize image buffer";
         return QSharedPointer<QIODevice>();
     }
 

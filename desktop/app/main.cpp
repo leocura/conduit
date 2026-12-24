@@ -13,7 +13,7 @@
 #include <QStandardPaths>
 #include <QWindow>
 
-#include "kdeconnect-version.h"
+#include "conduit-version.h"
 #include <KAboutData>
 #include <KColorSchemeManager>
 #include <KCrash>
@@ -39,19 +39,19 @@ static void raiseWindow(QWindow *window)
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
-    KLocalizedString::setApplicationDomain("kdeconnect-app");
-    app.setWindowIcon(QIcon::fromTheme(QStringLiteral("kdeconnect")));
+    KLocalizedString::setApplicationDomain("conduit-app");
+    app.setWindowIcon(QIcon::fromTheme(QStringLiteral("conduit")));
     KAboutData aboutData(QStringLiteral("kdeconnect.app"),
-                         i18n("KDE Connect"),
-                         QStringLiteral(KDECONNECT_VERSION_STRING),
-                         i18n("KDE Connect"),
+                         i18n("Conduit"),
+                         QStringLiteral(CONDUIT_VERSION_STRING),
+                         i18n("Conduit"),
                          KAboutLicense::GPL,
-                         i18n("© 2015–2025 KDE Connect Team"));
+                         i18n("© 2015–2025 Conduit Team"));
     aboutData.addAuthor(i18n("Aleix Pol Gonzalez"), {}, QStringLiteral("aleixpol@kde.org"));
     aboutData.addAuthor(i18n("Albert Vaca Cintora"), {}, QStringLiteral("albertvaka@kde.org"));
     aboutData.setTranslator(i18nc("NAME OF TRANSLATORS", "Your names"), i18nc("EMAIL OF TRANSLATORS", "Your emails"));
     aboutData.setBugAddress("https://bugs.kde.org/enter_bug.cgi?product=kdeconnect&component=common");
-    aboutData.setProgramLogo(QIcon::fromTheme(QStringLiteral("kdeconnect")));
+    aboutData.setProgramLogo(QIcon::fromTheme(QStringLiteral("conduit")));
     KAboutData::setApplicationData(aboutData);
 
     KCrash::initialize();
@@ -96,11 +96,11 @@ int main(int argc, char *argv[])
         aboutData.processCommandLine(&parser);
         if (parser.positionalArguments().count() == 1) {
             const QString urlToShare = parser.positionalArguments().constFirst();
-            const QString kdeconnectHandlerExecutable =
+            const QString conduitHandlerExecutable =
                 QStandardPaths::findExecutable(QStringLiteral("conduit-handler"), {QCoreApplication::applicationDirPath()});
-            if (!kdeconnectHandlerExecutable.isEmpty()) {
-                QProcess::startDetached(kdeconnectHandlerExecutable, {urlToShare});
-                return 0; // exit the app once kdeconnect-handler is started
+            if (!conduitHandlerExecutable.isEmpty()) {
+                QProcess::startDetached(conduitHandlerExecutable, {urlToShare});
+                return 0; // exit the app once conduit-handler is started
             }
         }
         replace = parser.isSet(replaceOption);

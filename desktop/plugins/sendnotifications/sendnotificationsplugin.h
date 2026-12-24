@@ -6,17 +6,17 @@
 
 #pragma once
 
-#include "core/kdeconnectplugin.h"
+#include "core/conduitplugin.h"
 
 /*
  * This class is just a proxy for NotificationsDbusInterface
  * because it can not inherit from QDBusAbstractAdaptor and
- * KdeConnectPlugin at the same time (both are QObject)
+ * ConduitPlugin at the same time (both are QObject)
  */
 class NotificationsDbusInterface;
 class NotificationsListener;
 
-class SendNotificationsPlugin : public KdeConnectPlugin
+class SendNotificationsPlugin : public ConduitPlugin
 {
     Q_OBJECT
 

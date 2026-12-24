@@ -12,7 +12,7 @@ QString DaemonDbusInterface::activatedService()
 
     auto reply = QDBusConnection::sessionBus().interface()->startService(service);
     if (!reply.isValid()) {
-        qWarning() << "error activating kdeconnectd:" << reply.error();
+        qWarning() << "error activating conduitd:" << reply.error();
     }
 
     return service;

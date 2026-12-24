@@ -16,7 +16,7 @@
 #include <QSharedPointer>
 #include <QUrl>
 
-#include "kdeconnectcore_export.h"
+#include "conduitcore_export.h"
 
 class NetworkPacket;
 /**
@@ -25,7 +25,7 @@ class NetworkPacket;
  * Given a QIODevice, the file transfer job will use the system's QNetworkAccessManager
  * for putting the stream into the requested location.
  */
-class KDECONNECTCORE_EXPORT FileTransferJob : public KJob
+class CONDUITCORE_EXPORT FileTransferJob : public KJob
 {
     Q_OBJECT
 

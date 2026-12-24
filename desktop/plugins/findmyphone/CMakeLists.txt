@@ -1,3 +1,3 @@
-kdeconnect_add_plugin(kdeconnect_findmyphone SOURCES findmyphoneplugin.cpp)
-target_link_libraries(kdeconnect_findmyphone kdeconnectcore Qt::Core Qt::DBus)
+conduit_add_plugin(conduit_findmyphone SOURCES findmyphoneplugin.cpp)
+target_link_libraries(conduit_findmyphone conduitcore Qt::Core Qt::DBus)
 

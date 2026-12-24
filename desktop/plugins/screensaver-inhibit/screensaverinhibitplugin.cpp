@@ -11,13 +11,13 @@
 #include <KPluginFactory>
 #include <QDBusConnection>
 
-K_PLUGIN_CLASS_WITH_JSON(ScreensaverInhibitPlugin, "kdeconnect_screensaver_inhibit.json")
+K_PLUGIN_CLASS_WITH_JSON(ScreensaverInhibitPlugin, "conduit_screensaver_inhibit.json")
 
 #define INHIBIT_SERVICE QStringLiteral("org.freedesktop.ScreenSaver")
 #define INHIBIT_PATH QStringLiteral("/ScreenSaver")
 
 ScreensaverInhibitPlugin::ScreensaverInhibitPlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
 {
     OrgFreedesktopScreenSaverInterface inhibitInterface(INHIBIT_SERVICE, INHIBIT_PATH, QDBusConnection::sessionBus(), this);
 

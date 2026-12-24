@@ -1,21 +1,21 @@
-kdeconnect_add_plugin(kdeconnect_pausemusic)
+conduit_add_plugin(conduit_pausemusic)
 
 if(WIN32)
-    target_sources(kdeconnect_pausemusic PRIVATE pausemusicplugin-win.cpp)
+    target_sources(conduit_pausemusic PRIVATE pausemusicplugin-win.cpp)
 else()
-    target_sources(kdeconnect_pausemusic PRIVATE pausemusicplugin.cpp)
+    target_sources(conduit_pausemusic PRIVATE pausemusicplugin.cpp)
 endif()
 
-target_link_libraries(kdeconnect_pausemusic
-    kdeconnectcore
-    kdeconnectdbusinterfaces
+target_link_libraries(conduit_pausemusic
+    conduitcore
+    conduitdbusinterfaces
     Qt::Core
     Qt::DBus
 )
 if (WIN32)
-    target_link_libraries(kdeconnect_pausemusic windowsapp)
+    target_link_libraries(conduit_pausemusic windowsapp)
 else()
-    target_link_libraries(kdeconnect_pausemusic KF6::PulseAudioQt)
+    target_link_libraries(conduit_pausemusic KF6::PulseAudioQt)
 endif()
 
-install(FILES "kdeconnect_pausemusic_config.qml" DESTINATION ${KDE_INSTALL_DATADIR}/kdeconnect)
+install(FILES "conduit_pausemusic_config.qml" DESTINATION ${KDE_INSTALL_DATADIR}/conduit)

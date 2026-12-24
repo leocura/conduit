@@ -13,13 +13,13 @@
 
 #include <KPluginMetaData>
 
-#include "kdeconnectcore_export.h"
+#include "conduitcore_export.h"
 
 class Device;
-class KdeConnectPlugin;
+class ConduitPlugin;
 class KPluginFactory;
 
-class KDECONNECTCORE_EXPORT PluginLoader
+class CONDUITCORE_EXPORT PluginLoader
 {
 public:
     static PluginLoader *instance();
@@ -27,7 +27,7 @@ public:
     QStringList getPluginList() const;
     bool doesPluginExist(const QString &name) const;
     KPluginMetaData getPluginInfo(const QString &name) const;
-    KdeConnectPlugin *instantiatePluginForDevice(const QString &name, Device *device) const;
+    ConduitPlugin *instantiatePluginForDevice(const QString &name, Device *device) const;
 
     QStringList incomingCapabilities() const;
     QStringList outgoingCapabilities() const;

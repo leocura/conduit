@@ -6,10 +6,10 @@
 
 #pragma once
 
-#include "kdeconnectcore_export.h"
+#include "conduitcore_export.h"
 #include <QObject>
 
-class KDECONNECTCORE_EXPORT NotificationServerInfo : public QObject
+class CONDUITCORE_EXPORT NotificationServerInfo : public QObject
 {
     Q_OBJECT
 

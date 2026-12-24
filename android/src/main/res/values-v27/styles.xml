@@ -7,13 +7,13 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
 -->
 
 <resources>
-    <style name="KdeConnectThemeBase.V27" parent="KdeConnectThemeBase">
+    <style name="ConduitThemeBase.V27" parent="ConduitThemeBase">
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
         <item name="android:windowLightNavigationBar">?attr/isLightTheme</item>
     </style>
 
-    <style name="KdeConnectTheme" parent="KdeConnectThemeBase.V27" />
+    <style name="ConduitTheme" parent="ConduitThemeBase.V27" />
 
     <style name="PreferenceThemeOverlay" parent="BasePreferenceThemeOverlay">
         <item name="preferenceCategoryTitleTextColor">?android:attr/colorAccent</item>

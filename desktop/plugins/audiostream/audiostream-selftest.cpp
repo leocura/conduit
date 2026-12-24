@@ -234,7 +234,7 @@ int testSource(int seconds)
     if (!engine
         || !engine->start(AudioEngine::Role::Playback,
                           {rate, channels, frameMs},
-                          QStringLiteral("kdeconnect_selftest_source"),
+                          QStringLiteral("conduit_selftest_source"),
                           QStringLiteral("Conduit: selftest (mic)"))) {
         out << "FAIL: could not create the virtual source" << Qt::endl;
         return 1;
@@ -251,7 +251,7 @@ int testSource(int seconds)
     QProcess recorder;
     recorder.start(QStringLiteral("pw-record"),
                    {QStringLiteral("--target"),
-                    QStringLiteral("kdeconnect_selftest_source"),
+                    QStringLiteral("conduit_selftest_source"),
                     QStringLiteral("--rate"),
                     QStringLiteral("48000"),
                     QStringLiteral("--channels"),
@@ -297,7 +297,7 @@ int hold(int seconds)
     if (!sink->start(AudioEngine::Role::Capture, {rate, channels, frameMs}, QStringLiteral("conduit_selftest_sink"), QStringLiteral("Conduit: selftest"))
         || !source->start(AudioEngine::Role::Playback,
                           {rate, channels, frameMs},
-                          QStringLiteral("kdeconnect_selftest_source"),
+                          QStringLiteral("conduit_selftest_source"),
                           QStringLiteral("Conduit: selftest (mic)"))) {
         out << "FAIL: could not create the nodes" << Qt::endl;
         return 1;

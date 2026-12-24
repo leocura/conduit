@@ -12,7 +12,7 @@
 #include <QTest>
 
 #include "core/backends/lan/mdnsh_wrapper.h"
-#include "kdeconnect-version.h"
+#include "conduit-version.h"
 
 class TestMdns : public QObject
 {

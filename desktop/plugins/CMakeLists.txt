@@ -1,4 +1,4 @@
-add_definitions(-DTRANSLATION_DOMAIN=\"kdeconnect-plugins\")
+add_definitions(-DTRANSLATION_DOMAIN=\"conduit-plugins\")
 
 add_subdirectory(ping)
 add_subdirectory(connectivity-report)

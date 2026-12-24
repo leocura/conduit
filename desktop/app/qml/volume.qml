@@ -13,7 +13,7 @@ import io.github.leocura.conduit
 Kirigami.Page
 {
     id: root
-    title: i18nd("kdeconnect-app", "Volume control")
+    title: i18nd("conduit-app", "Volume control")
     property QtObject pluginInterface
     property QtObject device
 

@@ -20,7 +20,7 @@
 #include <QSet>
 #include <QVariant>
 
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 class QDBusPendingCallWatcher;
 class QDBusInterface;
@@ -28,7 +28,7 @@ class QDBusError;
 class QDBusObjectPath;
 class QDBusVariant;
 
-class MMTelephonyPlugin : public KdeConnectPlugin
+class MMTelephonyPlugin : public ConduitPlugin
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.telephony")

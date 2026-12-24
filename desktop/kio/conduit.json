@@ -1,0 +1,24 @@
+{
+    "KDE-KIO-Protocols": {
+        "conduit": {
+            "Icon": "conduit",
+            "deleting": true,
+            "exec": "conduit",
+            "input": "none",
+            "linking": false,
+            "listing": [
+                "Name",
+                "Type",
+                "Access"
+            ],
+            "makedir": true,
+            "maxInstances": 2,
+            "moving": true,
+            "opening": true,
+            "output": "filesystem",
+            "protocol": "conduit",
+            "reading": true,
+            "writing": true
+        }
+    }
+}

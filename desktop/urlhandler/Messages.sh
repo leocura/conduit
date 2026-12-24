@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
 
 $EXTRACTRC `find . -name '*.ui' -o -name '*.rc'` >> rc.cpp
-$XGETTEXT `find . -name '*.cpp'` -o $podir/kdeconnect-urlhandler.pot
+$XGETTEXT `find . -name '*.cpp'` -o $podir/conduit-urlhandler.pot
 rm -f rc.cpp

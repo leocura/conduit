@@ -137,7 +137,7 @@ Kirigami.ScrollablePage {
                     visible: configSource != ""
                     // FIXME: not accessible. screen readers won't read this and just say "push button".
                     //        https://bugreports.qt.io/browse/QTBUG-123123
-                    Accessible.name: i18nd("kdeconnect-app", "Configure plugin")
+                    Accessible.name: i18nd("conduit-app", "Configure plugin")
                     onTriggered: {
                         pageStack.push(configSource, {
                             title: name,

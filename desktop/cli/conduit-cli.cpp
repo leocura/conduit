@@ -16,7 +16,7 @@
 
 #include "dbusinterfaces/dbushelpers.h"
 #include "dbusinterfaces/dbusinterfaces.h"
-#include "kdeconnect-version.h"
+#include "conduit-version.h"
 #include "models/conversationmessage.h"
 #include "models/devicesmodel.h"
 
@@ -34,7 +34,7 @@ QString getDevice(DaemonDbusInterface &iface, const QCommandLineParser &parser)
     }
     if (device.isEmpty()) {
         QTextStream(stderr) << i18n(
-            "No device specified: Use -d <Device ID> or -n <Device Name> to specify a device. \nDevice ID's and names may be found using \"kdeconnect-cli "
+            "No device specified: Use -d <Device ID> or -n <Device Name> to specify a device. \nDevice ID's and names may be found using \"conduit-cli "
             "-l\" \nView complete help with --help option")
                             << Qt::endl;
         return QString();
@@ -51,12 +51,12 @@ QString getDevice(DaemonDbusInterface &iface, const QCommandLineParser &parser)
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
-    KAboutData aboutData(QStringLiteral("kdeconnect-cli"),
-                         QStringLiteral("kdeconnect-cli"),
-                         QStringLiteral(KDECONNECT_VERSION_STRING),
-                         i18n("KDE Connect CLI tool"),
+    KAboutData aboutData(QStringLiteral("conduit-cli"),
+                         QStringLiteral("conduit-cli"),
+                         QStringLiteral(CONDUIT_VERSION_STRING),
+                         i18n("Conduit CLI tool"),
                          KAboutLicense::GPL,
-                         i18n("© 2015–2025, KDE Connect Team"));
+                         i18n("© 2015–2025, Conduit Team"));
     aboutData.addAuthor(i18n("Aleix Pol Gonzalez"), {}, QStringLiteral("aleixpol@kde.org"));
     aboutData.addAuthor(i18n("Albert Vaca Cintora"), {}, QStringLiteral("albertvaka@kde.org"));
     KAboutData::setApplicationData(aboutData);

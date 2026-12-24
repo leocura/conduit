@@ -12,7 +12,7 @@
 #include "bluetoothlinkprovider.h"
 #include "connectionmultiplexer.h"
 #include "core_debug.h"
-#include "kdeconnectconfig.h"
+#include "conduitconfig.h"
 #include "multiplexchannel.h"
 
 BluetoothLinkProviderImpl::BluetoothLinkProviderImpl(bool isDisabled, BluetoothLinkProvider *parent)
@@ -22,18 +22,18 @@ BluetoothLinkProviderImpl::BluetoothLinkProviderImpl(bool isDisabled, BluetoothL
     , mDisabled(isDisabled)
     , mParent(parent)
 {
-    qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl::ctor executed";
+    qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl::ctor executed";
 
     mServiceDiscoveryAgent->setUuidFilter(mServiceUuid);
     connect(mServiceDiscoveryAgent, &QBluetoothServiceDiscoveryAgent::serviceDiscovered, this, &BluetoothLinkProviderImpl::serviceDiscovered);
 
-    qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl::ctor finished";
+    qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl::ctor finished";
 }
 
 void BluetoothLinkProviderImpl::onStart()
 {
     if (!mDisabled) {
-        qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl::onStart executed";
+        qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl::onStart executed";
         tryToInitialise();
     }
 }
@@ -41,7 +41,7 @@ void BluetoothLinkProviderImpl::onStart()
 void BluetoothLinkProviderImpl::onStartDiscovery()
 {
     if (!mDisabled && mServiceDiscoveryAgent != nullptr) {
-        qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl::onStartDiscovery executed";
+        qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl::onStartDiscovery executed";
         mServiceDiscoveryAgent->start();
     }
 }
@@ -50,27 +50,27 @@ void BluetoothLinkProviderImpl::tryToInitialise()
 {
     QBluetoothLocalDevice localDevice;
     if (!localDevice.isValid()) {
-        qCWarning(KDECONNECT_CORE) << "No local bluetooth adapter found";
+        qCWarning(CONDUIT_CORE) << "No local bluetooth adapter found";
         return;
     }
     if (!mBluetoothServer) {
-        qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl::tryToInitialise re-setting up mBluetoothServer";
+        qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl::tryToInitialise re-setting up mBluetoothServer";
 
         mBluetoothServer = new QBluetoothServer(QBluetoothServiceInfo::RfcommProtocol, this);
-        qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl::tryToInitialise new mBluetoothServer completed";
+        qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl::tryToInitialise new mBluetoothServer completed";
 
         mBluetoothServer->setSecurityFlags(QBluetooth::Security::Encryption | QBluetooth::Security::Secure);
         connect(mBluetoothServer, &QBluetoothServer::newConnection, this, &BluetoothLinkProviderImpl::serverNewConnection);
 
-        qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl::tryToInitialise About to start server listen";
-        mKdeconnectService = mBluetoothServer->listen(mServiceUuid, QStringLiteral("KDE Connect"));
+        qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl::tryToInitialise About to start server listen";
+        mKdeconnectService = mBluetoothServer->listen(mServiceUuid, QStringLiteral("Conduit"));
     }
 }
 
 void BluetoothLinkProviderImpl::onStop()
 {
     if (!mDisabled) {
-        qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl::onStop executed";
+        qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl::onStop executed";
         if (!mBluetoothServer) {
             return;
         }
@@ -103,19 +103,19 @@ void BluetoothLinkProviderImpl::disable()
 void BluetoothLinkProviderImpl::onNetworkChange()
 {
     if (!mDisabled) {
-        qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl::onNetworkChange executed";
+        qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl::onNetworkChange executed";
         tryToInitialise();
     }
 }
 
 void BluetoothLinkProviderImpl::connectError()
 {
-    qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl::connectError executed";
+    qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl::connectError executed";
     QBluetoothSocket *socket = qobject_cast<QBluetoothSocket *>(sender());
     if (!socket)
         return;
 
-    qCWarning(KDECONNECT_CORE) << "Couldn't connect to bluetooth socket:" << socket->errorString();
+    qCWarning(CONDUIT_CORE) << "Couldn't connect to bluetooth socket:" << socket->errorString();
 
     disconnect(socket, &QBluetoothSocket::connected, this, nullptr);
     disconnect(socket, &QBluetoothSocket::readyRead, this, nullptr);
@@ -129,7 +129,7 @@ void BluetoothLinkProviderImpl::addLink(BluetoothDeviceLink *deviceLink, const Q
 {
     Q_EMIT onConnectionReceived(deviceLink);
 
-    qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl::addLink executed";
+    qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl::addLink executed";
     if (mLinks.contains(deviceId)) {
         delete mLinks.take(deviceId); // not calling deleteLater because this triggers onLinkDestroyed
     }
@@ -138,58 +138,58 @@ void BluetoothLinkProviderImpl::addLink(BluetoothDeviceLink *deviceLink, const Q
 
 void BluetoothLinkProviderImpl::serviceDiscovered(const QBluetoothServiceInfo &old_info)
 {
-    qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl::serviceDiscovered executed ";
+    qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl::serviceDiscovered executed ";
 
-    qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl::serviceDiscovered info: " << old_info.device().address() << old_info.serviceName()
+    qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl::serviceDiscovered info: " << old_info.device().address() << old_info.serviceName()
                              << old_info.serviceDescription() << old_info.socketProtocol() << old_info.isValid() << old_info.isComplete()
                              << old_info.isRegistered() << old_info.serviceClassUuids();
 
     auto info = *(new QBluetoothServiceInfo(old_info));
     info.setServiceUuid(mServiceUuid);
     if (mSockets.contains(info.device().address())) {
-        qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl::serviceDiscovered sockets contains address, returning";
+        qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl::serviceDiscovered sockets contains address, returning";
         return;
     }
 
-    qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl::serviceDiscovered before creating socket";
+    qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl::serviceDiscovered before creating socket";
     QBluetoothSocket *socket = new QBluetoothSocket(QBluetoothServiceInfo::RfcommProtocol);
 
     // Delay before sending data
     QPointer<QBluetoothSocket> deleteableSocket = socket;
     connect(socket, &QBluetoothSocket::connected, this, [this, deleteableSocket]() {
         QTimer::singleShot(500, this, [this, deleteableSocket]() {
-            qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl::serviceDiscovered after delay, executing clientConnected";
+            qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl::serviceDiscovered after delay, executing clientConnected";
             clientConnected(deleteableSocket);
         });
     });
 
-    qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl::serviceDiscovered about to call connect";
+    qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl::serviceDiscovered about to call connect";
     connect(socket, QOverload<QBluetoothSocket::SocketError>::of(&QBluetoothSocket::errorOccurred), this, &BluetoothLinkProviderImpl::connectError);
 
-    qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl::serviceDiscovered about to call connectToService";
+    qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl::serviceDiscovered about to call connectToService";
 
     socket->connectToService(info);
 
-    qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl Connecting to" << info.device().address();
+    qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl Connecting to" << info.device().address();
 
     if (socket->error() != QBluetoothSocket::SocketError::NoSocketError) {
-        qCWarning(KDECONNECT_CORE) << "BluetoothLinkProviderImpl Socket connection error:" << socket->errorString();
+        qCWarning(CONDUIT_CORE) << "BluetoothLinkProviderImpl Socket connection error:" << socket->errorString();
     }
 }
 
 // I'm the new device and I'm connected to the existing device. Time to get data.
 void BluetoothLinkProviderImpl::clientConnected(QPointer<QBluetoothSocket> socket)
 {
-    qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl::clientConnected executed";
+    qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl::clientConnected executed";
     if (!socket)
         return;
 
     auto peer = socket->peerAddress();
 
-    qCDebug(KDECONNECT_CORE) << "Connected to" << peer;
+    qCDebug(CONDUIT_CORE) << "Connected to" << peer;
 
     if (mSockets.contains(socket->peerAddress())) {
-        qCWarning(KDECONNECT_CORE) << "Duplicate connection to" << peer;
+        qCWarning(CONDUIT_CORE) << "Duplicate connection to" << peer;
         socket->close();
         socket->deleteLater();
         return;
@@ -217,7 +217,7 @@ void BluetoothLinkProviderImpl::clientConnected(QPointer<QBluetoothSocket> socke
 // I'm the new device and the existing device sent me data.
 void BluetoothLinkProviderImpl::clientIdentityReceived(const QBluetoothAddress &peer, QSharedPointer<MultiplexChannel> socket)
 {
-    qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl::clientIdentityReceived executed";
+    qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl::clientIdentityReceived executed";
     socket->startTransaction();
 
     QByteArray identityArray = socket->readLine();
@@ -233,31 +233,31 @@ void BluetoothLinkProviderImpl::clientIdentityReceived(const QBluetoothAddress &
     bool success = NetworkPacket::unserialize(identityArray, &receivedPacket);
 
     if (!success || !DeviceInfo::isValidIdentityPacket(&receivedPacket)) {
-        qCWarning(KDECONNECT_CORE) << "BluetoothLinkProviderImpl: Invalid identity packet received";
+        qCWarning(CONDUIT_CORE) << "BluetoothLinkProviderImpl: Invalid identity packet received";
         mSockets.remove(peer);
         socket->close();
         socket->deleteLater();
         return;
     }
 
-    qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl Received identity packet from" << peer;
+    qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl Received identity packet from" << peer;
 
     QString certificateBody = receivedPacket.get<QString>(QStringLiteral("certificate"));
     if (certificateBody.startsWith(QStringLiteral("-----BEGIN CERTIFICATE-----")) == false) {
-        qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl clientIdentityReceived Fixing PEM encoding";
+        qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl clientIdentityReceived Fixing PEM encoding";
         certificateBody = certificateBody.prepend(QStringLiteral("-----BEGIN CERTIFICATE-----\n")).append(QStringLiteral("\n-----END CERTIFICATE-----\n"));
     }
     QSslCertificate receivedCertificate(certificateBody.toLatin1());
     DeviceInfo deviceInfo = DeviceInfo::FromIdentityPacketAndCert(receivedPacket, receivedCertificate);
     BluetoothDeviceLink *deviceLink = new BluetoothDeviceLink(deviceInfo, mParent, mSockets[peer], socket);
 
-    DeviceInfo myDeviceInfo = KdeConnectConfig::instance().deviceInfo();
+    DeviceInfo myDeviceInfo = ConduitConfig::instance().deviceInfo();
     NetworkPacket myIdentity = myDeviceInfo.toIdentityPacket();
     myIdentity.set(QStringLiteral("certificate"), QString::fromLatin1(myDeviceInfo.certificate.toPem()));
     success = deviceLink->sendPacket(myIdentity);
 
     if (success) {
-        qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl Handshaking done (I'm the new device)";
+        qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl Handshaking done (I'm the new device)";
 
         // We kill any possible link from this same device
         addLink(deviceLink, deviceInfo.id);
@@ -273,15 +273,15 @@ void BluetoothLinkProviderImpl::clientIdentityReceived(const QBluetoothAddress &
 // I'm the existing device, a new device is kindly introducing itself.
 void BluetoothLinkProviderImpl::serverNewConnection()
 {
-    qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl::serverNewConnection executed";
+    qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl::serverNewConnection executed";
     QBluetoothSocket *socket = mBluetoothServer->nextPendingConnection();
 
-    qCDebug(KDECONNECT_CORE) << socket->peerAddress() << "Received connection";
+    qCDebug(CONDUIT_CORE) << socket->peerAddress() << "Received connection";
 
     QBluetoothAddress peer = socket->peerAddress();
 
     if (mSockets.contains(peer)) {
-        qCDebug(KDECONNECT_CORE) << "Duplicate connection from" << peer;
+        qCDebug(CONDUIT_CORE) << "Duplicate connection from" << peer;
         socket->close();
         socket->deleteLater();
         return;
@@ -289,7 +289,7 @@ void BluetoothLinkProviderImpl::serverNewConnection()
 
     ConnectionMultiplexer *multiplexer = new ConnectionMultiplexer(socket, this);
 
-    qCDebug(KDECONNECT_CORE) << socket->peerAddress() << "Multiplexer Instantiated";
+    qCDebug(CONDUIT_CORE) << socket->peerAddress() << "Multiplexer Instantiated";
 
     mSockets.insert(peer, multiplexer);
     disconnect(socket, nullptr, this, nullptr);
@@ -307,38 +307,38 @@ void BluetoothLinkProviderImpl::serverNewConnection()
         return;
     }
 
-    qCDebug(KDECONNECT_CORE) << socket->peerAddress() << "Building and sending identity Packet ";
+    qCDebug(CONDUIT_CORE) << socket->peerAddress() << "Building and sending identity Packet ";
 
-    DeviceInfo myDeviceInfo = KdeConnectConfig::instance().deviceInfo();
+    DeviceInfo myDeviceInfo = ConduitConfig::instance().deviceInfo();
     NetworkPacket myIdentity = myDeviceInfo.toIdentityPacket();
     myIdentity.set(QStringLiteral("certificate"), QString::fromLatin1(myDeviceInfo.certificate.toPem()));
     auto identityPacket = myIdentity.serialize();
 
     channel->write(identityPacket);
 
-    qCDebug(KDECONNECT_CORE) << "Sent identity packet on default channel to" << socket->peerAddress();
+    qCDebug(CONDUIT_CORE) << "Sent identity packet on default channel to" << socket->peerAddress();
 }
 
 // I'm the existing device and this is the answer to my identity packet (data received)
 void BluetoothLinkProviderImpl::serverDataReceived(const QBluetoothAddress &peer, QSharedPointer<MultiplexChannel> socket)
 {
-    qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl::serverDataReceived executed";
+    qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl::serverDataReceived executed";
     QByteArray identityArray;
     if (!socket) {
-        qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl::serverDataReceived but socket no longer exists";
+        qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl::serverDataReceived but socket no longer exists";
         return;
     }
 
     socket->startTransaction();
     if (socket->isReadable() == false || socket->canReadLine() == false) {
-        qCWarning(KDECONNECT_CORE) << "BluetoothLinkProviderImpl::serverDataReceived socket is not readable, bailing out";
+        qCWarning(CONDUIT_CORE) << "BluetoothLinkProviderImpl::serverDataReceived socket is not readable, bailing out";
         socket->rollbackTransaction();
         return;
     }
     identityArray = socket->readLine();
 
     if (identityArray.isEmpty()) {
-        qCWarning(KDECONNECT_CORE) << "BluetoothLinkProviderImpl::serverDataReceived identity array is empty, bailing out";
+        qCWarning(CONDUIT_CORE) << "BluetoothLinkProviderImpl::serverDataReceived identity array is empty, bailing out";
         socket->rollbackTransaction();
         return;
     }
@@ -350,18 +350,18 @@ void BluetoothLinkProviderImpl::serverDataReceived(const QBluetoothAddress &peer
     bool success = NetworkPacket::unserialize(identityArray, &receivedPacket);
 
     if (!success || !DeviceInfo::isValidIdentityPacket(&receivedPacket)) {
-        qCWarning(KDECONNECT_CORE) << "BluetoothLinkProviderImpl: Invalid identity packet received";
+        qCWarning(CONDUIT_CORE) << "BluetoothLinkProviderImpl: Invalid identity packet received";
         mSockets.remove(peer);
         socket->close();
         socket->deleteLater();
         return;
     }
 
-    qCDebug(KDECONNECT_CORE) << "Received identity packet from" << peer;
+    qCDebug(CONDUIT_CORE) << "Received identity packet from" << peer;
 
     QString certificateBody = receivedPacket.get<QString>(QStringLiteral("certificate"));
     if (certificateBody.startsWith(QStringLiteral("-----BEGIN CERTIFICATE-----")) == false) {
-        qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl serverDataReceived remoteDeviceInfo fixing PEM encoding";
+        qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl serverDataReceived remoteDeviceInfo fixing PEM encoding";
         certificateBody = certificateBody.prepend(QStringLiteral("-----BEGIN CERTIFICATE-----\n")).append(QStringLiteral("-----END CERTIFICATE-----\n"));
     }
     QSslCertificate receivedCertificate(certificateBody.toLatin1());
@@ -373,19 +373,19 @@ void BluetoothLinkProviderImpl::serverDataReceived(const QBluetoothAddress &peer
 
 void BluetoothLinkProviderImpl::onLinkDestroyed(const QString &deviceId, DeviceLink *oldPtr)
 {
-    qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl deviceLinkDestroyed" << deviceId;
+    qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl deviceLinkDestroyed" << deviceId;
     DeviceLink *link = mLinks.take(deviceId);
     Q_ASSERT(link == oldPtr);
 }
 
 void BluetoothLinkProviderImpl::socketDisconnected(const QBluetoothAddress &peer, MultiplexChannel *socket)
 {
-    qCDebug(KDECONNECT_CORE) << "BluetoothLinkProviderImpl socketDisconnected";
+    qCDebug(CONDUIT_CORE) << "BluetoothLinkProviderImpl socketDisconnected";
     disconnect(socket, nullptr, this, nullptr);
-    qCDebug(KDECONNECT_CORE) << "socketDisconnected :: After calling disconnect";
+    qCDebug(CONDUIT_CORE) << "socketDisconnected :: After calling disconnect";
 
     mSockets.remove(peer);
-    qCDebug(KDECONNECT_CORE) << "socketDisconnected :: After calling remove";
+    qCDebug(CONDUIT_CORE) << "socketDisconnected :: After calling remove";
 }
 
 BluetoothLinkProviderImpl::~BluetoothLinkProviderImpl()

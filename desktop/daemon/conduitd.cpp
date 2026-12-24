@@ -27,7 +27,7 @@
 #include <dbushelper.h>
 
 #include "desktop_daemon.h"
-#include "kdeconnect-version.h"
+#include "conduit-version.h"
 
 // Copied from plasma-workspace/libkworkspace/kworkspace.cpp
 static void detectPlatform(int argc, char **argv)
@@ -65,19 +65,19 @@ int main(int argc, char *argv[])
     detectPlatform(argc, argv);
     QGuiApplication::setQuitLockEnabled(false);
 
-    // kdeconnectd is autostarted, so disable session management to speed up startup
+    // conduitd is autostarted, so disable session management to speed up startup
     QCoreApplication::setAttribute(Qt::AA_DisableSessionManager);
 
     // Don't have Solid backend talk to ourself.
     qputenv("SOLID_DISABLE_KDECONNECT", "1");
 
     QApplication app(argc, argv);
-    KAboutData aboutData(QStringLiteral("kdeconnect.daemon"),
-                         i18n("KDE Connect Daemon"),
-                         QStringLiteral(KDECONNECT_VERSION_STRING),
-                         i18n("KDE Connect Daemon"),
+    KAboutData aboutData(QStringLiteral("conduitd"),
+                         i18n("Conduit Daemon"),
+                         QStringLiteral(CONDUIT_VERSION_STRING),
+                         i18n("Conduit Daemon"),
                          KAboutLicense::GPL,
-                         i18n("© 2015–2025 KDE Connect Team"));
+                         i18n("© 2015–2025 Conduit Team"));
     KAboutData::setApplicationData(aboutData);
     app.setQuitOnLastWindowClosed(false);
 

@@ -14,8 +14,8 @@
 
 #include "core_debug.h"
 #include "device.h"
-#include "kdeconnectconfig.h"
-#include "kdeconnectplugin.h"
+#include "conduitconfig.h"
+#include "conduitplugin.h"
 
 PluginLoader *PluginLoader::instance()
 {
@@ -46,22 +46,22 @@ KPluginMetaData PluginLoader::getPluginInfo(const QString &name) const
     return plugins.value(name);
 }
 
-KdeConnectPlugin *PluginLoader::instantiatePluginForDevice(const QString &pluginName, Device *device) const
+ConduitPlugin *PluginLoader::instantiatePluginForDevice(const QString &pluginName, Device *device) const
 {
     const KPluginMetaData data = plugins.value(pluginName);
     if (!data.isValid()) {
-        qCDebug(KDECONNECT_CORE) << "Plugin unknown" << pluginName;
+        qCDebug(CONDUIT_CORE) << "Plugin unknown" << pluginName;
         return nullptr;
     }
 
-    const QStringList outgoingInterfaces = data.value(QStringLiteral("X-KdeConnect-OutgoingPacketType"), QStringList());
+    const QStringList outgoingInterfaces = data.value(QStringLiteral("X-Conduit-OutgoingPacketType"), QStringList());
     const QVariantList args{QVariant::fromValue<Device *>(device), pluginName, outgoingInterfaces, data.iconName()};
 
-    if (auto result = KPluginFactory::instantiatePlugin<KdeConnectPlugin>(data, device, args)) {
-        qCDebug(KDECONNECT_CORE) << "Loaded plugin:" << data.pluginId();
+    if (auto result = KPluginFactory::instantiatePlugin<ConduitPlugin>(data, device, args)) {
+        qCDebug(CONDUIT_CORE) << "Loaded plugin:" << data.pluginId();
         return result.plugin;
     } else {
-        qCDebug(KDECONNECT_CORE) << "Error loading plugin" << result.errorText;
+        qCDebug(CONDUIT_CORE) << "Error loading plugin" << result.errorText;
         return nullptr;
     }
 }
@@ -70,7 +70,7 @@ QStringList PluginLoader::incomingCapabilities() const
 {
     QSet<QString> ret;
     for (const KPluginMetaData &service : plugins) {
-        QStringList rawValues = service.value(QStringLiteral("X-KdeConnect-SupportedPacketType"), QStringList());
+        QStringList rawValues = service.value(QStringLiteral("X-Conduit-SupportedPacketType"), QStringList());
         ret += QSet<QString>(rawValues.begin(), rawValues.end());
     }
     return ret.values();
@@ -80,7 +80,7 @@ QStringList PluginLoader::outgoingCapabilities() const
 {
     QSet<QString> ret;
     for (const KPluginMetaData &service : plugins) {
-        QStringList rawValues = service.value(QStringLiteral("X-KdeConnect-OutgoingPacketType"), QStringList());
+        QStringList rawValues = service.value(QStringLiteral("X-Conduit-OutgoingPacketType"), QStringList());
         ret += QSet<QString>(rawValues.begin(), rawValues.end());
     }
     return ret.values();
@@ -98,8 +98,8 @@ QSet<QString> PluginLoader::pluginsForCapabilities(const QSet<QString> &incoming
 
     for (const KPluginMetaData &service : plugins) {
         // Check if capabilities intersect with the remote device
-        const QStringList pluginIncomingCapabilities = service.rawData().value(QStringLiteral("X-KdeConnect-SupportedPacketType")).toVariant().toStringList();
-        const QStringList pluginOutgoingCapabilities = service.rawData().value(QStringLiteral("X-KdeConnect-OutgoingPacketType")).toVariant().toStringList();
+        const QStringList pluginIncomingCapabilities = service.rawData().value(QStringLiteral("X-Conduit-SupportedPacketType")).toVariant().toStringList();
+        const QStringList pluginOutgoingCapabilities = service.rawData().value(QStringLiteral("X-Conduit-OutgoingPacketType")).toVariant().toStringList();
 
         bool capabilitiesEmpty = (pluginIncomingCapabilities.isEmpty() && pluginOutgoingCapabilities.isEmpty());
         if (!capabilitiesEmpty) {
@@ -107,7 +107,7 @@ QSet<QString> PluginLoader::pluginsForCapabilities(const QSet<QString> &incoming
                                           || incoming.intersects(QSet(pluginOutgoingCapabilities.begin(), pluginOutgoingCapabilities.end())));
 
             if (!capabilitiesIntersect) {
-                qCDebug(KDECONNECT_CORE) << "Not loading plugin" << service.pluginId() << "because device doesn't support it";
+                qCDebug(CONDUIT_CORE) << "Not loading plugin" << service.pluginId() << "because device doesn't support it";
                 continue;
             }
         }

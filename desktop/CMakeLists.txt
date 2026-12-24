@@ -6,7 +6,7 @@ set (RELEASE_SERVICE_VERSION_MINOR "11")
 set (RELEASE_SERVICE_VERSION_MICRO "70")
 set (RELEASE_SERVICE_VERSION "${RELEASE_SERVICE_VERSION_MAJOR}.${RELEASE_SERVICE_VERSION_MINOR}.${RELEASE_SERVICE_VERSION_MICRO}")
 
-project(kdeconnect VERSION ${RELEASE_SERVICE_VERSION})
+project(conduit VERSION ${RELEASE_SERVICE_VERSION})
 
 set(KF_MIN_VERSION "6.0.0")
 set(QT_MIN_VERSION "6.7.0")
@@ -18,20 +18,20 @@ set(CMAKE_CXX_STANDARD_REQUIRED TRUE)
 
 if(APPLE)
     # The default install paths would create one bundle per executable, but we want a single app bundle
-    set(KDECONNECT_INSTALL_TARGETS_DEFAULT_ARGS
-        RUNTIME DESTINATION "Applications/KDE/KDE Connect.app/Contents/MacOS"
-        LIBRARY DESTINATION "Applications/KDE/KDE Connect.app/Contents/Frameworks"
-        ARCHIVE DESTINATION "Applications/KDE/KDE Connect.app/Contents/Frameworks"
-        OBJECTS DESTINATION "Applications/KDE/KDE Connect.app/Contents/Frameworks"
+    set(CONDUIT_INSTALL_TARGETS_DEFAULT_ARGS
+        RUNTIME DESTINATION "Applications/KDE/Conduit.app/Contents/MacOS"
+        LIBRARY DESTINATION "Applications/KDE/Conduit.app/Contents/Frameworks"
+        ARCHIVE DESTINATION "Applications/KDE/Conduit.app/Contents/Frameworks"
+        OBJECTS DESTINATION "Applications/KDE/Conduit.app/Contents/Frameworks"
     )
-    set(KDECONNECT_INSTALL_TARGETS_DEFAULT_ARGS_BUNDLE
+    set(CONDUIT_INSTALL_TARGETS_DEFAULT_ARGS_BUNDLE
         BUNDLE DESTINATION "Applications/KDE/"
     )
 else()
-    set(KDECONNECT_INSTALL_TARGETS_DEFAULT_ARGS
+    set(CONDUIT_INSTALL_TARGETS_DEFAULT_ARGS
         "${KDE_INSTALL_TARGETS_DEFAULT_ARGS}"
     )
-    set(KDECONNECT_INSTALL_TARGETS_DEFAULT_ARGS_BUNDLE
+    set(CONDUIT_INSTALL_TARGETS_DEFAULT_ARGS_BUNDLE
         "${KDE_INSTALL_TARGETS_DEFAULT_ARGS}"
     )
 endif()
@@ -54,11 +54,11 @@ include(ECMFindQmlModule)
 include(ECMQmlModule)
 include(ECMDeprecationSettings)
 
-include(KDEConnectMacros.cmake)
+include(ConduitMacros.cmake)
 
 ecm_setup_version(${RELEASE_SERVICE_VERSION}
-    VARIABLE_PREFIX KDECONNECT
-    VERSION_HEADER ${CMAKE_CURRENT_BINARY_DIR}/kdeconnect-version.h
+    VARIABLE_PREFIX CONDUIT
+    VERSION_HEADER ${CMAKE_CURRENT_BINARY_DIR}/conduit-version.h
 )
 
 ecm_set_disabled_deprecation_versions(
@@ -66,13 +66,13 @@ ecm_set_disabled_deprecation_versions(
     KF 6.5
 )
 
-# Make the version header available by linking against kdeconnectversion
-add_library(kdeconnectversion INTERFACE)
-target_include_directories(kdeconnectversion INTERFACE ${CMAKE_CURRENT_BINARY_DIR})
+# Make the version header available by linking against conduitversion
+add_library(conduitversion INTERFACE)
+target_include_directories(conduitversion INTERFACE ${CMAKE_CURRENT_BINARY_DIR})
 
 set_package_properties(KF6Kirigami2 PROPERTIES
     DESCRIPTION "QtQuick plugins to build user interfaces based on KDE UX guidelines"
-    PURPOSE "Required for KDE Connect's QML-based GUI applications"
+    PURPOSE "Required for Conduit's QML-based GUI applications"
     URL "https://www.kde.org/products/kirigami/"
     TYPE RUNTIME
 )
@@ -172,7 +172,7 @@ if(BUILD_TESTING)
     add_subdirectory(tests)
 endif()
 
-ecm_qt_install_logging_categories(EXPORT kdeconnect-kde FILE kdeconnect-kde.categories SORT DESTINATION "${KDE_INSTALL_LOGGINGCATEGORIESDIR}")
+ecm_qt_install_logging_categories(EXPORT conduit FILE conduit.categories SORT DESTINATION "${KDE_INSTALL_LOGGINGCATEGORIESDIR}")
 
 file(GLOB_RECURSE ALL_CLANG_FORMAT_SOURCE_FILES *.cpp *.h)
 kde_clang_format(${ALL_CLANG_FORMAT_SOURCE_FILES})

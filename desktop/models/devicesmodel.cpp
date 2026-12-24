@@ -99,11 +99,11 @@ void DevicesModel::deviceUpdated(const QString &id)
     if (row < 0) {
         // FIXME: when m_dbusInterface is not valid refreshDeviceList() does
         // nothing and we can miss some devices.
-        // Someone can reproduce this problem by restarting kdeconnectd while
+        // Someone can reproduce this problem by restarting conduitd while
         // kdeconnect's plasmoid is still running.
         // Another reason for this branch is that we removed the device previously
         // because of the filter settings.
-        qCDebug(KDECONNECT_MODELS) << "Adding missing or previously removed device" << id;
+        qCDebug(CONDUIT_MODELS) << "Adding missing or previously removed device" << id;
         deviceAdded(id);
     } else {
         DeviceDbusInterface *dev = getDevice(row);
@@ -111,7 +111,7 @@ void DevicesModel::deviceUpdated(const QString &id)
             beginRemoveRows(QModelIndex(), row, row);
             delete m_deviceList.takeAt(row);
             endRemoveRows();
-            qCDebug(KDECONNECT_MODELS) << "Removed changed device " << id;
+            qCDebug(CONDUIT_MODELS) << "Removed changed device " << id;
         } else {
             const QModelIndex idx = index(row);
             Q_EMIT dataChanged(idx, idx);
@@ -150,7 +150,7 @@ void DevicesModel::refreshDeviceList()
 {
     if (!m_dbusInterface->isValid()) {
         clearDevices();
-        qCWarning(KDECONNECT_MODELS) << "dbus interface not valid";
+        qCWarning(CONDUIT_MODELS) << "dbus interface not valid";
         return;
     }
 
@@ -171,7 +171,7 @@ void DevicesModel::receivedDeviceList(QDBusPendingCallWatcher *watcher)
     clearDevices();
     QDBusPendingReply<QStringList> pendingDeviceIds = *watcher;
     if (pendingDeviceIds.isError()) {
-        qCWarning(KDECONNECT_MODELS) << "error while refreshing device list" << pendingDeviceIds.error().message();
+        qCWarning(CONDUIT_MODELS) << "error while refreshing device list" << pendingDeviceIds.error().message();
     } else {
         Q_ASSERT(m_deviceList.isEmpty());
         const QStringList deviceIds = pendingDeviceIds.value();

@@ -55,9 +55,9 @@ AlbumArtCache::IndexItem AlbumArtCache::getAlbumArt(const QString &remoteUrl, Mp
 
     IndexItem *item = instance()->m_cachedFiles.object(remoteUrl);
     if (item != nullptr && item->fetchStatus == IndexItem::SUCCESS) {
-        qCDebug(KDECONNECT_PLUGIN_MPRISREMOTE) << "album art already present" << remoteUrl << "at" << item->file->localPath;
+        qCDebug(CONDUIT_PLUGIN_MPRISREMOTE) << "album art already present" << remoteUrl << "at" << item->file->localPath;
         if (!item->file->localPath.isLocalFile()) {
-            qCWarning(KDECONNECT_PLUGIN_MPRISREMOTE) << "No file for cached art!" << item->file->localPath;
+            qCWarning(CONDUIT_PLUGIN_MPRISREMOTE) << "No file for cached art!" << item->file->localPath;
             return IndexItem{IndexItem::FAILED};
         }
         return *item;
@@ -126,7 +126,7 @@ void AlbumArtCache::handleAlbumArt(const NetworkPacket &np)
 {
     auto remoteUrl = np.get<QString>(QStringLiteral("albumArtUrl"));
     if (remoteUrl.isEmpty()) {
-        qCWarning(KDECONNECT_PLUGIN_MPRISREMOTE) << "No url with art";
+        qCWarning(CONDUIT_PLUGIN_MPRISREMOTE) << "No url with art";
         return;
     }
     {
@@ -135,7 +135,7 @@ void AlbumArtCache::handleAlbumArt(const NetworkPacket &np)
         // hand a peer the power to put an arbitrary URL into backoff.
         QReadLocker locker{&m_cacheLock};
         if (!m_requests.isInFlight(remoteUrl)) {
-            qCWarning(KDECONNECT_PLUGIN_MPRISREMOTE) << "album art for a url we are not fetching:" << remoteUrl;
+            qCWarning(CONDUIT_PLUGIN_MPRISREMOTE) << "album art for a url we are not fetching:" << remoteUrl;
             return;
         }
     }
@@ -143,12 +143,12 @@ void AlbumArtCache::handleAlbumArt(const NetworkPacket &np)
     // These end the request as surely as a failed transfer does. Returning without saying so is
     // what leaves an entry FETCHING for the life of the process.
     if (!np.hasPayload()) {
-        qCWarning(KDECONNECT_PLUGIN_MPRISREMOTE) << "Empty album art!" << remoteUrl;
+        qCWarning(CONDUIT_PLUGIN_MPRISREMOTE) << "Empty album art!" << remoteUrl;
         failRequest(remoteUrl, QUrl{});
         return;
     }
     if (np.payloadSize() > CACHE_SIZE) {
-        qCWarning(KDECONNECT_PLUGIN_MPRISREMOTE) << "Art is too big!" << remoteUrl;
+        qCWarning(CONDUIT_PLUGIN_MPRISREMOTE) << "Art is too big!" << remoteUrl;
         failRequest(remoteUrl, QUrl{});
         return;
     }
@@ -157,7 +157,7 @@ void AlbumArtCache::handleAlbumArt(const NetworkPacket &np)
         QReadLocker locker{&m_cacheLock};
         auto *entry = m_cachedFiles.object(remoteUrl);
         if (entry != nullptr && entry->fetchStatus == IndexItem::SUCCESS) {
-            qCDebug(KDECONNECT_PLUGIN_MPRISREMOTE) << "Cache hit" << entry->file->localPath.fileName() << "for" << remoteUrl;
+            qCDebug(CONDUIT_PLUGIN_MPRISREMOTE) << "Cache hit" << entry->file->localPath.fileName() << "for" << remoteUrl;
             const auto file = entry->file;
             locker.unlock();
             finishRequest(remoteUrl, file);
@@ -171,18 +171,18 @@ void AlbumArtCache::handleAlbumArt(const NetworkPacket &np)
     auto *job = np.createPayloadTransferJob(localUrl);
     connect(job, &FileTransferJob::result, this, [this, job, remoteUrl, localUrl]() {
         if (job->error()) {
-            qCWarning(KDECONNECT_PLUGIN_MPRISREMOTE) << "art transfer error" << remoteUrl << "to" << localUrl << job->errorString();
+            qCWarning(CONDUIT_PLUGIN_MPRISREMOTE) << "art transfer error" << remoteUrl << "to" << localUrl << job->errorString();
             failRequest(remoteUrl, localUrl);
             return;
         }
         if (!QFile{localUrl.toLocalFile()}.exists()) {
-            qCWarning(KDECONNECT_PLUGIN_MPRISREMOTE) << "File doesn't exist" << localUrl;
+            qCWarning(CONDUIT_PLUGIN_MPRISREMOTE) << "File doesn't exist" << localUrl;
             failRequest(remoteUrl, localUrl);
             return;
         }
 
         auto fileSize = static_cast<qsizetype>(job->totalAmount(KJob::Unit::Bytes));
-        qCDebug(KDECONNECT_PLUGIN_MPRISREMOTE) << "Finished art transfer! from" << remoteUrl << "to" << localUrl << "size" << fileSize;
+        qCDebug(CONDUIT_PLUGIN_MPRISREMOTE) << "Finished art transfer! from" << remoteUrl << "to" << localUrl << "size" << fileSize;
         auto *indexItem = new IndexItem{localUrl};
         auto localPath = indexItem->file;
         {

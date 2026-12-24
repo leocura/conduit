@@ -30,7 +30,7 @@ DeviceIndicator::DeviceIndicator(DeviceDbusInterface *device)
     auto battery = new BatteryAction(device);
     addAction(battery);
     setWhenAvailable(
-        device->hasPlugin(QStringLiteral("kdeconnect_battery")),
+        device->hasPlugin(QStringLiteral("conduit_battery")),
         [battery](bool error, bool available) {
             battery->setVisible(available && !error && battery->hasBattery());
             battery->setDisabled(true);
@@ -40,7 +40,7 @@ DeviceIndicator::DeviceIndicator(DeviceDbusInterface *device)
     auto connectivity = new ConnectivityAction(device);
     addAction(connectivity);
     setWhenAvailable(
-        device->hasPlugin(QStringLiteral("kdeconnect_connectivity_report")),
+        device->hasPlugin(QStringLiteral("conduit_connectivity_report")),
         [connectivity](bool error, bool available) {
             connectivity->setVisible(available && !error);
             connectivity->setDisabled(true);
@@ -57,7 +57,7 @@ DeviceIndicator::DeviceIndicator(DeviceDbusInterface *device)
         sftpIface->deleteLater();
     });
     setWhenAvailable(
-        device->hasPlugin(QStringLiteral("kdeconnect_sftp")),
+        device->hasPlugin(QStringLiteral("conduit_sftp")),
         [browse](bool error, bool available) {
             browse->setVisible(available && !error);
         },
@@ -71,7 +71,7 @@ DeviceIndicator::DeviceIndicator(DeviceDbusInterface *device)
         clipboardIface->deleteLater();
     });
     setWhenAvailable(
-        device->hasPlugin(QStringLiteral("kdeconnect_clipboard")),
+        device->hasPlugin(QStringLiteral("conduit_clipboard")),
         [clipboard](bool error, bool available) {
             clipboard->setVisible(available && !error);
         },
@@ -85,7 +85,7 @@ DeviceIndicator::DeviceIndicator(DeviceDbusInterface *device)
         iface->deleteLater();
     });
     setWhenAvailable(
-        device->hasPlugin(QStringLiteral("kdeconnect_findmyphone")),
+        device->hasPlugin(QStringLiteral("conduit_findmyphone")),
         [findDevice](bool error, bool available) {
             findDevice->setVisible(available && !error);
         },
@@ -105,21 +105,21 @@ DeviceIndicator::DeviceIndicator(DeviceDbusInterface *device)
         }
     });
     setWhenAvailable(
-        device->hasPlugin(QStringLiteral("kdeconnect_share")),
+        device->hasPlugin(QStringLiteral("conduit_share")),
         [sendFile](bool error, bool available) {
             sendFile->setVisible(available && !error);
         },
         this);
 
     // SMS Messages
-    const QString kdeconnectsmsExecutable = QStandardPaths::findExecutable(QStringLiteral("conduit-sms"), {QCoreApplication::applicationDirPath()});
-    if (!kdeconnectsmsExecutable.isEmpty()) {
+    const QString conduitSmsExecutable = QStandardPaths::findExecutable(QStringLiteral("conduit-sms"), {QCoreApplication::applicationDirPath()});
+    if (!conduitSmsExecutable.isEmpty()) {
         auto smsapp = addAction(QIcon::fromTheme(QStringLiteral("message-new")), i18n("SMS Messages…"));
-        QObject::connect(smsapp, &QAction::triggered, device, [device, kdeconnectsmsExecutable]() {
-            QProcess::startDetached(kdeconnectsmsExecutable, {QStringLiteral("--device"), device->id()});
+        QObject::connect(smsapp, &QAction::triggered, device, [device, conduitSmsExecutable]() {
+            QProcess::startDetached(conduitSmsExecutable, {QStringLiteral("--device"), device->id()});
         });
         setWhenAvailable(
-            device->hasPlugin(QStringLiteral("kdeconnect_sms")),
+            device->hasPlugin(QStringLiteral("conduit_sms")),
             [smsapp](bool error, bool available) {
                 smsapp->setVisible(available && !error);
             },
@@ -134,7 +134,7 @@ DeviceIndicator::DeviceIndicator(DeviceDbusInterface *device)
 
     addAction(menuAction);
     setWhenAvailable(
-        device->hasPlugin(QStringLiteral("kdeconnect_remotecommands")),
+        device->hasPlugin(QStringLiteral("conduit_remotecommands")),
         [this, remoteCommandsMenu, menuAction](bool error, bool available) {
             menuAction->setVisible(available && !error);
 

@@ -9,22 +9,22 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-import io.github.leocura.conduit as KDEConnect
+import io.github.leocura.conduit as Conduit
 
 QtObject {
     id: root
 
-    required property KDEConnect.DeviceDbusInterface device
+    required property Conduit.DeviceDbusInterface device
 
     readonly property alias available: checker.available
 
-    readonly property KDEConnect.PluginChecker pluginChecker: KDEConnect.PluginChecker {
+    readonly property Conduit.PluginChecker pluginChecker: Conduit.PluginChecker {
         id: checker
         pluginName: "sftp"
         device: root.device
     }
 
-    property KDEConnect.SftpDbusInterface sftp
+    property Conduit.SftpDbusInterface sftp
 
     function browse(): void {
         if (sftp) {
@@ -34,7 +34,7 @@ QtObject {
 
     onAvailableChanged: {
         if (available) {
-            sftp = KDEConnect.SftpDbusInterfaceFactory.create(device.id());
+            sftp = Conduit.SftpDbusInterfaceFactory.create(device.id());
         } else {
             sftp = null;
         }

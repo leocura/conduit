@@ -92,7 +92,7 @@ void RemoteSinksModel::refreshSinkList()
     }
 
     if (!m_dbusInterface->isValid()) {
-        qCWarning(KDECONNECT_MODELS) << "dbus interface not valid";
+        qCWarning(CONDUIT_MODELS) << "dbus interface not valid";
         return;
     }
 

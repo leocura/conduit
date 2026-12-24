@@ -1,0 +1,24 @@
+{
+    "$schema": "../conduit.schema.json",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "leonardodearaujoaugusto@gmail.com",
+                "Name": "leocura"
+            }
+        ],
+        "Description": "Stream audio to and from the connected device",
+        "EnabledByDefault": true,
+        "Icon": "audio-speakers-symbolic",
+        "License": "GPL",
+        "Name": "Audio stream"
+    },
+    "X-Conduit-OutgoingPacketType": [
+        "kdeconnect.audiostream",
+        "kdeconnect.audiostream.request"
+    ],
+    "X-Conduit-SupportedPacketType": [
+        "kdeconnect.audiostream",
+        "kdeconnect.audiostream.request"
+    ]
+}

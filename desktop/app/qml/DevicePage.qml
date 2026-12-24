@@ -43,12 +43,12 @@ Kirigami.ScrollablePage {
                 root.currentDevice.unpair()
                 pageStack.pop(0)
             }
-            text: i18nd("kdeconnect-app", "Unpair")
+            text: i18nd("conduit-app", "Unpair")
             visible: root.currentDevice && root.currentDevice.isPaired
         },
         Kirigami.Action {
             icon.name: "hands-free"
-            text: i18nd("kdeconnect-app", "Send Ping")
+            text: i18nd("conduit-app", "Send Ping")
             visible: root.currentDevice && root.currentDevice.isPaired && root.currentDevice.isReachable
             onTriggered: {
                 root.currentDevice.pluginCall("ping", "sendPing");
@@ -138,7 +138,7 @@ Kirigami.ScrollablePage {
 
         property list<QtObject> plugins: [
             PluginItem {
-                name: i18nd("kdeconnect-app", "Multimedia control")
+                name: i18nd("conduit-app", "Multimedia control")
                 interfaceFactory: MprisDbusInterfaceFactory
                 component: "mpris.qml"
                 pluginName: "mprisremote"
@@ -146,7 +146,7 @@ Kirigami.ScrollablePage {
                 device: root.currentDevice
             },
             PluginItem {
-                name: i18nd("kdeconnect-app", "Notifications")
+                name: i18nd("conduit-app", "Notifications")
                 interfaceFactory: DeviceNotificationsDbusInterfaceFactory
                 component: "NotificationPanel.qml"
                 pluginName: "notifications"
@@ -154,7 +154,7 @@ Kirigami.ScrollablePage {
                 device: root.currentDevice
             },
             PluginItem {
-                name: i18nd("kdeconnect-app", "Remote input")
+                name: i18nd("conduit-app", "Remote input")
                 interfaceFactory: RemoteControlDbusInterfaceFactory
                 component: "mousepad.qml"
                 pluginName: "remotecontrol"
@@ -162,7 +162,7 @@ Kirigami.ScrollablePage {
                 device: root.currentDevice
             },
             PluginItem {
-                name: i18nd("kdeconnect-app", "Run command")
+                name: i18nd("conduit-app", "Run command")
                 interfaceFactory: RemoteCommandsDbusInterfaceFactory
                 component: "runcommand.qml"
                 pluginName: "remotecommands"
@@ -170,7 +170,7 @@ Kirigami.ScrollablePage {
                 device: root.currentDevice
             },
             PluginItem {
-                name: i18nd("kdeconnect-app", "Presentation Remote")
+                name: i18nd("conduit-app", "Presentation Remote")
                 interfaceFactory: RemoteKeyboardDbusInterfaceFactory
                 component: "presentationRemote.qml"
                 pluginName: "remotecontrol"
@@ -179,7 +179,7 @@ Kirigami.ScrollablePage {
                 hidden: root.currentDevice.type === "phone" || root.currentDevice.type === "tablet"
             },
             PluginItem {
-                name: i18nd("kdeconnect-app", "Audio stream")
+                name: i18nd("conduit-app", "Audio stream")
                 interfaceFactory: AudioStreamDbusInterfaceFactory
                 component: "audiostream.qml"
                 pluginName: "audiostream"
@@ -187,7 +187,7 @@ Kirigami.ScrollablePage {
                 device: root.currentDevice
             },
             PluginItem {
-                name: i18nd("kdeconnect-app", "Volume control")
+                name: i18nd("conduit-app", "Volume control")
                 interfaceFactory: RemoteSystemVolumeDbusInterfaceFactory
                 component: "volume.qml"
                 pluginName: "remotesystemvolume"
@@ -205,7 +205,7 @@ Kirigami.ScrollablePage {
             PluginItem {
                 readonly property var lockIface: LockDeviceDbusInterfaceFactory.create(root.currentDevice.id())
                 pluginName: "lockdevice"
-                name: lockIface.isLocked ? i18nd("kdeconnect-app", "Unlock") : i18nd("kdeconnect-app", "Lock")
+                name: lockIface.isLocked ? i18nd("conduit-app", "Unlock") : i18nd("conduit-app", "Lock")
                 onClick: () => lockIface.isLocked = !lockIface.isLocked;
                 section: "action"
                 device: root.currentDevice
@@ -213,7 +213,7 @@ Kirigami.ScrollablePage {
             PluginItem {
                 readonly property var findmyphoneIface: FindMyPhoneDbusInterfaceFactory.create(root.currentDevice.id())
                 pluginName: "findmyphone"
-                name: i18nd("kdeconnect-app", "Find Device")
+                name: i18nd("conduit-app", "Find Device")
                 section: "action"
                 onClick: () => findmyphoneIface.ring()
                 device: root.currentDevice
@@ -221,14 +221,14 @@ Kirigami.ScrollablePage {
             PluginItem {
                 readonly property var clipboardIface: ClipboardDbusInterfaceFactory.create(root.currentDevice.id())
                 pluginName: "clipboard"
-                name: i18nd("kdeconnect-app", "Send Clipboard")
+                name: i18nd("conduit-app", "Send Clipboard")
                 onClick: () => clipboardIface.sendClipboard()
                 section: "action"
                 device: root.currentDevice
             },
             PluginItem {
                 pluginName: "share"
-                name: i18nd("kdeconnect-app", "Share File")
+                name: i18nd("conduit-app", "Share File")
                 onClick: () => fileDialog.open()
                 section: "action"
                 device: root.currentDevice
@@ -275,7 +275,7 @@ Kirigami.ScrollablePage {
                 device: root.currentDevice
             },
             PluginItem {
-                name: i18nd("kdeconnect-app", "Address: %1 via %2", root.currentDevice.reachableAddresses, root.currentDevice.activeProviderNames)
+                name: i18nd("conduit-app", "Address: %1 via %2", root.currentDevice.reachableAddresses, root.currentDevice.activeProviderNames)
                 section: "info"
                 device: root.currentDevice
             }
@@ -284,18 +284,18 @@ Kirigami.ScrollablePage {
         Kirigami.PlaceholderMessage {
             // FIXME: not accessible. screen readers won't read this. Idem for the other PlaceholderMessages
             //        https://invent.kde.org/frameworks/kirigami/-/merge_requests/1482
-            text: i18nd("kdeconnect-app", "This device is not paired.")
+            text: i18nd("conduit-app", "This device is not paired.")
             anchors.centerIn: parent
             visible: root.currentDevice && root.currentDevice.isReachable && !root.currentDevice.isPaired && !root.currentDevice.isPairRequestedByPeer && !root.currentDevice.isPairRequested
             helpfulAction: Kirigami.Action {
-                text: i18ndc("kdeconnect-app", "Request pairing with a given device", "Pair")
+                text: i18ndc("conduit-app", "Request pairing with a given device", "Pair")
                 icon.name:"network-connect"
                 onTriggered: root.currentDevice.requestPairing()
             }
         }
 
         Kirigami.PlaceholderMessage {
-            text: i18nd("kdeconnect-app", "Pair requested\nKey: " + root.currentDevice.verificationKey)
+            text: i18nd("conduit-app", "Pair requested\nKey: " + root.currentDevice.verificationKey)
             anchors.centerIn: parent
             visible: root.currentDevice && root.currentDevice.isReachable && root.currentDevice.isPairRequested
             QQC2.BusyIndicator {
@@ -310,13 +310,13 @@ Kirigami.ScrollablePage {
             spacing: Kirigami.Units.largeSpacing
             RowLayout {
                 QQC2.Button {
-                    text: i18nd("kdeconnect-app", "Accept")
+                    text: i18nd("conduit-app", "Accept")
                     icon.name:"dialog-ok"
                     onClicked: root.currentDevice.acceptPairing()
                 }
 
                 QQC2.Button {
-                    text: i18nd("kdeconnect-app", "Reject")
+                    text: i18nd("conduit-app", "Reject")
                     icon.name:"dialog-cancel"
                     onClicked: root.currentDevice.cancelPairing()
                 }
@@ -327,7 +327,7 @@ Kirigami.ScrollablePage {
             // FIXME: not accessible. screen readers won't read this.
             //        https://invent.kde.org/frameworks/kirigami/-/merge_requests/1482
             visible: root.currentDevice && !root.currentDevice.isReachable
-            text: i18nd("kdeconnect-app", "This device is not reachable")
+            text: i18nd("conduit-app", "This device is not reachable")
             anchors.centerIn: parent
         }
     }
@@ -335,7 +335,7 @@ Kirigami.ScrollablePage {
     FileDialog {
         id: fileDialog
         readonly property var shareIface: root.currentDevice ? ShareDbusInterfaceFactory.create(root.currentDevice.id()) : null
-        title: i18nd("kdeconnect-app", "Please choose a file")
+        title: i18nd("conduit-app", "Please choose a file")
         currentFolder: StandardPaths.standardLocations(StandardPaths.HomeLocation)[0]
         fileMode: FileDialog.OpenFiles
         onAccepted: shareIface.shareUrls(fileDialog.selectedFiles)

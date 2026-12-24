@@ -45,7 +45,7 @@ kotlin {
 }
 
 android {
-    namespace = "org.kde.kdeconnect_tp"
+    namespace = "io.github.leocura.conduit"
     compileSdk = 37
     defaultConfig {
         // The app id is Conduit's; the namespace above stays upstream's, because it is what
@@ -230,7 +230,7 @@ abstract class FixCollectionsClassVisitorFactory :
                         descriptor: String?,
                         isInterface: Boolean
                     ) {
-                        val backportClass = "org/kde/kdeconnect/helpers/CollectionsBackport"
+                        val backportClass = "io/github/leocura/conduit/helpers/CollectionsBackport"
 
                         if (opcode == INVOKESTATIC && type == "java/util/Collections") {
                             val replaceRules = mapOf(
@@ -260,7 +260,7 @@ abstract class FixCollectionsClassVisitorFactory :
 }
 
 ksp {
-    arg("com.albertvaka.classindexksp.annotations", "org.kde.kdeconnect.plugins.PluginFactory.LoadablePlugin")
+    arg("com.albertvaka.classindexksp.annotations", "io.github.leocura.conduit.plugins.PluginFactory.LoadablePlugin")
 }
 
 androidComponents {

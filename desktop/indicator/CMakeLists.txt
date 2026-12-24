@@ -1,11 +1,11 @@
 add_definitions(-DTRANSLATION_DOMAIN=\"conduit-indicator\")
 
-qt_add_resources(kdeconnect_custom_icons_SRCS ${CMAKE_SOURCE_DIR}/icons/custom_icons.qrc)
+qt_add_resources(conduit_custom_icons_SRCS ${CMAKE_SOURCE_DIR}/icons/custom_icons.qrc)
 
 set(indicator_SRCS
     main.cpp
     deviceindicator.cpp
-    ${kdeconnect_custom_icons_SRCS}
+    ${conduit_custom_icons_SRCS}
     ${CMAKE_CURRENT_SOURCE_DIR}/systray_actions/battery_action.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/systray_actions/connectivity_action.cpp
 )
@@ -33,13 +33,13 @@ add_executable(conduit-indicator MACOSX_BUNDLE ${indicator_SRCS})
 
 ecm_qt_declare_logging_category(conduit-indicator
     HEADER indicator_debug.h
-    IDENTIFIER KDECONNECT_INDICATOR CATEGORY_NAME kdeconnect.indicator
-    EXPORT kdeconnect-kde DESCRIPTION "kdeconnect (indicator)")
+    IDENTIFIER CONDUIT_INDICATOR CATEGORY_NAME conduit.indicator
+    EXPORT conduit DESCRIPTION "conduit (indicator)")
 
 
 target_include_directories(conduit-indicator PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/systray_actions)
 
-target_link_libraries(conduit-indicator Qt::Widgets Qt::QuickControls2 KF6::CoreAddons KF6::I18n KF6::Notifications KF6::DBusAddons KF6::ColorScheme KF6::Crash kdeconnectdbusinterfaces kdeconnectmodels kdeconnectcore kdeconnectversion)
+target_link_libraries(conduit-indicator Qt::Widgets Qt::QuickControls2 KF6::CoreAddons KF6::I18n KF6::Notifications KF6::DBusAddons KF6::ColorScheme KF6::Crash conduitdbusinterfaces conduitmodels conduitcore conduitversion)
 
 if (WIN32)
     target_link_libraries(conduit-indicator windowsapp)
@@ -52,14 +52,14 @@ if (APPLE)
 target_link_libraries(conduit-indicator "-framework AppKit")
 # Apple app package
 set_target_properties(conduit-indicator PROPERTIES
-    OUTPUT_NAME "KDE Connect"
-    MACOSX_BUNDLE_BUNDLE_NAME "KDE Connect"
-    MACOSX_BUNDLE_LONG_VERSION_STRING "${KDECONNECT_VERSION_STRING}"
-    MACOSX_BUNDLE_SHORT_VERSION_STRING "${KDECONNECT_VERSION_MAJOR}.${KDECONNECT_VERSION_MINOR}.${KDECONNECT_VERSION_PATCH}"
+    OUTPUT_NAME "Conduit"
+    MACOSX_BUNDLE_BUNDLE_NAME "Conduit"
+    MACOSX_BUNDLE_LONG_VERSION_STRING "${CONDUIT_VERSION_STRING}"
+    MACOSX_BUNDLE_SHORT_VERSION_STRING "${CONDUIT_VERSION_MAJOR}.${CONDUIT_VERSION_MINOR}.${CONDUIT_VERSION_PATCH}"
     MACOSX_BUNDLE_GUI_IDENTIFIER "io.github.leocura.conduit"
     MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/Info.plist
 )
 endif()
 
-install(TARGETS conduit-indicator ${KDECONNECT_INSTALL_TARGETS_DEFAULT_ARGS_BUNDLE})
+install(TARGETS conduit-indicator ${CONDUIT_INSTALL_TARGETS_DEFAULT_ARGS_BUNDLE})
 install(PROGRAMS io.github.leocura.conduit.nonplasma.desktop DESTINATION ${KDE_INSTALL_APPDIR})

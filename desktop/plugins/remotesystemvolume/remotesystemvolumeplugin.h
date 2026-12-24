@@ -8,12 +8,12 @@
 
 #include <QObject>
 
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 #define PACKET_TYPE_SYSTEMVOLUME QStringLiteral("kdeconnect.systemvolume")
 #define PACKET_TYPE_SYSTEMVOLUME_REQUEST QStringLiteral("kdeconnect.systemvolume.request")
 
-class RemoteSystemVolumePlugin : public KdeConnectPlugin
+class RemoteSystemVolumePlugin : public ConduitPlugin
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.remotesystemvolume")
@@ -21,7 +21,7 @@ class RemoteSystemVolumePlugin : public KdeConnectPlugin
     Q_PROPERTY(QString deviceId READ deviceId CONSTANT)
 
 public:
-    using KdeConnectPlugin::KdeConnectPlugin;
+    using ConduitPlugin::ConduitPlugin;
 
     void receivePacket(const NetworkPacket &np) override;
     QString dbusPath() const override;

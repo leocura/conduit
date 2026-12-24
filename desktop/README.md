@@ -1,6 +1,6 @@
-# KDE Connect - desktop app
+# Conduit - desktop app
 
-KDE Connect is a multi-platform app that allows your devices to communicate (eg: your phone and your computer).
+Conduit is a multi-platform app that allows your devices to communicate (eg: your phone and your computer).
 
 ## (Some) Features
 - **Shared clipboard**: copy and paste between your phone and your computer (or any other device).
@@ -19,12 +19,12 @@ A user-focused wiki can be found on [KDE Userbase](https://userbase.kde.org/KDEC
 
 ## Supported platforms
 - Computers running Linux with Plasma, GNOME, elementary OS… any distro with Qt 6 support :)
-- Android, by installing the KDE Connect app from the [Play Store](https://play.google.com/store/apps/details?id=org.kde.kdeconnect_tp) or [F-Droid](https://f-droid.org/repository/browse/?fdid=org.kde.kdeconnect_tp).
+- Android, by installing the Conduit app from the [Play Store](https://play.google.com/store/apps/details?id=org.kde.conduit_tp) or [F-Droid](https://f-droid.org/repository/browse/?fdid=org.kde.conduit_tp).
 - iPhone and iPad, by installing from the [App Store](https://apps.apple.com/us/app/kde-connect/id1580245991)
 - Computers running Windows, by installing from the [Microsoft Store](https://apps.microsoft.com/store/detail/kde-connect/9N93MRMSXBF0)
 
 ## How to install
-These instructions explain how to install KDE Connect on your computer. You will also need to install it on your Android device and pair them together in the app before using this application. The Android app repository can be found [here](https://invent.kde.org/network/kdeconnect-android)
+These instructions explain how to install Conduit on your computer. You will also need to install it on your Android device and pair them together in the app before using this application. The Android app repository can be found [here](https://invent.kde.org/network/kdeconnect-android)
 
 ### On Linux
 Look in your distribution repo for a package called `kdeconnect-kde`,
@@ -34,16 +34,16 @@ found the repo :), instructions are
 [here](https://community.kde.org/KDEConnect#Linux_Desktop)
 
 ### On Mac or Windows
-Platforms other than Linux are not officially supported, as there has yet to be an official release of KDE Connect for MacOS or Windows. However, most of the features have already been ported to windows so you can compile KDE Connect for Windows using [Craft](https://community.kde.org/Craft). It hasn't yet been completely tested on MacOS, contributions and feedback are welcome!
+Platforms other than Linux are not officially supported, as there has yet to be an official release of Conduit for MacOS or Windows. However, most of the features have already been ported to windows so you can compile Conduit for Windows using [Craft](https://community.kde.org/Craft). It hasn't yet been completely tested on MacOS, contributions and feedback are welcome!
 
 ### On BSD
 It should work, but no promises :)
 
 
 ## How does it work?
-KDE Connect consists of a UI-agnostic "core" library that exposes a series of DBus interfaces, and several UI components that consume these DBus interfaces. This way, new UI components can be added to integrate better with specific platforms or desktops, without having to reimplement the protocol or any of the internals. The core KDE Connect library is also divided into 4 big blocks:
+Conduit consists of a UI-agnostic "core" library that exposes a series of DBus interfaces, and several UI components that consume these DBus interfaces. This way, new UI components can be added to integrate better with specific platforms or desktops, without having to reimplement the protocol or any of the internals. The core Conduit library is also divided into 4 big blocks:
 
-- **LinkProviders**: Are in charge of discovering other KDE Connect-enabled devices in the network and establishing a Link to them.
+- **LinkProviders**: Are in charge of discovering other Conduit-enabled devices in the network and establishing a Link to them.
 - **Devices**: Represent a remote device, abstracting the specific Link that is being used to reach it.
 - **NetworkPackets**: JSON-serializable and self-contained pieces of information to be sent by the plugins between devices.
 - **Plugins**: Independent pieces of code that implement a specific feature. Plugins will use NetworkPackets to exchange information through the network with other Plugins on a remote Device.
@@ -68,7 +68,7 @@ NetworkPackets can also have binary data attached that can't be serialized to JS
 
 ## Contributing
 
-To contribute patches, use [KDE Connect's GitLab](https://invent.kde.org/network/kdeconnect-kde). There you can also find a task list with stuff to do and links to other relevant resources. It is a good idea to also subscribe to the [KDE Connect mailing list](https://mail.kde.org/mailman/listinfo/kdeconnect). We can also be reached on IRC at #kdeconnect on irc.libera.chat or on [Telegram](https://t.me/joinchat/AOS6gA37orb2dZCLhqbZjg), contributions and feedback are warmly welcomed.
+To contribute patches, use [Conduit's GitLab](https://invent.kde.org/network/kdeconnect-kde). There you can also find a task list with stuff to do and links to other relevant resources. It is a good idea to also subscribe to the [Conduit mailing list](https://mail.kde.org/mailman/listinfo/kdeconnect). We can also be reached on IRC at #kdeconnect on irc.libera.chat or on [Telegram](https://t.me/joinchat/AOS6gA37orb2dZCLhqbZjg), contributions and feedback are warmly welcomed.
 
 For bug reporting, please use [KDE's Bugzilla](https://bugs.kde.org). Please do not use the issue tracker in GitLab since we want to keep everything in one place.
 

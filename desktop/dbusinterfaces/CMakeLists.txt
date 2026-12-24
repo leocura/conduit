@@ -30,7 +30,7 @@ set(dbusinterfaces_SRC
     dbusinterfaces.cpp
 )
 
-# KDE Connect dbus interfaces
+# Conduit dbus interfaces
 geninterface(${PROJECT_SOURCE_DIR}/core/daemon.h generated/daemoninterface)
 geninterface(${PROJECT_SOURCE_DIR}/core/device.h generated/deviceinterface)
 geninterface(${PROJECT_SOURCE_DIR}/plugins/audiostream/audiostreamplugin.h generated/audiostreaminterface)
@@ -68,27 +68,27 @@ if (UNIX AND NOT APPLE)
     geninterface(systeminterfaces/org.freedesktop.Avahi.ServiceBrowser.xml generated/systeminterfaces/avahiservicerbrowser)
 endif()
 
-add_library(kdeconnectdbusinterfaces STATIC)
-set_property(TARGET kdeconnectdbusinterfaces PROPERTY POSITION_INDEPENDENT_CODE ON)
+add_library(conduitdbusinterfaces STATIC)
+set_property(TARGET conduitdbusinterfaces PROPERTY POSITION_INDEPENDENT_CODE ON)
 
-target_sources(kdeconnectdbusinterfaces PRIVATE ${dbusinterfaces_SRC})
+target_sources(conduitdbusinterfaces PRIVATE ${dbusinterfaces_SRC})
 
-ecm_qt_declare_logging_category(kdeconnectdbusinterfaces
+ecm_qt_declare_logging_category(conduitdbusinterfaces
     HEADER dbusinterfaces_debug.h
-    IDENTIFIER KDECONNECT_DBUSINTERFACES CATEGORY_NAME kdeconnect.dbusinterfaces
-    EXPORT kdeconnect-kde DESCRIPTION "kdeconnect (dbus interfaces)")
+    IDENTIFIER CONDUIT_DBUSINTERFACES CATEGORY_NAME conduit.dbusinterfaces
+    EXPORT conduit DESCRIPTION "conduit (dbus interfaces)")
 
 
-set_target_properties(kdeconnectdbusinterfaces PROPERTIES
-    VERSION ${KDECONNECT_VERSION}
-    SOVERSION ${KDECONNECT_VERSION_MAJOR}
+set_target_properties(conduitdbusinterfaces PROPERTIES
+    VERSION ${CONDUIT_VERSION}
+    SOVERSION ${CONDUIT_VERSION_MAJOR}
 )
 
-generate_export_header(kdeconnectdbusinterfaces EXPORT_FILE_NAME ${CMAKE_CURRENT_BINARY_DIR}/kdeconnectdbusinterfaces_export.h BASE_NAME kdeconnectdbusinterfaces)
+generate_export_header(conduitdbusinterfaces EXPORT_FILE_NAME ${CMAKE_CURRENT_BINARY_DIR}/conduitdbusinterfaces_export.h BASE_NAME conduitdbusinterfaces)
 
-target_link_libraries(kdeconnectdbusinterfaces
+target_link_libraries(conduitdbusinterfaces
 LINK_PUBLIC
     Qt::DBus
 )
 
-qt_extract_metatypes(kdeconnectdbusinterfaces)
+qt_extract_metatypes(conduitdbusinterfaces)

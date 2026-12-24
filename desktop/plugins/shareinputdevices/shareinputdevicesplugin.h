@@ -10,12 +10,12 @@
 #include <QObject>
 #include <QPointF>
 
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 class InputCaptureSession;
 class QScreen;
 
-class ShareInputDevicesPlugin : public KdeConnectPlugin
+class ShareInputDevicesPlugin : public ConduitPlugin
 {
     Q_OBJECT
 public:

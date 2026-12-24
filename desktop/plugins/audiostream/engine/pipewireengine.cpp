@@ -51,9 +51,9 @@ bool PipeWireEngine::start(Role role, const Format &format, const QString &nodeN
     m_failed.store(false);
     m_stopping.store(false);
 
-    m_loop = pw_thread_loop_new("kdeconnect-audio", nullptr);
+    m_loop = pw_thread_loop_new("conduit-audio", nullptr);
     if (!m_loop) {
-        qCWarning(KDECONNECT_AUDIOSTREAM_ENGINE) << "could not create the PipeWire loop";
+        qCWarning(CONDUIT_AUDIOSTREAM_ENGINE) << "could not create the PipeWire loop";
         return false;
     }
 
@@ -86,7 +86,7 @@ bool PipeWireEngine::start(Role role, const Format &format, const QString &nodeN
 
     m_stream = pw_stream_new_simple(pw_thread_loop_get_loop(m_loop), name.constData(), props, &streamEvents, this);
     if (!m_stream) {
-        qCWarning(KDECONNECT_AUDIOSTREAM_ENGINE) << "could not create the PipeWire stream";
+        qCWarning(CONDUIT_AUDIOSTREAM_ENGINE) << "could not create the PipeWire stream";
         pw_thread_loop_destroy(m_loop);
         m_loop = nullptr;
         return false;
@@ -111,13 +111,13 @@ bool PipeWireEngine::start(Role role, const Format &format, const QString &nodeN
                                             params,
                                             1);
     if (connected < 0) {
-        qCWarning(KDECONNECT_AUDIOSTREAM_ENGINE) << "could not connect the PipeWire stream:" << spa_strerror(connected);
+        qCWarning(CONDUIT_AUDIOSTREAM_ENGINE) << "could not connect the PipeWire stream:" << spa_strerror(connected);
         stop();
         return false;
     }
 
     if (pw_thread_loop_start(m_loop) < 0) {
-        qCWarning(KDECONNECT_AUDIOSTREAM_ENGINE) << "could not start the PipeWire loop";
+        qCWarning(CONDUIT_AUDIOSTREAM_ENGINE) << "could not start the PipeWire loop";
         stop();
         return false;
     }
@@ -188,7 +188,7 @@ void PipeWireEngine::onStateChangedTrampoline(void *data, pw_stream_state old, p
     // node being removed under us; before that it is just the stream on its way up
     const bool lost = state == PW_STREAM_STATE_UNCONNECTED && old != PW_STREAM_STATE_CONNECTING;
     if (state == PW_STREAM_STATE_ERROR || lost) {
-        qCWarning(KDECONNECT_AUDIOSTREAM_ENGINE) << "PipeWire stream lost:" << (error ? error : "node removed");
+        qCWarning(CONDUIT_AUDIOSTREAM_ENGINE) << "PipeWire stream lost:" << (error ? error : "node removed");
         engine->m_failed.store(true, std::memory_order_relaxed);
     }
 }

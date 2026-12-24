@@ -12,7 +12,7 @@
 #include <QIODevice>
 #include <QSharedPointer>
 
-class KdeConnectPlugin;
+class ConduitPlugin;
 struct NotifyingApplication;
 
 #define PACKET_TYPE_NOTIFICATION QStringLiteral("kdeconnect.notification")
@@ -22,7 +22,7 @@ class NotificationsListener : public QObject
     Q_OBJECT
 
 public:
-    explicit NotificationsListener(KdeConnectPlugin *aPlugin);
+    explicit NotificationsListener(ConduitPlugin *aPlugin);
     ~NotificationsListener() override;
 
 protected:
@@ -30,7 +30,7 @@ protected:
     bool checkIsInBlacklist(const QString &appName, const QString &content);
     QSharedPointer<QIODevice> iconFromQImage(const QImage &image) const;
 
-    KdeConnectPlugin *m_plugin;
+    ConduitPlugin *m_plugin;
 
 private Q_SLOTS:
     void loadApplications();

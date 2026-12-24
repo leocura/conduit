@@ -6,49 +6,49 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
 
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- NoActionBar because we use a Toolbar widget as ActionBar -->
-    <style name="KdeConnectThemeBase" parent="Theme.Material3.DynamicColors.DayNight.NoActionBar">
+    <style name="ConduitThemeBase" parent="Theme.Material3.DynamicColors.DayNight.NoActionBar">
         <!-- The main color attributes -->
         <!-- Drawable definitions and overrides -->
 
-        <item name="materialCardViewStyle">@style/KdeConnectCardStyle</item>
+        <item name="materialCardViewStyle">@style/ConduitCardStyle</item>
 
         <!-- https://github.com/material-components/material-components-android/issues/2732 -->
-        <item name="alertDialogTheme">@style/KdeConnectDialogStyle</item>
+        <item name="alertDialogTheme">@style/ConduitDialogStyle</item>
     </style>
 
-    <style name="KdeConnectTheme" parent="KdeConnectThemeBase" />
+    <style name="ConduitTheme" parent="ConduitThemeBase" />
 
-    <style name="KdeConnectThemeBase.NoActionBar" parent="KdeConnectTheme">
+    <style name="ConduitThemeBase.NoActionBar" parent="ConduitTheme">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
     </style>
 
-    <style name="KdeConnectTheme.NoActionBar" parent="KdeConnectThemeBase.NoActionBar">
+    <style name="ConduitTheme.NoActionBar" parent="ConduitThemeBase.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">?attr/isLightTheme</item>
     </style>
 
-    <style name="KdeConnectTheme.Toolbar" parent="Widget.AppCompat.Toolbar">
+    <style name="ConduitTheme.Toolbar" parent="Widget.AppCompat.Toolbar">
     </style>
 
-    <style name="KdeConnectDialogStyle" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+    <style name="ConduitDialogStyle" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="android:layout" tools:ignore="PrivateResource">@layout/m3_alert_dialog</item>
         <item name="dialogCornerRadius" tools:ignore="PrivateResource">@dimen/m3_alert_dialog_corner_size</item>
     </style>
 
-    <style name="KdeConnectCardStyle" parent="@style/Widget.Material3.CardView.Elevated"/>
+    <style name="ConduitCardStyle" parent="@style/Widget.Material3.CardView.Elevated"/>
 
-    <style name="KdeConnectCardStyle.Filled" parent="@style/Widget.Material3.CardView.Filled"/>
+    <style name="ConduitCardStyle.Filled" parent="@style/Widget.Material3.CardView.Filled"/>
 
     <style name="MainNavigationView">
     </style>
 
-    <style name="KdeConnectButton.IconButton" parent="Widget.Material3.Button.IconButton.Filled">
+    <style name="ConduitButton.IconButton" parent="Widget.Material3.Button.IconButton.Filled">
         <item name="iconGravity">textStart</item>
         <item name="cornerRadius">24dp</item>
     </style>
 
-    <style name="KdeConnectButton.IconButton.Secondary" parent="Widget.Material3.Button.IconButton.Filled.Tonal">
+    <style name="ConduitButton.IconButton.Secondary" parent="Widget.Material3.Button.IconButton.Filled.Tonal">
         <item name="iconGravity">textStart</item>
         <item name="cornerRadius">12dp</item>
     </style>

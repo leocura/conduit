@@ -19,20 +19,20 @@
 
 #include "plugin_battery_debug.h"
 
-K_PLUGIN_CLASS_WITH_JSON(BatteryPlugin, "kdeconnect_battery.json")
+K_PLUGIN_CLASS_WITH_JSON(BatteryPlugin, "conduit_battery.json")
 
 const auto batteryDevice = Solid::DeviceInterface::Type::Battery;
 const auto primary = Solid::Battery::BatteryType::PrimaryBattery;
 
 BatteryPlugin::BatteryPlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
 {
     QList<Solid::Device> batteries = Solid::Device::listFromQuery(Solid::Predicate(batteryDevice, QStringLiteral("type"), primary));
 
     if (batteries.isEmpty()) {
-        qCWarning(KDECONNECT_PLUGIN_BATTERY) << "No Primary Battery detected on this system. This may be a bug.";
+        qCWarning(CONDUIT_PLUGIN_BATTERY) << "No Primary Battery detected on this system. This may be a bug.";
         QList<Solid::Device> allBatteries = Solid::Device::listFromType(batteryDevice);
-        qCWarning(KDECONNECT_PLUGIN_BATTERY) << "Total quantity of batteries found: " << allBatteries.size();
+        qCWarning(CONDUIT_PLUGIN_BATTERY) << "Total quantity of batteries found: " << allBatteries.size();
         return;
     }
 
@@ -108,7 +108,7 @@ void BatteryPlugin::slotChargeChanged()
     }
 
     if (batteryQuantity == 0) {
-        qCWarning(KDECONNECT_PLUGIN_BATTERY) << "Primary Battery seems to have been removed. Suspending packets until it is reconnected.";
+        qCWarning(CONDUIT_PLUGIN_BATTERY) << "Primary Battery seems to have been removed. Suspending packets until it is reconnected.";
         return;
     }
 
@@ -142,7 +142,7 @@ void BatteryPlugin::receivePacket(const NetworkPacket &np)
     if (thresholdEvent == ThresholdBatteryLow && !m_isCharging) {
         static const bool s_plasma = QStringView(qEnvironmentVariable("XDG_CURRENT_DESKTOP")).split(QLatin1Char(';')).contains(QLatin1String("KDE"));
         // Disabled because Solid takes care of showing a similar notification already
-        if (s_plasma && QCoreApplication::instance()->property("_kde_solid_has_kdeconnect_backend").toBool()) {
+        if (s_plasma && QCoreApplication::instance()->property("_kde_solid_has_conduit_backend").toBool()) {
             return;
         }
 

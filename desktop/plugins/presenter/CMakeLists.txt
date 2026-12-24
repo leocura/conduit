@@ -1,12 +1,12 @@
 qt_add_resources(presenter_SRCS assets.qrc)
 
-kdeconnect_add_plugin(kdeconnect_presenter SOURCES presenterplugin.cpp ${presenter_SRCS})
+conduit_add_plugin(conduit_presenter SOURCES presenterplugin.cpp ${presenter_SRCS})
 
-target_link_libraries(kdeconnect_presenter
-    kdeconnectcore
+target_link_libraries(conduit_presenter
+    conduitcore
     Qt::DBus
     Qt::Quick
     KF6::I18n
 )
 
-install(FILES "kdeconnect_presenter_config.qml" DESTINATION ${KDE_INSTALL_DATADIR}/kdeconnect)
+install(FILES "conduit_presenter_config.qml" DESTINATION ${KDE_INSTALL_DATADIR}/conduit)

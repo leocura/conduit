@@ -8,12 +8,12 @@
 
 #include <KFilePlacesModel>
 #include <core/device.h>
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 #define PACKET_TYPE_SFTP_REQUEST QStringLiteral("kdeconnect.sftp.request")
 class Mounter;
 
-class SftpPlugin : public KdeConnectPlugin
+class SftpPlugin : public ConduitPlugin
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.sftp")

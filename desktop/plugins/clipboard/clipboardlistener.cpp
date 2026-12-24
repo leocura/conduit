@@ -124,7 +124,7 @@ void ClipboardListener::setFile(const KJob *job)
         QUrl url = ftjob->destination();
 
         if (url.isEmpty()) {
-            qCDebug(KDECONNECT_PLUGIN_CLIPBOARD) << "Could not open the image for clipboard";
+            qCDebug(CONDUIT_PLUGIN_CLIPBOARD) << "Could not open the image for clipboard";
             return;
         }
 
@@ -134,7 +134,7 @@ void ClipboardListener::setFile(const KJob *job)
         mime->setUrls({url});
         clipboard->setMimeData(mime, QClipboard::Clipboard);
     } else {
-        qCDebug(KDECONNECT_PLUGIN_CLIPBOARD) << "Could not receive the image for clipboard";
+        qCDebug(CONDUIT_PLUGIN_CLIPBOARD) << "Could not receive the image for clipboard";
     }
 }
 

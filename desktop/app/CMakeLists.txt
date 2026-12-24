@@ -1,13 +1,13 @@
-qt_add_resources(kdeconnect_custom_icons_SRCS ${CMAKE_SOURCE_DIR}/icons/custom_icons.qrc)
+qt_add_resources(conduit_custom_icons_SRCS ${CMAKE_SOURCE_DIR}/icons/custom_icons.qrc)
 
 ecm_setup_version(${PROJECT_VERSION}
-    VARIABLE_PREFIX KDECONNECT
-    VERSION_HEADER ${CMAKE_CURRENT_BINARY_DIR}/kdeconnect-version.h
+    VARIABLE_PREFIX CONDUIT
+    VERSION_HEADER ${CMAKE_CURRENT_BINARY_DIR}/conduit-version.h
 )
 
 if (WIN32)
     include(ECMAddAppIcon)
-    ecm_add_app_icon(kdeconnect_SRCS ICONS
+    ecm_add_app_icon(conduit_SRCS ICONS
         ${CMAKE_SOURCE_DIR}/icons/app/sc-apps-conduit.svg
         ${CMAKE_SOURCE_DIR}/icons/windows/32-apps-conduit.png
         ${CMAKE_SOURCE_DIR}/icons/windows/48-apps-conduit.png
@@ -20,8 +20,8 @@ endif()
 
 add_executable(conduit-app
     main.cpp
-    ${kdeconnect_SRCS}
-    ${kdeconnect_custom_icons_SRCS}
+    ${conduit_SRCS}
+    ${conduit_custom_icons_SRCS}
 )
 
 if (APPLE)
@@ -68,5 +68,5 @@ if (APPLE)
 endif()
 
 set_target_properties(conduit-app PROPERTIES MACOSX_BUNDLE FALSE)
-install(TARGETS conduit-app ${KDECONNECT_INSTALL_TARGETS_DEFAULT_ARGS_BUNDLE})
+install(TARGETS conduit-app ${CONDUIT_INSTALL_TARGETS_DEFAULT_ARGS_BUNDLE})
 install(PROGRAMS io.github.leocura.conduit.app.desktop DESTINATION ${KDE_INSTALL_APPDIR})

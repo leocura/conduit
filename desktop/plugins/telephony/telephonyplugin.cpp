@@ -15,7 +15,7 @@
 #include <KNotification>
 #include <KPluginFactory>
 
-K_PLUGIN_CLASS_WITH_JSON(TelephonyPlugin, "kdeconnect_telephony.json")
+K_PLUGIN_CLASS_WITH_JSON(TelephonyPlugin, "conduit_telephony.json")
 
 void TelephonyPlugin::createNotification(const NetworkPacket &np)
 {
@@ -43,7 +43,7 @@ void TelephonyPlugin::createNotification(const NetworkPacket &np)
 
     Q_EMIT callReceived(type, phoneNumber, contactName);
 
-    qCDebug(KDECONNECT_PLUGIN_TELEPHONY) << "Creating notification with type:" << type;
+    qCDebug(CONDUIT_PLUGIN_TELEPHONY) << "Creating notification with type:" << type;
 
     if (!m_currentCallNotification) {
         m_currentCallNotification = new KNotification(type, KNotification::Persistent);

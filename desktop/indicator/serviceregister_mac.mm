@@ -11,11 +11,11 @@
 #include <QProcess>
 #include <QApplication>
 
-@interface KDEConnectSendFileService : NSObject
-- (void)sendViaKDEConnect:(NSPasteboard *)pboard userData:(NSString *)userData error:(NSString **)error;
+@interface ConduitSendFileService : NSObject
+- (void)sendViaConduit:(NSPasteboard *)pboard userData:(NSString *)userData error:(NSString **)error;
 @end
 
-static KDEConnectSendFileService *sendFileService = nil;
+static ConduitSendFileService *sendFileService = nil;
 
 static void cleanup_service()
 {
@@ -26,18 +26,18 @@ static void cleanup_service()
 }
 
 void registerServices() {
-    NSLog(@"Registering KDE Connect Send File Service");
-    KDEConnectSendFileService *sendFileService = [[KDEConnectSendFileService alloc] init]; 
+    NSLog(@"Registering Conduit Send File Service");
+    ConduitSendFileService *sendFileService = [[ConduitSendFileService alloc] init]; 
     qAddPostRoutine(cleanup_service);   // Remove after quit
 
-    NSRegisterServicesProvider(sendFileService, @"SendViaKDEConnect");
+    NSRegisterServicesProvider(sendFileService, @"SendViaConduit");
 
-    NSLog(@"KDE Connect Send File Service registered");
+    NSLog(@"Conduit Send File Service registered");
 }
 
-@implementation KDEConnectSendFileService
+@implementation ConduitSendFileService
 
-- (void)sendViaKDEConnect:(NSPasteboard *)pboard userData:(NSString *)userData error:(NSString **)error {
+- (void)sendViaConduit:(NSPasteboard *)pboard userData:(NSString *)userData error:(NSString **)error {
     Q_UNUSED(userData);
     Q_UNUSED(error);
 
@@ -49,13 +49,13 @@ void registerServices() {
         if ([[NSFileManager defaultManager] fileExistsAtPath:path isDirectory:&isDirectory]) {
             if (!isDirectory) {
                 if (QFile::exists(QCoreApplication::applicationDirPath() + QStringLiteral("/conduit-handler"))) {
-                    QProcess kdeconnect_handler;
-                    kdeconnect_handler.setProgram(QCoreApplication::applicationDirPath() + QStringLiteral("/conduit-handler"));
-                    kdeconnect_handler.setArguments({QString::fromNSString(path)});
-                    kdeconnect_handler.startDetached();
+                    QProcess conduit_handler;
+                    conduit_handler.setProgram(QCoreApplication::applicationDirPath() + QStringLiteral("/conduit-handler"));
+                    conduit_handler.setArguments({QString::fromNSString(path)});
+                    conduit_handler.startDetached();
                 } else {
                     alert = [[NSAlert alloc] init];
-                    [alert setInformativeText:@"Cannot find kdeconnect-handler"];
+                    [alert setInformativeText:@"Cannot find conduit-handler"];
                 }
             } else {
                 alert = [[NSAlert alloc] init];

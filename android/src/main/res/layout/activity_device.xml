@@ -10,7 +10,7 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    tools:context="org.kde.kdeconnect.ui.DeviceFragment">
+    tools:context="io.github.leocura.conduit.ui.DeviceFragment">
 
     <androidx.compose.ui.platform.ComposeView
         android:id="@+id/device_view"

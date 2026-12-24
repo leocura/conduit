@@ -17,12 +17,12 @@
 #include <QUdpSocket>
 
 #include "backends/linkprovider.h"
-#include "kdeconnectcore_export.h"
+#include "conduitcore_export.h"
 #include "landevicelink.h"
 #include "mdnsdiscovery.h"
 #include "server.h"
 
-class KDECONNECTCORE_EXPORT LanLinkProvider : public LinkProvider
+class CONDUITCORE_EXPORT LanLinkProvider : public LinkProvider
 {
     Q_OBJECT
 

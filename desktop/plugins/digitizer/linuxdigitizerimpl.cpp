@@ -43,7 +43,7 @@ void LinuxDigitizerImpl::startSession(int width, int height, int resolutionX, in
         endSession();
     }
 
-    qCDebug(KDECONNECT_PLUGIN_DIGITIZER) << "Starting a new drawing tablet session."
+    qCDebug(CONDUIT_PLUGIN_DIGITIZER) << "Starting a new drawing tablet session."
                                          << "width:" << width << "height:" << height << "resolutionX:" << resolutionX << "resolutionY:" << resolutionY;
 
     m_dev = libevdev_new();
@@ -66,21 +66,21 @@ void LinuxDigitizerImpl::startSession(int width, int height, int resolutionX, in
     enableAbsCode(m_dev, ABS_PRESSURE, 0, 1023, 0);
 
     if (int err = libevdev_uinput_create_from_device(m_dev, LIBEVDEV_UINPUT_OPEN_MANAGED, &m_uinput) != 0) {
-        qCCritical(KDECONNECT_PLUGIN_DIGITIZER) << "Failed to create uinput device:" << strerror(-err);
+        qCCritical(CONDUIT_PLUGIN_DIGITIZER) << "Failed to create uinput device:" << strerror(-err);
 
         Daemon::instance()->sendSimpleNotification(QStringLiteral("digitizerError"),
-                                                   i18n("KDE Connect Error"),
+                                                   i18n("Conduit Error"),
                                                    i18n("Unable to create a virtual drawing tablet. If this error persists, file a bug report."),
                                                    QStringLiteral("error"));
         return;
     }
 
-    qCDebug(KDECONNECT_PLUGIN_DIGITIZER) << "Started drawing tablet session successfully.";
+    qCDebug(CONDUIT_PLUGIN_DIGITIZER) << "Started drawing tablet session successfully.";
 }
 
 void LinuxDigitizerImpl::endSession()
 {
-    qCDebug(KDECONNECT_PLUGIN_DIGITIZER) << "Ending drawing tablet session.";
+    qCDebug(CONDUIT_PLUGIN_DIGITIZER) << "Ending drawing tablet session.";
 
     if (m_uinput != nullptr) {
         libevdev_uinput_destroy(m_uinput);
@@ -161,11 +161,11 @@ void LinuxDigitizerImpl::onToolEvent(ToolEvent event)
     }
 
     if (err != 0) {
-        qCCritical(KDECONNECT_PLUGIN_DIGITIZER) << "Failed to emit events:" << strerror(-err);
+        qCCritical(CONDUIT_PLUGIN_DIGITIZER) << "Failed to emit events:" << strerror(-err);
 
         Daemon::instance()->sendSimpleNotification(
             QStringLiteral("digitizerError"),
-            i18n("KDE Connect Error"),
+            i18n("Conduit Error"),
             i18n("Unable to process one or more input events for the virtual device. If this error persists, file a bug report."),
             QStringLiteral("error"));
 

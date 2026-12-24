@@ -18,14 +18,14 @@ Kirigami.Page {
 
     actions: [
         Kirigami.Action {
-            text: i18nd("kdeconnect-sms", "Open with default")
+            text: i18nd("conduit-sms", "Open with default")
             icon.name: "window-new"
             onTriggered: {
                 Qt.openUrlExternally(root.fileUrl);
             }
         },
         Kirigami.Action {
-            text: i18nd("kdeconnect-sms", "Download attachment…")
+            text: i18nd("conduit-sms", "Download attachment…")
             icon.name: "download"
             shortcut: StandardKey.Save
             onTriggered: {

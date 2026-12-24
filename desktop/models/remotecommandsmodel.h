@@ -11,7 +11,7 @@
 
 #include "dbusinterfaces.h"
 
-#include "kdeconnectmodels_export.h"
+#include "conduitmodels_export.h"
 
 struct Command {
     QString key;
@@ -19,7 +19,7 @@ struct Command {
     QString command;
 };
 
-class KDECONNECTMODELS_EXPORT RemoteCommandsModel : public QAbstractListModel
+class CONDUITMODELS_EXPORT RemoteCommandsModel : public QAbstractListModel
 {
     Q_OBJECT
     Q_PROPERTY(QString deviceId READ deviceId WRITE setDeviceId NOTIFY deviceIdChanged)

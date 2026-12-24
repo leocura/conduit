@@ -21,8 +21,8 @@ ColumnLayout {
 
     MessageDialog {
         id: messageDialog
-        title: i18nd("kdeconnect-sms", "Failed to send")
-        text: i18nd("kdeconnect-sms", "Max message size limit exceeded.")
+        title: i18nd("conduit-sms", "Failed to send")
+        text: i18nd("conduit-sms", "Max message size limit exceeded.")
 
         onAccepted: {
             messageDialog.close()
@@ -64,7 +64,7 @@ ColumnLayout {
                 Controls.TextArea {
                     width: parent.width
                     id: messageField
-                    placeholderText: i18nd("kdeconnect-sms", "Send a message…")
+                    placeholderText: i18nd("conduit-sms", "Send a message…")
                     wrapMode: TextEdit.Wrap
                     topPadding: Kirigami.Units.gridUnit * 0.5
                     bottomPadding: topPadding

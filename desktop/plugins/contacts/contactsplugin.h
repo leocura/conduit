@@ -9,7 +9,7 @@
 class QObject;
 #include <QStandardPaths>
 
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 /**
  * Used to request the device send the unique ID and last-changed timestamp of every contact
@@ -73,7 +73,7 @@ Q_DECLARE_METATYPE(uID)
 typedef QStringList uIDList_t;
 Q_DECLARE_METATYPE(uIDList_t)
 
-class ContactsPlugin : public KdeConnectPlugin
+class ContactsPlugin : public ConduitPlugin
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.contacts")

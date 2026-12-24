@@ -1,17 +1,17 @@
-add_definitions(-DTRANSLATION_DOMAIN="kdeconnect-fileitemaction")
+add_definitions(-DTRANSLATION_DOMAIN="conduit-fileitemaction")
 
-add_library(kdeconnectfileitemaction MODULE sendfileitemaction.cpp deviceactionjob.cpp)
+add_library(conduitfileitemaction MODULE sendfileitemaction.cpp deviceactionjob.cpp)
 
-ecm_qt_declare_logging_category(kdeconnectfileitemaction
-    HEADER kdeconnect_fileitemaction_debug.h
-    IDENTIFIER KDECONNECT_FILEITEMACTION CATEGORY_NAME kdeconnect.fileitemaction
-    EXPORT kdeconnect-kde DESCRIPTION "kdeconnect (fileitemaction)")
+ecm_qt_declare_logging_category(conduitfileitemaction
+    HEADER conduit_fileitemaction_debug.h
+    IDENTIFIER CONDUIT_FILEITEMACTION CATEGORY_NAME conduit.fileitemaction
+    EXPORT conduit DESCRIPTION "conduit (fileitemaction)")
 target_link_libraries(
-    kdeconnectfileitemaction
+    conduitfileitemaction
     KF6::KIOWidgets
     KF6::I18n
-    kdeconnectdbusinterfaces
-    kdeconnectmodels
-    kdeconnectcore
+    conduitdbusinterfaces
+    conduitmodels
+    conduitcore
 )
-install(TARGETS kdeconnectfileitemaction DESTINATION ${KDE_INSTALL_PLUGINDIR}/kf6/kfileitemaction)
+install(TARGETS conduitfileitemaction DESTINATION ${KDE_INSTALL_PLUGINDIR}/kf6/kfileitemaction)

@@ -22,10 +22,10 @@
 #endif
 #endif
 
-K_PLUGIN_CLASS_WITH_JSON(MousepadPlugin, "kdeconnect_mousepad.json")
+K_PLUGIN_CLASS_WITH_JSON(MousepadPlugin, "conduit_mousepad.json")
 
 MousepadPlugin::MousepadPlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
     , m_impl(nullptr)
 {
 #if defined(Q_OS_WIN)
@@ -44,7 +44,7 @@ MousepadPlugin::MousepadPlugin(QObject *parent, const QVariantList &args)
 #endif
 
     if (!m_impl) {
-        qDebug() << "KDE Connect was built without" << QGuiApplication::platformName() << "support";
+        qDebug() << "Conduit was built without" << QGuiApplication::platformName() << "support";
     }
 }
 

@@ -9,14 +9,14 @@
 #include <QMap>
 #include <QObject>
 
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 #include <PulseAudioQt/Sink>
 
 #define PACKET_TYPE_SYSTEMVOLUME QStringLiteral("kdeconnect.systemvolume")
 #define PACKET_TYPE_SYSTEMVOLUME_REQUEST QStringLiteral("kdeconnect.systemvolume.request")
 
-class SystemvolumePlugin : public KdeConnectPlugin
+class SystemvolumePlugin : public ConduitPlugin
 {
     Q_OBJECT
 

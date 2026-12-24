@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: 2026 KDE Connect contributors
+ * SPDX-FileCopyrightText: 2026 Conduit contributors
  *
  * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
  */
@@ -8,12 +8,12 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-import io.github.leocura.conduit as KDEConnect
+import io.github.leocura.conduit as Conduit
 
 QtObject {
     id: root
 
-    required property KDEConnect.DeviceDbusInterface device
+    required property Conduit.DeviceDbusInterface device
 
     readonly property alias available: checker.available
     readonly property bool charging: battery?.isCharging ?? false
@@ -23,25 +23,25 @@ QtObject {
 
     readonly property string displayString: {
         if (charge < 0) {
-            return i18nd("kdeconnect-app", "Battery: No info");
+            return i18nd("conduit-app", "Battery: No info");
         } else if (charging) {
-            return i18nd("kdeconnect-app", "Battery: %1% (Charging)", charge);
+            return i18nd("conduit-app", "Battery: %1% (Charging)", charge);
         } else {
-            return i18nd("kdeconnect-app", "Battery: %1%", charge);
+            return i18nd("conduit-app", "Battery: %1%", charge);
         }
     }
 
-    readonly property KDEConnect.PluginChecker pluginChecker: KDEConnect.PluginChecker {
+    readonly property Conduit.PluginChecker pluginChecker: Conduit.PluginChecker {
         id: checker
         pluginName: "battery"
         device: root.device
     }
 
-    property KDEConnect.BatteryDbusInterface battery
+    property Conduit.BatteryDbusInterface battery
 
     onAvailableChanged: {
         if (available && device) {
-            battery = KDEConnect.DeviceBatteryDbusInterfaceFactory.create(device.id());
+            battery = Conduit.DeviceBatteryDbusInterfaceFactory.create(device.id());
         } else {
             battery = null;
         }

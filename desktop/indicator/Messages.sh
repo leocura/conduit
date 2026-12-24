@@ -1,3 +1,3 @@
 #!/usr/bin/env bash
 
-$XGETTEXT `find . -name '*.cpp'` -o $podir/kdeconnect-indicator.pot
+$XGETTEXT `find . -name '*.cpp'` -o $podir/conduit-indicator.pot

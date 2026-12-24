@@ -9,14 +9,14 @@
 
 #include "plugin_virtualmonitor_debug.h"
 #include <QJsonObject>
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 #define PACKET_TYPE_VIRTUALMONITOR QStringLiteral("kdeconnect.virtualmonitor")
 #define PACKET_TYPE_VIRTUALMONITOR_REQUEST QStringLiteral("kdeconnect.virtualmonitor.request")
 
 class QProcess;
 
-class VirtualMonitorPlugin : public KdeConnectPlugin
+class VirtualMonitorPlugin : public ConduitPlugin
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.virtualmonitor")
@@ -25,7 +25,7 @@ class VirtualMonitorPlugin : public KdeConnectPlugin
     Q_PROPERTY(bool active READ active NOTIFY activeChanged)
 
 public:
-    using KdeConnectPlugin::KdeConnectPlugin;
+    using ConduitPlugin::ConduitPlugin;
     ~VirtualMonitorPlugin() override;
 
     Q_SCRIPTABLE bool requestVirtualMonitor();

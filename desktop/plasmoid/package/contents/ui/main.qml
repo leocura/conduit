@@ -10,7 +10,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 import org.kde.config as KConfig
-import io.github.leocura.conduit as KDEConnect
+import io.github.leocura.conduit as Conduit
 import org.kde.kquickcontrolsaddons as KQuickControlsAddons
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
@@ -25,19 +25,19 @@ PlasmoidItem {
         PlasmaCore.Types.LeftEdge,
     ].includes(Plasmoid.location)
 
-    KDEConnect.DevicesModel {
+    Conduit.DevicesModel {
         id: connectedDeviceModel
-        displayFilter: KDEConnect.DevicesModel.Paired | KDEConnect.DevicesModel.Reachable
+        displayFilter: Conduit.DevicesModel.Paired | Conduit.DevicesModel.Reachable
     }
 
-    KDEConnect.DevicesModel {
+    Conduit.DevicesModel {
         id: pairedDeviceModel
-        displayFilter: KDEConnect.DevicesModel.Paired
+        displayFilter: Conduit.DevicesModel.Paired
     }
 
     Plasmoid.icon: inPanel
-        ? "kdeconnect-tray-symbolic"
-        : "kdeconnect-tray"
+        ? "conduit-tray-symbolic"
+        : "conduit-tray"
 
     Plasmoid.status: connectedDeviceModel.count > 0 ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.PassiveStatus
 
@@ -52,9 +52,9 @@ PlasmoidItem {
 
     PlasmaCore.Action {
         id: configureAction
-        text: i18n("KDE Connect Settings…")
+        text: i18n("Conduit Settings…")
         icon.name: "configure"
-        onTriggered: KDEConnect.OpenConfig.openConfiguration()
+        onTriggered: Conduit.OpenConfig.openConfiguration()
     }
 
     Component.onCompleted: {

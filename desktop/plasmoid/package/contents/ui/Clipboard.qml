@@ -9,22 +9,22 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-import io.github.leocura.conduit as KDEConnect
+import io.github.leocura.conduit as Conduit
 
 QtObject {
     id: root
 
-    required property KDEConnect.DeviceDbusInterface device
+    required property Conduit.DeviceDbusInterface device
 
     readonly property alias available: checker.available
 
-    readonly property KDEConnect.PluginChecker pluginChecker: KDEConnect.PluginChecker {
+    readonly property Conduit.PluginChecker pluginChecker: Conduit.PluginChecker {
         id: checker
         pluginName: "clipboard"
         device: root.device
     }
 
-    property KDEConnect.ClipboardDbusInterface clipboard
+    property Conduit.ClipboardDbusInterface clipboard
 
     function sendClipboard(): void {
         if (clipboard) {
@@ -34,7 +34,7 @@ QtObject {
 
     onAvailableChanged: {
         if (available) {
-            clipboard = KDEConnect.ClipboardDbusInterfaceFactory.create(device.id());
+            clipboard = Conduit.ClipboardDbusInterfaceFactory.create(device.id());
         } else {
             clipboard = null;
         }

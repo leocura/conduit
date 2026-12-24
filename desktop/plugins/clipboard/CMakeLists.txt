@@ -1,9 +1,9 @@
-kdeconnect_add_plugin(kdeconnect_clipboard SOURCES clipboardplugin.cpp clipboardlistener.cpp)
+conduit_add_plugin(conduit_clipboard SOURCES clipboardplugin.cpp clipboardlistener.cpp)
 
-target_link_libraries(kdeconnect_clipboard kdeconnectcore
+target_link_libraries(conduit_clipboard conduitcore
     Qt::DBus
     KF6::GuiAddons
-    ${kdeconnect_clipboard_WL_LINK_LIBS}
+    ${conduit_clipboard_WL_LINK_LIBS}
 )
 
-install(FILES "kdeconnect_clipboard_config.qml" DESTINATION ${KDE_INSTALL_DATADIR}/kdeconnect)
+install(FILES "conduit_clipboard_config.qml" DESTINATION ${KDE_INSTALL_DATADIR}/conduit)

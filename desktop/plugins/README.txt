@@ -1,4 +1,4 @@
-Writing a plugin for KDE Connect
+Writing a plugin for Conduit
 =================================
 
 For the desktop client (this project):
@@ -14,7 +14,7 @@ For the desktop client (this project):
 8. Edit findmyphoneplugin.cpp and findmyphoneplugin.h.
   A. Change license header.
   B. Replace (case sensitive) "ping" with "findmyphone", "PingPlugin" with "FindMyPhonePlugin" and "PING" with "FINDMYPHONE".
-9. Edit kdeconnect_findmyphone.json file:
+9. Edit conduit_findmyphone.json file:
   A. Replace "ping" with "findmyphone".
   B. Change name, description, icon, author, email, version, website, license info.
   C. Remove all the translations

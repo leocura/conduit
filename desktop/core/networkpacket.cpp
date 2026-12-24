@@ -17,7 +17,7 @@
 
 #include "dbushelper.h"
 #include "filetransferjob.h"
-#include "kdeconnectconfig.h"
+#include "conduitconfig.h"
 #include "pluginloader.h"
 
 QDebug operator<<(QDebug s, const NetworkPacket &pkg)
@@ -54,7 +54,7 @@ QByteArray NetworkPacket::serialize() const
 
     QByteArray json = QJsonDocument(obj).toJson(QJsonDocument::Compact);
     if (json.isEmpty()) {
-        qCDebug(KDECONNECT_CORE) << "Serialization error:";
+        qCDebug(CONDUIT_CORE) << "Serialization error:";
     } else {
         json.append('\n');
     }
@@ -68,7 +68,7 @@ bool NetworkPacket::unserialize(const QByteArray &a, NetworkPacket *np)
     QJsonParseError parseError;
     QJsonDocument obj = QJsonDocument::fromJson(a, &parseError);
     if (obj.isNull()) {
-        qCDebug(KDECONNECT_CORE) << "Unserialization error:" << parseError.errorString();
+        qCDebug(CONDUIT_CORE) << "Unserialization error:" << parseError.errorString();
         return false;
     }
 

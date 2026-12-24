@@ -8,7 +8,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import io.github.leocura.conduit
-import io.github.leocura.conduit as KDEConnect
+import io.github.leocura.conduit as Conduit
 import org.kde.kirigami as Kirigami
 import org.kde.kitemmodels as KItemModels
 
@@ -28,7 +28,7 @@ Kirigami.ScrollablePage {
         Repeater {
             id: notificationsView
 
-            model: KDEConnect.NotificationsModel {
+            model: Conduit.NotificationsModel {
                 id: notificationsModel
 
                 deviceId: device.id()

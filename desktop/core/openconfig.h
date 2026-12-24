@@ -8,9 +8,9 @@
 
 #include <QObject>
 
-#include "kdeconnectcore_export.h"
+#include "conduitcore_export.h"
 
-class KDECONNECTCORE_EXPORT OpenConfig : public QObject
+class CONDUITCORE_EXPORT OpenConfig : public QObject
 {
     Q_OBJECT
 public:

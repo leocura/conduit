@@ -18,7 +18,7 @@
 
 #include "serviceregister_mac.h"
 #include <dbushelper.h>
-#include <kdeconnectconfig.h>
+#include <conduitconfig.h>
 
 IndicatorHelper::IndicatorHelper()
 {
@@ -31,7 +31,7 @@ IndicatorHelper::~IndicatorHelper()
 
 void IndicatorHelper::iconPathHook()
 {
-    const QString iconPath = QStandardPaths::locate(QStandardPaths::AppDataLocation, QStringLiteral("kdeconnect-icons"), QStandardPaths::LocateDirectory);
+    const QString iconPath = QStandardPaths::locate(QStandardPaths::AppDataLocation, QStringLiteral("conduit-icons"), QStandardPaths::LocateDirectory);
     if (!iconPath.isNull()) {
         QStringList themeSearchPaths = QIcon::themeSearchPaths();
         themeSearchPaths << iconPath;
@@ -44,18 +44,18 @@ int IndicatorHelper::startDaemon()
     int dbusStatus = DBusHelper::startDBusDaemon();
     if (dbusStatus) {
         QMessageBox::critical(nullptr,
-                              i18n("KDE Connect"),
+                              i18n("Conduit"),
                               i18n("Cannot connect to DBus\n"
-                                   "KDE Connect will quit"),
+                                   "Conduit will quit"),
                               QMessageBox::Abort,
                               QMessageBox::Abort);
         QApplication::exit(dbusStatus);
     }
 
-    // Start kdeconnectd, the daemon will not duplicate when there is already one
+    // Start conduitd, the daemon will not duplicate when there is already one
     QString daemonPath = QCoreApplication::applicationDirPath() + QLatin1String("/conduitd");
     if (!QFile::exists(daemonPath)) {
-        QMessageBox::critical(nullptr, i18n("KDE Connect"), i18n("Cannot find kdeconnectd"), QMessageBox::Abort, QMessageBox::Abort);
+        QMessageBox::critical(nullptr, i18n("Conduit"), i18n("Cannot find conduitd"), QMessageBox::Abort, QMessageBox::Abort);
         QApplication::exit(-10);
     }
     QProcess::startDetached(daemonPath);
@@ -64,7 +64,7 @@ int IndicatorHelper::startDaemon()
 
 void IndicatorHelper::systrayIconHook(KStatusNotifierItem &systray)
 {
-    QString iconPathInBundle = QStringLiteral("kdeconnect-icons/hicolor/scalable/apps/conduitindicator.svg");
+    QString iconPathInBundle = QStringLiteral("conduit-icons/hicolor/scalable/apps/conduitindicator.svg");
     QString iconPath = QStandardPaths::locate(QStandardPaths::AppLocalDataLocation, iconPathInBundle);
     QIcon icon(iconPath);
     icon.setIsMask(true); // Make icon adapt to menu bar color

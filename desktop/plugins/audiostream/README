@@ -26,7 +26,7 @@ The drift compensator resamples by a fraction of a percent to hold the playback 
 taking up the trend of a 30 second average of the fill rather than the level itself. See PROTOCOL.md
 for why the level alone does not work.
 
-The user interface lives in three places: kdeconnect_audiostream_config.qml for the settings,
+The user interface lives in three places: conduit_audiostream_config.qml for the settings,
 app/qml/audiostream.qml for the device page, and plasmoid/package/contents/ui/AudioStream.qml for
 the applet's "Play audio on <device>" action.
 

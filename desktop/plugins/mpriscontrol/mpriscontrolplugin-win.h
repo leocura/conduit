@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 #include <variant>
 
@@ -27,7 +27,7 @@ using namespace Windows::Foundation;
 
 #define PACKET_TYPE_MPRIS QStringLiteral("kdeconnect.mpris")
 
-class MprisControlPlugin : public KdeConnectPlugin
+class MprisControlPlugin : public ConduitPlugin
 {
     Q_OBJECT
 

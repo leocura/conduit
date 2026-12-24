@@ -16,10 +16,10 @@
 
 #include <Windows.h>
 
-K_PLUGIN_CLASS_WITH_JSON(LockDevicePlugin, "kdeconnect_lockdevice.json")
+K_PLUGIN_CLASS_WITH_JSON(LockDevicePlugin, "conduit_lockdevice.json")
 
 LockDevicePlugin::LockDevicePlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
     , m_remoteLocked(false)
 {
 }

@@ -1,3 +1,3 @@
 #!/usr/bin/env bash
 
-$XGETTEXT `find . -name '*.cpp'` -o $podir/kdeconnect-cli.pot
+$XGETTEXT `find . -name '*.cpp'` -o $podir/conduit-cli.pot

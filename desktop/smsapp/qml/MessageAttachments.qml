@@ -111,7 +111,7 @@ Item {
             }
 
             Label {
-                text: i18nd("kdeconnect-sms", "Audio clip")
+                text: i18nd("conduit-sms", "Audio clip")
             }
         }
     }

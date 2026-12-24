@@ -8,14 +8,14 @@
 
 #include <QObject>
 
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 #include "mprisremoteplayer.h"
 
 #define PACKET_TYPE_MPRIS_REQUEST QStringLiteral("kdeconnect.mpris.request")
 #define PACKET_TYPE_MPRIS QStringLiteral("kdeconnect.mpris")
 
-class MprisRemotePlugin : public KdeConnectPlugin
+class MprisRemotePlugin : public ConduitPlugin
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.mprisremote")
@@ -32,7 +32,7 @@ class MprisRemotePlugin : public KdeConnectPlugin
     Q_PROPERTY(bool canSeek READ canSeek NOTIFY propertiesChanged)
 
 public:
-    using KdeConnectPlugin::KdeConnectPlugin;
+    using ConduitPlugin::ConduitPlugin;
 
     explicit MprisRemotePlugin(QObject *parent, const QVariantList &args);
 

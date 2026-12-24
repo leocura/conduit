@@ -16,7 +16,7 @@
 #include <QStringList>
 #include <QTimer>
 
-#include <core/kdeconnectplugin.h>
+#include <core/conduitplugin.h>
 
 #include "session.h"
 #include "sessionintent.h"
@@ -35,7 +35,7 @@ struct PeerCapabilities {
     QString role;
 };
 
-class AudioStreamPlugin : public KdeConnectPlugin
+class AudioStreamPlugin : public ConduitPlugin
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "io.github.leocura.conduit.device.audiostream")
@@ -114,7 +114,7 @@ private:
     void closeSession(const QString &sessionId, const QString &reason, bool tellPeer, IntentAction action = IntentAction::Judge);
     bool hasSessionSending(bool localSends) const;
 
-    /// Settings owned by kdeconnect_audiostream_config.qml.
+    /// Settings owned by conduit_audiostream_config.qml.
     QString configuredProfile() const;
     bool receivingAllowed() const;
     /// @p reason is the teardown reason when @p started is false; empty when nobody said.

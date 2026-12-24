@@ -16,11 +16,11 @@
 #include "compositeuploadjob.h"
 #include "deviceinfo.h"
 #include "uploadjob.h"
-#include <kdeconnectcore_export.h>
+#include <conduitcore_export.h>
 
 class LanLinkProvider;
 
-class KDECONNECTCORE_EXPORT LanDeviceLink : public DeviceLink
+class CONDUITCORE_EXPORT LanDeviceLink : public DeviceLink
 {
     Q_OBJECT
 

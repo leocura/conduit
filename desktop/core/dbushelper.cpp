@@ -15,7 +15,7 @@
 #include <QStandardPaths>
 #include <QUrl>
 
-#include "kdeconnectconfig.h"
+#include "conduitconfig.h"
 
 #ifdef Q_OS_MAC
 #include <KLocalizedString>
@@ -111,51 +111,51 @@ int startDBusDaemon()
     QFile dbusAddressFile(PrivateDBusAddressPath);
 
     if (!dbusAddressFile.open(QFile::ReadOnly | QFile::Text)) {
-        qCCritical(KDECONNECT_CORE) << "Private DBus enabled but error read private dbus address conf";
+        qCCritical(CONDUIT_CORE) << "Private DBus enabled but error read private dbus address conf";
         return -1;
     }
 
     QTextStream in(&dbusAddressFile);
 
-    qCDebug(KDECONNECT_CORE) << "Waiting for private dbus";
+    qCDebug(CONDUIT_CORE) << "Waiting for private dbus";
 
     int retry = 0;
     QString addr = in.readLine();
     while (addr.length() == 0 && retry < 150) {
-        qCDebug(KDECONNECT_CORE) << "Retry reading private DBus address";
+        qCDebug(CONDUIT_CORE) << "Retry reading private DBus address";
         QThread::msleep(100);
         retry++;
         addr = in.readLine(); // Read until first not empty line
     }
 
     if (addr.length() == 0) {
-        qCCritical(KDECONNECT_CORE) << "Private DBus enabled but read private dbus address failed";
+        qCCritical(CONDUIT_CORE) << "Private DBus enabled but read private dbus address failed";
         return -2;
     }
 
-    qCDebug(KDECONNECT_CORE) << "Private dbus address: " << addr;
+    qCDebug(CONDUIT_CORE) << "Private dbus address: " << addr;
 
     QRegularExpressionMatch path;
     if (!addr.contains(QRegularExpression(QStringLiteral("path=(?<path>/tmp/dbus-[A-Za-z0-9]+)")), &path)) {
-        qCCritical(KDECONNECT_CORE) << "Fail to parse dbus address";
+        qCCritical(CONDUIT_CORE) << "Fail to parse dbus address";
         return -3;
     }
 
     QString dbusAddress = path.captured(QStringLiteral("path"));
-    qCDebug(KDECONNECT_CORE) << "DBus address: " << dbusAddress;
+    qCDebug(CONDUIT_CORE) << "DBus address: " << dbusAddress;
     if (dbusAddress.isEmpty()) {
-        qCCritical(KDECONNECT_CORE) << "Fail to extract dbus address";
+        qCCritical(CONDUIT_CORE) << "Fail to extract dbus address";
         return -4;
     }
 
     setLaunchctlEnv(dbusAddress);
 
     if (!QDBusConnection::sessionBus().isConnected()) {
-        qCCritical(KDECONNECT_CORE) << "Invalid env:" << dbusAddress;
+        qCCritical(CONDUIT_CORE) << "Invalid env:" << dbusAddress;
         return -5;
     }
 
-    qCDebug(KDECONNECT_CORE) << "Private D-Bus daemon launched and connected.";
+    qCDebug(CONDUIT_CORE) << "Private D-Bus daemon launched and connected.";
     return 0;
 }
 

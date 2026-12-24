@@ -20,7 +20,7 @@
 
 #include <algorithm>
 
-#include "kdeconnect_fileitemaction_debug.h"
+#include "conduit_fileitemaction_debug.h"
 
 DeviceActionJob::DeviceActionJob(const QList<QUrl> &urls, QObject *parent)
     : QObject(parent)
@@ -47,7 +47,7 @@ void DeviceActionJob::start(QObject *actionParent)
         watcher->deleteLater();
         QDBusPendingReply<QStringList> reply = *watcher;
         if (reply.isError()) {
-            qCWarning(KDECONNECT_FILEITEMACTION) << "Failed to get list of devices:" << reply.error().message();
+            qCWarning(CONDUIT_FILEITEMACTION) << "Failed to get list of devices:" << reply.error().message();
             Q_EMIT finished({});
             return;
         }
@@ -56,7 +56,7 @@ void DeviceActionJob::start(QObject *actionParent)
         for (const QString &deviceId : deviceIds) {
             DeviceDbusInterface deviceIface(deviceId);
 
-            auto pluginReply = deviceIface.hasPlugin(QStringLiteral("kdeconnect_share"));
+            auto pluginReply = deviceIface.hasPlugin(QStringLiteral("conduit_share"));
             ++m_pendingCalls;
             auto *pluginWatcher = new QDBusPendingCallWatcher(pluginReply, this);
             connect(pluginWatcher, &QDBusPendingCallWatcher::finished, this, [this, pluginWatcher, deviceId] {
@@ -71,7 +71,7 @@ void DeviceActionJob::onPluginReplyFinished(QDBusPendingCallWatcher *watcher, co
     QDBusPendingReply<bool> reply = *watcher;
 
     if (reply.isError()) {
-        qCWarning(KDECONNECT_FILEITEMACTION) << "Failed to get check whether device" << deviceId << "supports plugin:" << reply.error().message();
+        qCWarning(CONDUIT_FILEITEMACTION) << "Failed to get check whether device" << deviceId << "supports plugin:" << reply.error().message();
     } else {
         if (reply.value()) {
             m_supportedDeviceIds.append(deviceId);
@@ -129,7 +129,7 @@ void DeviceActionJob::onDeviceNameReplyFinished(QDBusPendingCallWatcher *watcher
 {
     QDBusPendingReply<QDBusVariant> reply = *watcher;
     if (reply.isError()) {
-        qCWarning(KDECONNECT_FILEITEMACTION).nospace() << "Failed to get name of" << deviceId << ": " << reply.error().message();
+        qCWarning(CONDUIT_FILEITEMACTION).nospace() << "Failed to get name of" << deviceId << ": " << reply.error().message();
     } else {
         m_devices[deviceId].name = reply.value().variant().toString();
     }
@@ -144,7 +144,7 @@ void DeviceActionJob::onDeviceIconNameReplyFinished(QDBusPendingCallWatcher *wat
 {
     QDBusPendingReply<QDBusVariant> reply = *watcher;
     if (reply.isError()) {
-        qCWarning(KDECONNECT_FILEITEMACTION).nospace() << "Failed to get icon name of" << deviceId << ": " << reply.error().message();
+        qCWarning(CONDUIT_FILEITEMACTION).nospace() << "Failed to get icon name of" << deviceId << ": " << reply.error().message();
     } else {
         m_devices[deviceId].iconName = reply.value().variant().toString();
     }
@@ -160,7 +160,7 @@ void DeviceActionJob::finalizeActions()
     for (const auto &[deviceId, device] : std::as_const(m_devices).asKeyValueRange()) {
         // Don't offer "Send to" the same device.
         const bool urlIsSameDevice = std::all_of(m_urls.cbegin(), m_urls.cend(), [&deviceId](const QUrl &url) {
-            return url.scheme() == QLatin1String("kdeconnect") && url.host() == deviceId;
+            return url.scheme() == QLatin1String("conduit") && url.host() == deviceId;
         });
         if (urlIsSameDevice) {
             continue;

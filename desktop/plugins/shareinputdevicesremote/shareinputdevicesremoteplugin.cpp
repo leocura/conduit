@@ -21,10 +21,10 @@ using namespace Qt::StringLiterals;
 #define PACKET_TYPE_SHAREINPUTDEVICES u"kdeconnect.shareinputdevices"_s
 #define PACKET_TYPE_SHAREINPUTDEVICES_REQUEST u"kdeconnect.shareinputdevices.request"_s
 
-K_PLUGIN_CLASS_WITH_JSON(ShareInputDevicesRemotePlugin, "kdeconnect_shareinputdevicesremote.json")
+K_PLUGIN_CLASS_WITH_JSON(ShareInputDevicesRemotePlugin, "conduit_shareinputdevicesremote.json")
 
 ShareInputDevicesRemotePlugin::ShareInputDevicesRemotePlugin(QObject *parent, const QVariantList &args)
-    : KdeConnectPlugin(parent, args)
+    : ConduitPlugin(parent, args)
 {
 }
 
@@ -35,7 +35,7 @@ void ShareInputDevicesRemotePlugin::receivePacket(const NetworkPacket &np)
             const Qt::Edge exitEdge = np.get<Qt::Edge>(u"exitEdge"_s);
             const QPointF delta = {np.get<double>(u"deltax"_s), np.get<double>(u"deltay"_s)};
             auto screens = QGuiApplication::screens();
-            auto mousePadPlugin = device()->plugin(u"kdeconnect_mousepad"_s);
+            auto mousePadPlugin = device()->plugin(u"conduit_mousepad"_s);
             if (screens.empty() || !mousePadPlugin) {
                 NetworkPacket packet(PACKET_TYPE_SHAREINPUTDEVICES, {{u"releaseDelta"_s, QPointF(0, 0)}});
                 sendPacket(packet);
